@@ -1,5 +1,11 @@
 # @xpert-ai/plugin-analytics-workspace-script
 
+## 0.9.0
+
+### Minor Changes
+
+- c8ec333: Align all eight Xpert Data plugins at 0.9.0 and adopt the same linked release policy as ChatKit. Future releases version only changed packages and affected dependents, using the group's highest current version and highest requested bump. Existing package names, plugin identifiers and runtime behavior remain unchanged.
+
 ## 0.2.1
 
 ### Patch Changes
