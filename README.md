@@ -45,6 +45,8 @@ See [getting started](docs/getting-started.md) for prerequisites and expected re
 
 Eight plugins retain their existing npm names and persistent identifiers. Providers remain reusable by other platform applications. SQL drivers are separate dependencies; install only the providers you need.
 
+The eight public plugins use the same linked release policy as ChatKit: align at **0.9.0**, then version participating packages together from the group's highest version. Unchanged packages retain their published versions. See the [release policy](.changeset/README.md) for minor and patch examples.
+
 ## How it works
 
 ```mermaid

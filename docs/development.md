@@ -34,7 +34,9 @@ This covers visible dashboard interactions. Tests that explicitly take a platfor
 
 ## Releases
 
-Add a changeset for public-package changes. UI/renderer output changes need a Live Dashboard changeset. `release:version` synchronizes package and portable manifest versions.
+The eight public plugins share one Changesets `linked` group, matching ChatKit. The first coordinated release aligns all eight at **0.9.0**. Later, only changed packages and affected dependents are released; they receive the same new version based on the group's highest current version and highest requested bump. Unchanged packages keep their existing versions. A Files patch after alignment produces Files `0.9.1`; a later Live Dashboard minor produces Live Dashboard `0.10.0`; a subsequent REST patch joins at `0.10.1`. See the [version policy and examples](../.changeset/README.md).
+
+Add a changeset for public-package changes. UI/renderer output changes need a Live Dashboard changeset. Inspect the plan with `corepack pnpm changeset status`; keep pending changesets for the workflow's version PR to consume. `release:version` synchronizes package and portable manifest versions.
 
 1. Push changes and their changeset to `main`. **Release Xpert Data** opens or updates the Changesets version PR. Review its versions and changelogs.
 2. Merge the version PR. The same workflow tests, verifies and packs the plugins, then publishes the exact tarballs with npm OIDC. It creates package version tags and GitHub releases. The workflow can also be rerun manually from Actions.
@@ -42,7 +44,7 @@ Add a changeset for public-package changes. UI/renderer output changes need a Li
 
 Enable **Allow GitHub Actions to create and approve pull requests** in this repository's Actions settings. For each of the eight public packages, configure [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/) with organization **xpert-ai**, repository **xpert-data**, workflow filename **release.yml**, no environment, and permission to publish directly with **npm publish**. No npm token is needed. Existing xpert-plugins authorization does not authorize the new repository. Complete the first publish within npm's configuration activation window.
 
-Stop old-repository publication at cutover. Package versions remain independent; stable names, namespaces and Provider IDs stay unchanged. The private UI and renderer are bundled into Live Dashboard and are not published separately. `test:release` protects the original package names and rejects version regressions. The publisher checks the registry before publishing, skips already published versions and records archive integrity; after a partial failure, inspect the run and registry before rerunning.
+Stop old-repository publication at cutover. Stable names, namespaces and Provider IDs stay unchanged. The private UI and renderer are outside the linked group, bundled into Live Dashboard and not published separately. `test:release` exercises the real Changesets CLI to verify initial alignment, subsequent selective patch/minor releases and portable manifest synchronization; it also protects package names and rejects version regressions. The publisher checks the registry before publishing, skips already published versions and records archive integrity; after a partial failure, inspect the run and registry before rerunning.
 
 No npm publication is implied by local deployment. Maintainers need npm package permissions to configure trusted publishing; GitHub repository access alone is insufficient.
 

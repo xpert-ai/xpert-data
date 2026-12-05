@@ -22,7 +22,7 @@
     "changeset": "changeset",
     "release:version": "changeset version && node tools/sync-manifests.mjs && pnpm install --lockfile-only",
     "release:publish": "pnpm test:release && pnpm test && pnpm verify && pnpm pack:plugins && node tools/publish.mjs",
-    "test:release": "node --test tools/release.test.mjs",
+    "test:release": "node --test tools/release.test.mjs tools/versioning.test.mjs",
     "test:archive": "node tools/verify-archives.mjs"
   },
   "devDependencies": {

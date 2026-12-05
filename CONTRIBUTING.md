@@ -15,4 +15,6 @@ Use public SDK/contracts and existing capabilities. Keep authorization on the se
 
 Explain the problem, resulting behavior and validation in PRs. Add changesets for shipped changes. Never include credentials, customer data, private contexts or local logs. Issues should contain package/host versions and a minimal reproduction.
 
+The eight public plugins share a [linked version group](.changeset/README.md). Add a changeset only for changed packages; the release workflow computes their coordinated versions. Keep changesets pending until the version PR and preserve all existing npm package names.
+
 UI is independently maintained here, with no mandatory xpert-plugins synchronization. Preserve licenses and provenance when importing code.
