@@ -37,7 +37,7 @@ jobs:
           NPM_CONFIG_USERCONFIG: ${{ github.workspace }}/.npmrc
           NPM_CONFIG_PROVENANCE: 'true'
       - uses: actions/upload-artifact@v4
-        if: steps.changesets.outputs.published == 'true'
+        if: always()
         with:
           name: published-plugins
           path: artifacts/

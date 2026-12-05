@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { plugins, root, run } from './packages.mjs'
-import { assertPackageNames, assertNewerVersion, registryMetadata } from './release.mjs'
+import { assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive } from './release.mjs'
 
 if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== 'xpert-ai/xpert-data' || process.env.GITHUB_REF !== 'refs/heads/main') {
   throw new Error('Publish from the xpert-ai/xpert-data main-branch release workflow.')
@@ -33,19 +33,29 @@ for (const { manifest } of workspacePackages) {
   plan.push({ ...archive, file, integrity, published })
 }
 const receipt = []
+const accepted = []
+const saveReceipt = () => writeFile(join(root, 'artifacts/published.json'), JSON.stringify(receipt, null, 2) + '\n')
 for (const item of plan) {
   const tag = `${item.name}@${item.version}`
   if (item.published && item.published.dist?.integrity !== item.integrity) {
     console.log(`Already published; leave unchanged: ${tag}`)
     receipt.push({ name: item.name, version: item.version, status: 'already-published' })
+    await saveReceipt()
     continue
   }
   if (!item.published) {
     // npm CLI handles OIDC; publish the exact verified pnpm tarball, without repacking.
     run('npm', ['publish', item.file, '--access', 'public', '--tag', 'latest', '--provenance', '--ignore-scripts'])
-    const published = await registryMetadata(item.name, item.version)
-    if (published?.dist?.integrity !== item.integrity) throw new Error(`Published integrity not confirmed: ${tag}; inspect the registry before retrying.`)
   }
+  accepted.push(item)
+  receipt.push({ name: item.name, version: item.version, sha256: item.sha256, integrity: item.integrity, status: item.published ? 'confirmed-on-retry' : 'accepted-processing' })
+  await saveReceipt()
+}
+// npm publish can succeed while malware scanning / registry propagation is pending.
+// Submit all packages once, then wait for visibility without issuing another publish.
+await Promise.all(accepted.map(item => waitForPublishedArchive(item)))
+for (const item of accepted) {
+  const tag = `${item.name}@${item.version}`
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
   let existingTag
   try { existingTag = execFileSync('git', ['rev-parse', '--verify', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch {}
@@ -53,6 +63,6 @@ for (const item of plan) {
   if (!existingTag) run('git', ['tag', tag])
   // changesets/action v1 recognizes this output and pushes the tag / creates its release.
   console.log(`New tag: ${tag}`)
-  receipt.push({ name: item.name, version: item.version, sha256: item.sha256, integrity: item.integrity, status: item.published ? 'confirmed-on-retry' : 'published' })
+  receipt.find(entry => entry.name === item.name).status = item.published ? 'confirmed-on-retry' : 'published'
+  await saveReceipt()
 }
-await writeFile(join(root, 'artifacts/published.json'), JSON.stringify(receipt, null, 2) + '\n')

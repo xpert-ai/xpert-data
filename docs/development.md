@@ -46,4 +46,6 @@ Stop old-repository publication at cutover. Package versions remain independent;
 
 No npm publication is implied by local deployment. Maintainers need npm package permissions to configure trusted publishing; GitHub repository access alone is insufficient.
 
+npm may accept a publish before the new version becomes readable. The release submits each archive once, saves its receipt, and waits up to ten minutes for matching registry integrity. Artifacts are uploaded even on failure. If npm processing takes longer, inspect the recorded package versions and hashes before retrying; an accepted version must not be republished or bumped just to work around processing delay.
+
 The default browser suite uses the current Workbench menus and project picker. It covers filtering, explicit publication, edits, reopening, responsive layout and resource selection using synthetic host capabilities. Older scenario scripts are retained as historical/manual fixtures and may require updating before use.

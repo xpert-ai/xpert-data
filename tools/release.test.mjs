@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { plugins } from './packages.mjs'
 import { readFile } from 'node:fs/promises'
-import { packageNames, assertPackageNames, assertNewerVersion, registryMetadata } from './release.mjs'
+import { packageNames, assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive } from './release.mjs'
 
 test('all eight public package names remain unchanged', async () => assertPackageNames(await plugins()))
 test('renamed or missing packages fail before publication', () => {
@@ -27,4 +27,24 @@ test('registry errors cannot be mistaken for an unpublished version', async t =>
   await assert.rejects(registryMetadata('@xpert-ai/plugin-live-dashboard', '0.8.1'), /HTTP 503/)
   mock.mock.mockImplementation(async () => ({ status: 404, ok: false }))
   assert.equal(await registryMetadata('@xpert-ai/plugin-live-dashboard', '0.8.1'), null)
+})
+
+test('accepted packages can remain invisible while npm processes them', async () => {
+  const item = { name: '@xpert-ai/plugin-analytics-data-xpert', version: '0.4.1', integrity: 'sha512-expected' }
+  const published = { dist: { integrity: item.integrity } }
+  const responses = [null, null, published], waits = []
+  assert.equal(await waitForPublishedArchive(item, {
+    lookup: async () => responses.shift(), wait: async delay => waits.push(delay), attempts: 3, interval: 15, report() {}
+  }), published)
+  assert.deepEqual(waits, [15, 15])
+})
+
+test('registry confirmation is bounded and never accepts a different archive', async () => {
+  const item = { name: '@xpert-ai/plugin-analytics-files', version: '0.3.1', integrity: 'sha512-expected' }
+  await assert.rejects(waitForPublishedArchive(item, {
+    lookup: async () => null, wait: async () => {}, attempts: 2, report() {}
+  }), /do not bump the version or republish blindly/)
+  await assert.rejects(waitForPublishedArchive(item, {
+    lookup: async () => ({ dist: { integrity: 'sha512-different' } }), report() {}
+  }), /integrity mismatch/)
 })

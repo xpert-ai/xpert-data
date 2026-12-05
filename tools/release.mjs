@@ -38,3 +38,24 @@ export async function registryMetadata(name, version) {
   if (!response.ok) throw new Error(`Registry lookup failed: ${name}@${version}: HTTP ${response.status}`)
   return response.json()
 }
+
+export async function waitForPublishedArchive(item, {
+  lookup = registryMetadata,
+  wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
+  attempts = 41,
+  interval = 15000,
+  report = console.log
+} = {}) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const published = await lookup(item.name, item.version)
+    if (published) {
+      if (published.dist?.integrity !== item.integrity) throw new Error(`Published archive integrity mismatch: ${item.name}@${item.version}`)
+      return published
+    }
+    if (attempt < attempts) {
+      report(`npm is processing ${item.name}@${item.version}; checking again in ${interval / 1000}s (${attempt}/${attempts - 1}).`)
+      await wait(interval)
+    }
+  }
+  throw new Error(`npm accepted ${item.name}@${item.version}, but registry processing has not completed. Inspect the saved artifacts and registry before retrying; do not bump the version or republish blindly.`)
+}
