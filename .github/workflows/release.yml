@@ -1,0 +1,43 @@
+name: Release Xpert Data
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+  id-token: write
+concurrency:
+  group: xpert-data-release
+  cancel-in-progress: false
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: npm install -g npm@^11.5.1
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm test:release
+      - uses: changesets/action@v1
+        id: changesets
+        with:
+          version: corepack pnpm release:version
+          publish: corepack pnpm release:publish
+          title: 'chore(release): version Xpert Data plugins'
+          commit: 'chore(release): version Xpert Data plugins'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NPM_CONFIG_USERCONFIG: ${{ github.workspace }}/.npmrc
+          NPM_CONFIG_PROVENANCE: 'true'
+      - uses: actions/upload-artifact@v4
+        if: steps.changesets.outputs.published == 'true'
+        with:
+          name: published-plugins
+          path: artifacts/

@@ -1,0 +1,8 @@
+{
+  "repository": "https://github.com/xpert-ai/xpert-plugins",
+  "commit": "1abd8f81e5af2b816de364e91a515e8b7b83e54d",
+  "path": "community/roles/data-analytics/assets/datascience-artifact-widget.html.gz.b64.part*",
+  "license": "MIT",
+  "sha256": "30abe65cd0d32a7596e02c5e94f2e20879fa73644507fefa35c7119a018ff7d2",
+  "sourceStatus": "Preserved upstream browser bundle. Original editable widget sources and build project were not present in the imported repository history. The loader/build here are editable; the upstream bundle is not represented as reconstructed source."
+}

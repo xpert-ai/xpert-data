@@ -1,0 +1,26 @@
+name: Verify Xpert Data
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm test:release
+      - run: corepack pnpm test
+        env:
+          NX_DAEMON: 'false'
+      - run: corepack pnpm verify
+      - run: corepack pnpm pack:plugins
+      - run: corepack pnpm exec playwright-core install --with-deps chromium
+      - run: corepack pnpm test:browser
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plugins
+          path: artifacts/

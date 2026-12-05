@@ -1,0 +1,19 @@
+name: Bug report
+description: Report a Live Dashboard or analytics provider problem
+body:
+  - type: textarea
+    attributes:
+      label: Package and platform versions
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Reproduction and expected result
+      description: Use synthetic data; omit secrets and private instance details.
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Actual result and sanitized evidence
+    validations:
+      required: true

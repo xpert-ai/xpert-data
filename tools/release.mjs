@@ -1,0 +1,40 @@
+// Existing public npm identities. Repository extraction must not rename them.
+export const packageNames = Object.freeze({
+  'analytics-data-xpert': '@xpert-ai/plugin-analytics-data-xpert',
+  'analytics-files': '@xpert-ai/plugin-analytics-files',
+  'analytics-mcp': '@xpert-ai/plugin-analytics-mcp',
+  'analytics-mysql': '@xpert-ai/plugin-analytics-mysql',
+  'analytics-postgres': '@xpert-ai/plugin-analytics-postgres',
+  'analytics-rest': '@xpert-ai/plugin-analytics-rest',
+  'analytics-workspace-script': '@xpert-ai/plugin-analytics-workspace-script',
+  'live-dashboard': '@xpert-ai/plugin-live-dashboard'
+})
+
+export function assertPackageNames(packages) {
+  const actual = Object.fromEntries(packages.map(({ directory, manifest }) => [directory.split('/').at(-1), manifest.name]))
+  if (JSON.stringify(Object.entries(actual).sort()) !== JSON.stringify(Object.entries(packageNames).sort())) {
+    throw new Error('Public package identities changed. Keep the original eight npm package names.')
+  }
+}
+
+export function assertNewerVersion(version, latest) {
+  const parse = value => {
+    if (!/^\d+\.\d+\.\d+$/.test(value)) throw new Error(`Expected stable release version: ${value}`)
+    return value.split('.').map(Number)
+  }
+  const next = parse(version), previous = parse(latest)
+  for (let i = 0; i < 3; i++) {
+    if (next[i] > previous[i]) return
+    if (next[i] < previous[i]) break
+  }
+  throw new Error(`Refusing to move latest backwards or reuse it: ${version} <= ${latest}`)
+}
+
+export async function registryMetadata(name, version) {
+  const response = await fetch(`https://registry.npmjs.org/${encodeURIComponent(name)}/${version}`, {
+    signal: AbortSignal.timeout(30000), headers: { 'Cache-Control': 'no-cache' }
+  })
+  if (response.status === 404) return null
+  if (!response.ok) throw new Error(`Registry lookup failed: ${name}@${version}: HTTP ${response.status}`)
+  return response.json()
+}
