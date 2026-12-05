@@ -1,5 +1,13 @@
 # @xpert-ai/plugin-analytics-mcp
 
+## 0.1.3
+
+### Patch Changes
+
+- Move maintenance and source links to xpert-ai/xpert-data. Declare the runtime dependencies required by isolated archive installation; preserve package identities, provider contracts and stored dashboard data.
+
+  Use the existing host-bound Integration permission reader for Data Xpert instead of registering a second CQRS module. Keep connector scope checks and post-query revalidation, and fail closed on hosts without the reader.
+
 ## 0.1.2
 
 ### Patch Changes
