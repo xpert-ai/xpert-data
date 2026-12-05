@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { plugins } from './packages.mjs'
 import { readFile } from 'node:fs/promises'
-import { packageNames, assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive } from './release.mjs'
+import { packageNames, assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive, needsPublicationConfirmation } from './release.mjs'
 
 test('all eight public package names remain unchanged', async () => assertPackageNames(await plugins()))
 test('renamed or missing packages fail before publication', () => {
@@ -47,4 +47,13 @@ test('registry confirmation is bounded and never accepts a different archive', a
   await assert.rejects(waitForPublishedArchive(item, {
     lookup: async () => ({ dist: { integrity: 'sha512-different' } }), report() {}
   }), /integrity mismatch/)
+})
+
+test('later releases preserve completed version tags and recover only untagged matching archives', () => {
+  const published = { dist: { integrity: 'sha512-accepted' } }
+  assert.equal(needsPublicationConfirmation(published, 'sha512-accepted', 'earlier-commit'), false)
+  assert.equal(needsPublicationConfirmation(published, 'sha512-accepted', null), true)
+  assert.equal(needsPublicationConfirmation(published, 'sha512-different', null), false)
+  assert.equal(needsPublicationConfirmation(null, 'sha512-new', null), true)
+  assert.throws(() => needsPublicationConfirmation(null, 'sha512-new', 'existing-tag'), /not readable/)
 })

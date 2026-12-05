@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { plugins, root, run } from './packages.mjs'
-import { assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive } from './release.mjs'
+import { assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive, needsPublicationConfirmation } from './release.mjs'
 
 if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== 'xpert-ai/xpert-data' || process.env.GITHUB_REF !== 'refs/heads/main') {
   throw new Error('Publish from the xpert-ai/xpert-data main-branch release workflow.')
@@ -15,6 +15,9 @@ const workspacePackages = await plugins()
 assertPackageNames(workspacePackages)
 const { packages: archives } = JSON.parse(await readFile(join(root, 'artifacts/manifest.json'), 'utf8'))
 const plan = []
+function tagCommit(tag) {
+  try { return execFileSync('git', ['rev-parse', '--verify', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch { return null }
+}
 // Validate every archive and registry version before the first publish.
 for (const { manifest } of workspacePackages) {
   const archive = archives.find(item => item.name === manifest.name && item.version === manifest.version)
@@ -30,14 +33,15 @@ for (const { manifest } of workspacePackages) {
     if (!latest) throw new Error(`Existing npm package is missing: ${manifest.name}`)
     assertNewerVersion(manifest.version, latest.version)
   }
-  plan.push({ ...archive, file, integrity, published })
+  const needsConfirmation = needsPublicationConfirmation(published, integrity, tagCommit(`${manifest.name}@${manifest.version}`))
+  plan.push({ ...archive, file, integrity, published, needsConfirmation })
 }
 const receipt = []
 const accepted = []
 const saveReceipt = () => writeFile(join(root, 'artifacts/published.json'), JSON.stringify(receipt, null, 2) + '\n')
 for (const item of plan) {
   const tag = `${item.name}@${item.version}`
-  if (item.published && item.published.dist?.integrity !== item.integrity) {
+  if (!item.needsConfirmation) {
     console.log(`Already published; leave unchanged: ${tag}`)
     receipt.push({ name: item.name, version: item.version, status: 'already-published' })
     await saveReceipt()
@@ -57,8 +61,7 @@ await Promise.all(accepted.map(item => waitForPublishedArchive(item)))
 for (const item of accepted) {
   const tag = `${item.name}@${item.version}`
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim()
-  let existingTag
-  try { existingTag = execFileSync('git', ['rev-parse', '--verify', `refs/tags/${tag}^{commit}`], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim() } catch {}
+  const existingTag = tagCommit(tag)
   if (existingTag && existingTag !== head) throw new Error(`Release tag already points to another commit: ${tag}`)
   if (!existingTag) run('git', ['tag', tag])
   // changesets/action v1 recognizes this output and pushes the tag / creates its release.

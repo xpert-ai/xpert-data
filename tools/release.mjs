@@ -39,6 +39,13 @@ export async function registryMetadata(name, version) {
   return response.json()
 }
 
+export function needsPublicationConfirmation(published, integrity, existingTag) {
+  if (!published && existingTag) throw new Error('Release tag exists but the npm version is not readable. Inspect registry processing before retrying.')
+  // Published versions with a tag are complete, including on later main commits.
+  // An exact archive without a tag can be recovered after an interrupted release.
+  return !published || (!existingTag && published.dist?.integrity === integrity)
+}
+
 export async function waitForPublishedArchive(item, {
   lookup = registryMetadata,
   wait = milliseconds => new Promise(resolve => setTimeout(resolve, milliseconds)),
