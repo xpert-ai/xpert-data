@@ -8,7 +8,7 @@ function buildHotelPackage() {
     const legacy = hotelSeed(), source = legacy.find(document => document.kind === 'public-dataset');
     if (source.kind !== 'public-dataset')
         throw new Error('HOTEL_DATASET_REQUIRED');
-    const license = { identifier: 'AGPL-3.0-only', attribution: 'Xpert authored hotel template; see the repository LICENSE' };
+    const license = { identifier: 'MIT', attribution: 'Xpert authored hotel template; see the repository LICENSE' };
     const dataLicense = { identifier: 'CC0-1.0', attribution: 'Xpert generated synthetic demonstration data' };
     const data = Buffer.from(JSON.stringify(source.content.rows)), html = Buffer.from(hotelDocument('酒店经营分析', {}, 'EUR', true, 'bookings'));
     const file = (id, bytes, mimeType, fileName, purpose) => ({ id, sha256: sha256(bytes), size: bytes.length, mimeType, fileName, purpose, license });

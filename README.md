@@ -1,10 +1,14 @@
-# Xpert Data · Live Dashboard
+# OpenXpertData
 
-[简体中文](README.zh-CN.md) · [Quick start](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md)
+[![OpenXpertData](https://img.shields.io/badge/OpenXpertData-Open_Source_AI_Analytics-2563EB)](#compared-with-claude-data-and-tencent-beacon-ai) [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
+**An open-source alternative to Claude Data and Tencent Beacon AI, connecting data, business semantics and team collaboration.**
+
+[简体中文](README.zh-CN.md) · [Quick start](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Brand assets](assets/branding/README.md)
 
 Create and continuously edit interactive, data-backed dashboards with an AI assistant on **Xpert Platform**. Connect authorized data, preview real results, save a working draft, then publish a version people can filter, refresh and share.
 
-![Live Dashboard](packages/live-dashboard/assets/branding/cover-v1.webp)
+![OpenXpertData: open-source AI analytics connecting data, ontology and Spaces](assets/branding/readme-en.png)
 
 This is the focused home for Live Dashboard, seven analytics providers, UI components, examples and documentation. It has its own development and release workflow. Xpert Platform supplies authentication, authorization, files, version storage and execution runtimes as an external dependency.
 
@@ -17,6 +21,27 @@ This is the focused home for Live Dashboard, seven analytics providers, UI compo
 - **Reusable content:** examples, themes, dataset definitions and a beta resource library with ZIP import/export.
 
 “Live” means querying the current authorized source when filtering or refreshing. It does not promise default push updates or automatic refresh scheduling.
+
+## Compared with Claude Data and Tencent Beacon AI
+
+OpenXpertData shares the conversational analytics goal of **Claude Data** and **Tencent Beacon AI (腾讯灯塔 AI)**: turn a business question into an interactive dashboard and keep refining it. It is built for teams that want to study, self-host and extend this workflow on Xpert Platform.
+
+| Dimension | OpenXpertData · Live Dashboard | [Claude Data](https://support.claude.com/en/articles/17454700-get-started-with-claude-data) | [Tencent Beacon AI](https://beacon.qq.com/) |
+| --- | --- | --- | --- |
+| Delivery and ownership | [MIT-licensed](LICENSE) plugins on a self-hostable Xpert Platform; application, provider and UI code maintained here | Feature in paid Claude plans | Hosted product; commercial private deployment available through [enterprise procurement](https://beacon.qq.com/pricing) |
+| Data connections | CSV/JSON/XLSX, PostgreSQL, MySQL/Doris, REST, MCP, Data Xpert ontology and workspace scripts | Data warehouses and connected apps | Databases, warehouses, files and online documents |
+| Creation and editing | Agent-authored standard or HTML dashboards; previews, working drafts and explicit version publication | Chat, direct edits and version history; dashboards, data stories and videos | Conversational analysis and attribution; editable charts and dashboard layouts |
+| Query controls | Authorized source discovery, query previews and saved bindings; access rechecked by the platform | Inspectable chart queries; certified queries (beta) | Traceable analysis and role-based access |
+| Refresh and sharing | Filters/refresh re-query authorized data; published-version links, account access and scoped token sharing on supported providers | Refreshes when opened and due; viewer connections or delegated live sharing (beta) | Online sharing and metric monitoring |
+
+## Why OpenXpertData on Xpert
+
+- **Extend through plugins.** Add [analytics providers](docs/analytics-providers.md), customize Agent tools, Workbench views and templates, and release them independently. The [architecture guide](docs/architecture.md) maps these extension points to their source code; the shared platform supplies identity, authorization and execution.
+- **Bring dashboards into Spaces.** Combine Live Dashboard with [Xpert Spaces](https://github.com/xpert-ai/xpert-plugins/blob/main/xpertai/apps/spaces/README.md) to organize dashboards alongside project documents, files and other work. The [dashboard content provider and editor](packages/live-dashboard/src/lib/content.provider.ts) expose the dashboard through the platform's shared content interface, retaining project membership and permissions.
+- **Connect business semantics to analysis.** Use the [Data Xpert ontology provider](packages/analytics-data-xpert/README.md) to discover published resources and invoke authorized read-only Actions, reusing business objects and metric definitions. Explore how those definitions are modeled and published in [Ontology Studio](https://docs.xpertai.cn/en/data/ontology/ontology-studio).
+- **Compose with the wider Xpert ecosystem.** Combine dashboard tools with other [Xpert applications](https://github.com/xpert-ai/xpert#official-apps) and [plugins](https://github.com/xpert-ai/xpert-plugins) in Assistants and projects. Keep source data, analysis and supporting documents in the same team workflow, with the platform's existing permission boundaries.
+
+Start with a compatible [Xpert host](docs/getting-started.md) and install the applications/providers you need. The standard renderer still has an [editable-source gap](packages/dashboard-renderer/README.md#source-availability); see [compatibility and limits](#compatibility-and-limits) for the current scope.
 
 ## Try your first dashboard
 
@@ -92,4 +117,4 @@ Next priorities: recover the original renderer source/build, maintain documented
 
 ## License
 
-The application, providers and UI retain **AGPL-3.0**. The preserved upstream renderer retains its package-level **MIT** license. Third-party component licenses remain applicable.
+The Xpert Data application, analytics providers and UI are licensed under [MIT](LICENSE). Bundled third-party components and assets retain their own licenses and notices, including the [renderer](packages/dashboard-renderer/LICENSE), [icons](packages/live-dashboard/skills/live-dashboard/themes/trend-workspace/ICON_LICENSE.txt) and [Superstore example](packages/live-dashboard/skills/live-dashboard/examples/superstore/THIRD_PARTY_LICENSE.txt). [Xpert Platform](https://github.com/xpert-ai/xpert/blob/develop/LICENSES.md) is a separate project with its own license terms.

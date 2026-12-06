@@ -7,7 +7,7 @@
     "name": "XpertAI",
     "url": "https://xpertai.cn"
   },
-  "license": "AGPL-3.0",
+  "license": "MIT",
   "type": "module",
   "main": "./dist/index.js",
   "module": "./dist/index.js",

@@ -6,7 +6,7 @@ import type { z } from 'zod/v3'
 
 export const exploreCatalog = exploreCatalogSchema.parse(definitions)
 const demoId = (id:number) => `73aca0be-536d-4f4a-8e66-${String(id).padStart(12,'0')}`
-const header = {schema:'xpert.library.resource',formatVersion:1,version:'1.0.0',tags:['分析与洞察'],license:{identifier:'AGPL-3.0',attribution:'Xpert demonstration tasks adapted from user-supplied task references; generated fixtures are synthetic.'},provenance:'synthetic',dependencies:[]}
+const header = {schema:'xpert.library.resource',formatVersion:1,version:'1.0.0',tags:['分析与洞察'],license:{identifier:'MIT',attribution:'Xpert demonstration tasks adapted from user-supplied task references; generated fixtures are synthetic.'},provenance:'synthetic',dependencies:[]}
 function dataset(key:'orders'|'weather'):LibraryResourceDocument {
   const orderRows=Array.from({length:1080},(_,i)=>{
     const quantity=1+i%5,price=25+i*13%600,discount=i%4?0:Math.round(price*quantity*0.15*100)/100

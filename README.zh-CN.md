@@ -1,10 +1,14 @@
-# Xpert Data · Live Dashboard
+# OpenXpertData
 
-[English](README.md) · [快速开始](docs/getting-started.md) · [架构与代码导读](docs/architecture.md) · [开发指南](docs/development.md) · [参与贡献](CONTRIBUTING.md)
+[![OpenXpertData：开源 AI 数据分析](https://img.shields.io/badge/OpenXpertData-%E5%BC%80%E6%BA%90_AI_%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90-2563EB)](#对标-claude-data-与腾讯灯塔-ai) [![许可证：MIT](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E8%AF%81-MIT-green.svg)](LICENSE)
+
+**Claude Data 与腾讯灯塔 AI 的开源替代，连接数据、业务语义与团队协作。**
+
+[English](README.md) · [快速开始](docs/getting-started.md) · [架构与代码导读](docs/architecture.md) · [开发指南](docs/development.md) · [参与贡献](CONTRIBUTING.md) · [品牌素材](assets/branding/README.zh-CN.md)
 
 在 **Xpert Platform** 上通过 AI 助手创建和持续修改有真实数据支撑的交互式看板。连接已授权的数据、预览真实查询结果、保存工作草稿，人工确认发布后即可筛选、刷新和分享。
 
-![Live Dashboard](packages/live-dashboard/assets/branding/cover-v1.webp)
+![OpenXpertData：连接数据、本体与协作空间的开源 AI 数据分析](assets/branding/readme-zh-CN.png)
 
 本仓库集中维护实时看板、七个数据适配器、UI 组件、示例和文档，拥有独立的开发与发布流程。身份认证、权限、文件、版本存储和执行环境由独立的 Xpert Platform 提供。
 
@@ -17,6 +21,27 @@
 - **复用内容**：示例、主题、数据集定义，以及支持 ZIP 导入导出的 Beta 资源库。
 
 “实时”指筛选和刷新时查询当前数据，并不代表默认提供持续推送或自动刷新调度。
+
+## 对标 Claude Data 与腾讯灯塔 AI
+
+OpenXpertData 与 **Claude Data**、**腾讯灯塔 AI** 面向相同的对话式数据分析场景：把业务问题转为可交互看板，并通过对话持续修改。OpenXpertData 面向希望在 Xpert Platform 上自主部署、研究代码和扩展这一流程的团队。
+
+| 维度 | OpenXpertData · Live Dashboard | [Claude Data](https://support.claude.com/en/articles/17454700-get-started-with-claude-data) | [腾讯灯塔 AI](https://beacon.qq.com/) |
+| --- | --- | --- | --- |
+| 交付与代码维护 | 基于可自托管 Xpert Platform 的 [MIT 开源插件](LICENSE)；应用、Provider 与 UI 代码在本仓库维护 | Claude 付费套餐内的产品功能 | 在线产品；[企业采购](https://beacon.qq.com/pricing)提供商业私有化部署 |
+| 数据接入 | CSV/JSON/XLSX、PostgreSQL、MySQL/Doris、REST、MCP、Data Xpert 本体及 Workspace 脚本 | 数据仓库与已连接的应用 | 数据库、数仓、本地文件与在线文档 |
+| 创作与修改 | Agent 创作标准或 HTML 看板；预览、工作草稿与显式版本发布 | 对话、直接编辑与版本历史；看板、数据故事和视频 | 对话分析与归因；可编辑图表和看板布局 |
+| 查询治理 | 已授权来源发现、查询预览、保存 Binding；平台执行时复核权限 | 可查看图表查询；认证查询（Beta） | 分析过程可追溯，按角色控制访问 |
+| 刷新与分享 | 筛选或刷新时查询授权数据；正式版本链接、账户访问与受支持 Provider 的限范围 Token 分享 | 打开且达到刷新条件时更新；使用查看者连接或实时分享授权（Beta） | 在线分享与关键指标监控 |
+
+## 为什么选择基于 Xpert 的 OpenXpertData
+
+- **插件化开发，按业务扩展。** 可以新增[数据适配器](docs/analytics-providers.md)，定制 Agent 工具、Workbench 视图与模板，并独立发布迭代。[架构导读](docs/architecture.md)提供扩展点与源码入口，身份、权限和执行能力由平台统一提供。
+- **与 Spaces 一起组织团队工作。** 将实时看板与 [Xpert Spaces 协作空间](https://github.com/xpert-ai/xpert-plugins/blob/main/xpertai/apps/spaces/README.md)组合，把看板、项目文档、文件与其他成果集中组织。[看板内容 Provider 与编辑器](packages/live-dashboard/src/lib/content.provider.ts)通过平台统一内容接口接入，沿用项目成员与权限。
+- **让本体系统连接业务语义与分析。** 通过 [Data Xpert 本体适配器](packages/analytics-data-xpert/README.md)发现已发布资源、调用授权的只读 Action，让看板复用业务对象与指标定义。业务语义的建模与发布见[本体工作室](https://docs.xpertai.cn/zh-Hans/data/ontology/ontology-studio)，发布后的对象与图谱探索见[本体空间](https://docs.xpertai.cn/zh-Hans/data/ontology/ontology-workspace)。
+- **与 Xpert 应用生态组合。** 将看板工具与其他 [Xpert 应用](https://github.com/xpert-ai/xpert/blob/develop/README_zh.md#官方应用)、[插件](https://github.com/xpert-ai/xpert-plugins)组合到 Assistant 和项目中，让数据查询、分析结果和支撑文档进入同一团队工作流程，并沿用平台的权限边界。
+
+从兼容的 [Xpert 宿主](docs/getting-started.md)开始，按需安装应用与 Provider。标准 renderer 仍有[可编辑源码缺口](packages/dashboard-renderer/README.md#source-availability)，当前范围详见[兼容范围与限制](#兼容范围与当前限制)。
 
 ## 体验第一个看板
 
@@ -78,4 +103,6 @@ corepack pnpm pack:plugins
 
 后续优先事项：恢复 renderer 原始源码和构建工程、维护宿主兼容范围、扩展可复现的数据适配示例。来源见[迁移记录](docs/migration.md)，漏洞报告见 [SECURITY.md](SECURITY.md)。
 
-应用、Provider 和 UI 保留 **AGPL-3.0**；原版 renderer 保留包内 **MIT** 许可证。
+## 许可证
+
+Xpert Data 的应用、数据适配器与 UI 采用 [MIT 许可证](LICENSE)。第三方组件与素材保留各自的许可证和版权声明，包括 [renderer](packages/dashboard-renderer/LICENSE)、[图标](packages/live-dashboard/skills/live-dashboard/themes/trend-workspace/ICON_LICENSE.txt)和 [Superstore 示例](packages/live-dashboard/skills/live-dashboard/examples/superstore/THIRD_PARTY_LICENSE.txt)。[Xpert Platform](https://github.com/xpert-ai/xpert/blob/develop/LICENSES.md)是独立项目，适用其自身的许可条款。

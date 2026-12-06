@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" fill="none" role="img" aria-label="OpenXpertData"><title>OpenXpertData</title><path d="M154 28H44C35.2 28 28 35.2 28 44V212C28 220.8 35.2 228 44 228H212C220.8 228 228 220.8 228 212V88" stroke="#132238" stroke-width="16" stroke-linecap="square" stroke-linejoin="round" fill="none"/>
+<path d="M62 72L114 128L62 184" stroke="#132238" stroke-width="18" stroke-linejoin="round" fill="none"/>
+<rect x="142" y="142" width="16" height="42" rx="3" fill="#132238"/>
+<rect x="169" y="112" width="16" height="72" rx="3" fill="#132238"/>
+<rect x="196" y="72" width="16" height="112" rx="3" fill="#132238"/></svg>

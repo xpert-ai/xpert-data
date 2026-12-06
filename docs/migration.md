@@ -23,6 +23,10 @@ Before the first GitHub push, published baselines and changelogs were reconciled
 
 Generated distributions, tarballs, secrets and local acceptance receipts are excluded from Git. Dated acceptance records remain historical.
 
+## OpenXpertData licensing
+
+Xpert Data is presented as **OpenXpertData** and its application, providers, UI and development harness use the [MIT license](../LICENSE). The license change updates the repository text, package metadata and first-party template metadata together. Existing third-party notices remain intact. Xpert Platform and xpert-plugins keep their own licenses; this change applies to the independently maintained code in this repository. Previously published npm archives remain unchanged; the pending license changeset applies to the next release.
+
 ## Installation boundary fixes
 
 Independent archive installation exposed runtime dependencies previously supplied by ancestor workspaces. Each plugin now declares its runtime libraries explicitly. Data Xpert uses the existing `IntegrationPermissionService.readForConnector` interface, resolved lazily from its host-bound PluginContext, instead of importing a second CQRS module. Connector identity/scope checks and configuration revalidation remain in place; no platform API or schema contract was added.

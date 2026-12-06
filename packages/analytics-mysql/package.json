@@ -24,7 +24,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:integration": "pnpm run build && node --test tests/database.integration.cjs"
   },
-  "license": "AGPL-3.0",
+  "license": "MIT",
   "private": false,
   "xpert": {
     "plugin": {

@@ -15,7 +15,7 @@ const datasetKind = { 'category-contribution': 'orders', 'ecommerce-operations':
 function buildExplorePackage() {
   const hotel = buildHotelPackage(), blobs = new Map(hotel.blobs), resources = hotel.resources.filter(r => r.kind !== 'example-task'), roots = []
   const dataLicense = { identifier: 'CC0-1.0', attribution: 'Xpert generated synthetic demonstration data' }
-  const license = { identifier: 'AGPL-3.0-only', attribution: 'Xpert authored demonstration tasks and locally redesigned covers; see repository LICENSE' }
+  const license = { identifier: 'MIT', attribution: 'Xpert authored demonstration tasks and locally redesigned covers; see repository LICENSE' }
   for (const entry of exploreCatalog) {
     const old = exploreResources(entry.key), oldTask = old.at(-1)
     let task

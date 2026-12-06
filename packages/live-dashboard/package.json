@@ -29,7 +29,7 @@
     "test": "pnpm run build && node --test tests/*.test.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
-  "license": "AGPL-3.0",
+  "license": "MIT",
   "private": false,
   "xpert": {
     "plugin": {
