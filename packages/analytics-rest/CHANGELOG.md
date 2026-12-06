@@ -1,5 +1,11 @@
 # @xpert-ai/plugin-analytics-rest
 
+## 0.9.1
+
+### Patch Changes
+
+- bde8cb3: License Xpert Data (OpenXpertData) under MIT, include the MIT license in each plugin package, and align first-party example/template license metadata. Preserve existing third-party license notices and all npm package names.
+
 ## 0.9.0
 
 ### Minor Changes
