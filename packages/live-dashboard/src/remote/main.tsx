@@ -23,6 +23,7 @@ import { dashboardComponents } from '../lib/dashboard-sources'
 import { reduceSourceExecutions, renderDatasetSchema, type SourceExecution, type SourceEvent } from '../lib/source-executions'
 import { ToolbarMenu } from './toolbar-menu'
 import { DashboardPicker } from './dashboard-picker'
+import { invalidatePickerCache } from './picker-cache'
 import { ImportDialog } from './import-dialog'
 import { ShareDialog } from './share-dialog'
 import { DashboardStarter } from './dashboard-starter'
@@ -241,6 +242,7 @@ function App() {
   const autoRefresh = React.useRef({ saved, controls, busy, editor, confirmDelete, confirmRestore, confirmPublish })
   autoRefresh.current = { saved, controls, busy, editor, confirmDelete, confirmRestore, confirmPublish }
   async function refreshSaved() {
+    invalidatePickerCache()
     if (documentTransition.current !== undefined) return
     const current = autoRefresh.current
     if (!current.saved) { await openPicker(); return }

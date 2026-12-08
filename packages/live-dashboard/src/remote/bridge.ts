@@ -1,4 +1,5 @@
 import { z } from 'zod/v3'
+import { invalidatePickerCache } from './picker-cache'
 import { installShadcnThemeVars } from '@xpert-ai/plugin-shadcn-ui/theme'
 import { dashboardNavigationTargetSchema, type DashboardNavigationTarget } from '../lib/dashboard-navigation'
 import type { WorkbenchNavigationOpenPayload } from '@xpert-ai/contracts'
@@ -28,7 +29,7 @@ let hostVisible = true
 export const isViewVisible = () => hostVisible && !document.hidden
 const editors = new Set<(resourceId: string) => boolean>()
 export const onPrepareClose = (listener: (resourceId: string) => boolean) => { editors.add(listener); return () => { editors.delete(listener) } }
-function clearPending() { for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error('Context changed')) }; pending.clear() }
+function clearPending() { invalidatePickerCache(); for (const item of pending.values()) { clearTimeout(item.timer); item.reject(new Error('Context changed')) }; pending.clear() }
 let sequence = 0
 const pending = new Map<string, { resolve: (value: unknown) => void; reject: (error: Error) => void; timer: number }>()
 function post(type: string, body: object = {}) { window.parent.postMessage({ channel: 'xpertai.remote_component', protocolVersion: 1, instanceId, scopeRevision, type, ...body }, '*') }
@@ -64,11 +65,12 @@ export function startBridge(onReady: (locale: string, initialQuery: unknown) => 
       return
     }
     if (!instanceId || message.instanceId !== instanceId || message.scopeRevision !== scopeRevision && message.type !== 'error') return
-    if (message.type === 'visibility') { const wasVisible = hostVisible; hostVisible = message.visible === true; if (hostVisible && !wasVisible) onVisible(); return }
+    if (message.type === 'visibility') { const wasVisible = hostVisible; hostVisible = message.visible === true; if (hostVisible && !wasVisible) { invalidatePickerCache(); onVisible() }; return }
     if (message.type === 'editorEvent' && message.kind === 'prepareClose' && message.resourceId && message.requestId) { post('closePrepared', { requestId: message.requestId, ready: [...editors].every(listener => listener(message.resourceId!)) }); return }
     if (message.type === 'hostEvent' && message.event?.type === 'assistant.tool.completed' && DASHBOARD_MUTATION_TOOLS.includes(message.event.toolName ?? '')) {
       const receipt = createdDashboard(message.event.data?.output)
       if (receipt && `${receipt.artifactId}:${receipt.draftRevision}` !== lastCreatedVersion) {
+        invalidatePickerCache()
         lastCreatedVersion = `${receipt.artifactId}:${receipt.draftRevision}`
         onCreated(receipt.artifactId)
       }
@@ -83,12 +85,17 @@ export function startBridge(onReady: (locale: string, initialQuery: unknown) => 
   window.addEventListener('message', listener); post('ready')
   return () => { window.removeEventListener('message', listener); for (const request of pending.values()) { clearTimeout(request.timer); request.reject(new Error('View closed')) }; pending.clear() }
 }
+const pickerMutations = new Set(['save', 'save-status', 'save-wait', 'publish', 'restore-version', 'delete', 'import-commit', 'share', 'revoke-share'])
 export function requestHost(type: 'requestData' | 'executeAction' | 'invokeClientCommand' | 'executeFileAction' | 'requestFileAccess', body: object): Promise<unknown> {
   if (!instanceId) return Promise.reject(new Error('View is not connected'))
   const requestId = `dashboard-${++sequence}`
-  return new Promise((resolve, reject) => {
+  return new Promise<unknown>((resolve, reject) => {
     const timer = window.setTimeout(() => { pending.delete(requestId); reject(new Error('Request timed out')) }, 270000)
     pending.set(requestId, { resolve, reject, timer }); post(type, { requestId, ...body })
+  }).then(result => {
+    if (type === 'executeAction' && 'actionKey' in body && pickerMutations.has(String(body.actionKey)) &&
+      z.object({ success: z.literal(true) }).safeParse(result).success) invalidatePickerCache()
+    return result
   })
 }
 export function selectDashboard(target: { artifactId: string; versionId?: string; draftRevision?: number } | null) {

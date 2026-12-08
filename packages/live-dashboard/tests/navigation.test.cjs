@@ -10,6 +10,8 @@ const { DASHBOARD_VIEW_KEY } = require('../dist/lib/dashboard-navigation')
 // Execute the real bridge against a parent-window transport without a browser dependency in CI.
 function transport() {
   const messages = [], listeners = new Set(), api = {}
+  const cache = {}
+  vm.runInNewContext(ts.transpileModule(readFileSync(require.resolve('../src/remote/picker-cache.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText, { exports: cache })
   const parent = { postMessage: message => messages.push(structuredClone(message)) }
   const receive = message => {
     for (const listener of listeners) listener({ source: parent, data: {
@@ -21,11 +23,11 @@ function transport() {
     exports: api, clearTimeout,
     window: { parent, setTimeout, addEventListener: (_type, listener) => listeners.add(listener), removeEventListener: (_type, listener) => listeners.delete(listener) },
     document: { documentElement: { classList: { toggle() {} }, style: { setProperty() {} } } },
-    require: id => id === '@xpert-ai/plugin-shadcn-ui/theme' ? { installShadcnThemeVars() {} }
+    require: id => id === './picker-cache' ? cache : id === '@xpert-ai/plugin-shadcn-ui/theme' ? { installShadcnThemeVars() {} }
       : require(id.startsWith('../lib/') ? id.replace('../lib/', '../dist/lib/') : id)
   })
   const complete = () => receive({ type: 'actionResult', requestId: messages.at(-1).requestId, data: { success: true } })
-  return { api, messages, receive, complete }
+  return { api, messages, receive, complete, cache }
 }
 
 test('mounted library re-handshakes after project/conversation changes instead of staying empty', t => {
@@ -194,4 +196,37 @@ test('source tab opening resolves catalog identity and cannot navigate after sco
   receive({ type: 'hostEvent', scopeRevision: 2, event: { type: 'view.context.changed', data: { revision: 2 } } })
   await assert.rejects(stale, /Context changed/)
   assert.equal(messages.filter(item => item.commandKey === 'workbench.navigation.open').length, 1)
+})
+
+test('picker cache is cleared on scope change and successful mutations, but not reads', async t => {
+  const { api, receive, cache } = transport()
+  t.after(api.startBridge(() => {}, () => {}))
+  receive({ type: 'init', scopeRevision: 1 })
+  cache.writePickerCache('list', ['old'])
+  let request = api.requestHost('executeAction', { actionKey: 'projects', input: {} })
+  receive({ type: 'actionResult', scopeRevision: 1, requestId: 'dashboard-1', data: { success: true } })
+  await request
+  assert.ok(cache.readPickerCache('list'))
+  request = api.requestHost('executeAction', { actionKey: 'delete', input: {} })
+  receive({ type: 'actionResult', scopeRevision: 1, requestId: 'dashboard-2', data: { success: true } })
+  await request
+  assert.equal(cache.readPickerCache('list'), undefined)
+  cache.writePickerCache('list', ['old'])
+  receive({ type: 'hostEvent', scopeRevision: 2, event: { type: 'view.context.changed', data: { revision: 2 } } })
+  assert.equal(cache.readPickerCache('list'), undefined)
+})
+
+
+test('returning to a hidden view invalidates picker lists once', t => {
+  const { api, receive, cache } = transport()
+  t.after(api.startBridge(() => {}, () => {}))
+  receive({ type: 'init', scopeRevision: 1 })
+  cache.writePickerCache('list', ['existing'])
+  receive({ type: 'visibility', scopeRevision: 1, visible: false })
+  assert.ok(cache.readPickerCache('list'))
+  receive({ type: 'visibility', scopeRevision: 1, visible: true })
+  assert.equal(cache.readPickerCache('list'), undefined)
+  cache.writePickerCache('list', ['current'])
+  receive({ type: 'visibility', scopeRevision: 1, visible: true })
+  assert.ok(cache.readPickerCache('list'))
 })

@@ -37,7 +37,7 @@ async function setup(t) {
   let dashboards = [...items], pickerProjects, pickerDashboards, excludeSelected = false, heldSearch, releasePicker, failedPage
   const pickerRequests = []
   const bridge = {
-    startBridge: (callback, onCreated, onReset) => { ready = callback; created = onCreated; scopeReset = onReset; return () => {} },
+    startBridge: (callback, onCreated, onReset) => { ready = callback; created = onCreated; scopeReset = () => { load('picker-cache.ts').invalidatePickerCache(); onReset() }; return () => {} },
     onPrepareClose: () => () => {}, isViewVisible: () => true, isWorkbenchPresentation: () => surface === 'shared', captureViewScope: () => () => {},
     selectDashboard: async target => { selections.push(target) },
     navigateDashboard: async (_target, id) => { navigation.push(id) },
@@ -83,6 +83,7 @@ async function setup(t) {
         if (rejectDelete) throw Error('ARTIFACT_DRAFT_CONFLICT')
         await new Promise(resolve => { releaseDelete = resolve })
         dashboards = dashboards.filter(item => item.artifactId !== request.input.artifactId)
+        load('picker-cache.ts').invalidatePickerCache()
         return { success: true, data: { artifactId: request.input.artifactId } }
       }
       return { success: true }
@@ -104,6 +105,7 @@ async function setup(t) {
         if (id === '@xpert-ai/plugin-shadcn-ui/i18n') return i18nUi
         if (id === '@xpert-ai/plugin-sdk/artifact-document') return { installArtifactDocumentFramePolicy() {} }
         if (id === 'react-dom/client') return { createRoot: element => { root = createRoot(element); return root } }
+        if (id === './picker-cache') return load('picker-cache.ts')
         if (id === './bridge') return bridge
         if (id === './open-dashboard-tab') return load('open-dashboard-tab.ts')
         if (id.endsWith('.css')) return {}
@@ -355,7 +357,7 @@ test('dashboard deletion UI', async t => {
     assert.equal(harness.pickerRequests.length, before, 'the final page never refetches')
     await harness.fill('Search available dashboards…', 'Board 22')
     assert.equal(count('Available dashboards'), 1); assert.equal(count('Project'), 22)
-    assert.equal(harness.pickerRequests.at(-1).input.cursor, undefined)
+    assert.equal(harness.pickerRequests.length, before, 'returning to a searched query reuses its results')
     assert.equal(document.querySelector('section[aria-label="Available dashboards"] [role=option] p').textContent, 'Board 22')
     await harness.fill('Search projects', 'Project B')
     assert.equal(count('Project'), 1)

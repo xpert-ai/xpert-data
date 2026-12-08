@@ -86,6 +86,7 @@ async function setup(t, stage = 'edited', html = false) {
         if (key === 'react-dom/client') return { createRoot: element => { root = uiRequire('react-dom/client').createRoot(element); return root } }
         if (key === './open-dashboard-tab') return load('open-dashboard-tab.ts')
         if (key === './library-app') return { LibraryApp: () => null }
+        if (key === './picker-cache') return load('picker-cache.ts')
         if (key === './bridge') return load('bridge.ts')
         if (key === '@xpert-ai/plugin-shadcn-ui/theme') return { installShadcnThemeVars() {} }
         if (key.endsWith('.css')) return {}
