@@ -57,6 +57,8 @@ Never switch projects or copy another member's credentials to obtain a preview.
 
 The Assistant needs LiveDashboard, SandboxFile and skillsMiddleware; Sandbox must be enabled. For Python/JavaScript data preparation it also needs WorkspaceScriptDataset and its `workspace-script-dataset` skill. If a required tool is absent, report that exact missing capability; do not invent an equivalent tool name.
 
+For public-data research, the author template also connects WebTools (`web_search` and `web_fetch`). Read [public-data.md](references/public-data.md) when a task asks for internet research or publicly available data. Retrieve it yourself before requesting uploads. An empty project or a missing registered source is normal before acquisition. Save verified observations as a project dataset and use the existing Binding workflow. Missing optional dimensions do not block a useful, clearly scoped draft; disclose gaps without inventing values. Private sources and restricted MCP services still require their own authorization.
+
 Use the installed SKILL.md path shown in the skill catalog with `read_skill_file({"path":"<catalog path>"})`; resolve references relative to that file, not the sandbox working directory.
 
 Read [data-validation.md](references/data-validation.md) when creating a dashboard or changing its data/Binding. Read [html-runtime.md](references/html-runtime.md) and its lifecycle example when authoring or changing HTML/JavaScript. Style-only edits preserve the saved Bindings and do not need to reconstruct upstream queries.

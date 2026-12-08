@@ -39,7 +39,7 @@ function buildExplorePackage() {
           resources.push(dataset); blobs.set(asset.sha256, bytes)
         }
       }
-      task = { schema: 'xpert.library.resource', formatVersion: 2, logicalId: oldTask.logicalId, version: '2.0.0', kind: 'example-task',
+      task = { schema: 'xpert.library.resource', formatVersion: 2, logicalId: oldTask.logicalId, version: entry.dataMode === 'web' ? '2.1.0' : '2.0.0', kind: 'example-task',
         title: entry.title, description: entry.description, locale: 'zh-Hans', categories: ['insights'], tags: [], license,
         provenance: { kind: 'user-provided', description: 'Xpert demonstration task. External data/tools must be obtained and verified at execution time.' }, assets: [],
         dependencies: dataset ? [{ ...reference(dataset), kind: dataset.kind, alias: 'data' }] : [],

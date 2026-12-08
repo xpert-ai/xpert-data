@@ -1,7 +1,7 @@
 # Business data and Binding validation
 
 Business correctness is a prerequisite for a dashboard. Respond in the user's language.
-STOP before preview/create when the requested metric cannot be supported by discovered data: explain the missing facts and ask one specific business clarification. Do not substitute a proxy metric without the user's agreement. For example, revenue by region is not customer lifetime value; order data without customer identity and an agreed lifetime-value definition cannot establish that metric. A request to save never authorizes inventing its definition. Do not blame a tool or framework for your invalid arguments; repair them or state the actual limitation.
+Do not preview or present a metric unsupported by discovered data. For a public-data research task, first retrieve the evidence as described in [public-data.md](public-data.md); missing local files are not evidence that the public data is unavailable. Save a useful draft for supported dimensions and label the remaining gaps. Ask one specific business clarification only when missing facts prevent any meaningful requested result or require choosing a materially different definition. Do not substitute a proxy metric without the user's agreement. For example, revenue by region is not customer lifetime value; order data without customer identity and an agreed lifetime-value definition cannot establish that metric. A request to save never authorizes inventing its definition. Do not blame a tool or framework for your invalid arguments; repair them or state the actual limitation.
 
 ## Workflow
 
