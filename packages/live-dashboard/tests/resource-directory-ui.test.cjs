@@ -76,6 +76,7 @@ test('resource directory pages', async t => {
       if (id === '@xpert-ai/plugin-shadcn-ui') return ui
       if (id === './bridge') return bridge
       if (id === '@xpert-ai/plugin-shadcn-ui/i18n') return i18nUi
+      if (/\.svg\?raw$/.test(id)) return '<svg/>'
       if (/\.(svg|webp|png)$/.test(id)) return 'data:image/svg+xml,<svg/>'
       if (['./library-catalog','./library-catalog-images','./explore-covers'].includes(id)) return load(id.slice(2) + '.ts')
       if (id === './i18n') return load('i18n.ts')

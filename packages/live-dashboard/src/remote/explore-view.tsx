@@ -4,10 +4,10 @@ import type { LibraryData } from '../lib/library.schema'
 import type { messages } from './i18n'
 import { openLibrary } from './library-gateway'
 import { ResourceLibrary, type LibraryParameters } from './resource-library'
-import insightsArt from '../../assets/explore/insights.svg'
-import knowledgeArt from '../../assets/explore/knowledge.svg'
-import scheduleArt from '../../assets/explore/schedule.svg'
-import extensionsArt from '../../assets/explore/extensions.svg'
+import insightsArt from '../../assets/explore/insights.svg?raw'
+import knowledgeArt from '../../assets/explore/knowledge.svg?raw'
+import scheduleArt from '../../assets/explore/schedule.svg?raw'
+import extensionsArt from '../../assets/explore/extensions.svg?raw'
 type T = ReturnType<typeof messages>
 export function ExploreView({ t, data, run, initialAudience, initial = {}, onQuery }: {
   t: T; data: LibraryData; busy: boolean; error: string; run(work: () => Promise<void>): void;
@@ -20,10 +20,10 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, onQue
     {section === 'home' ? <>
       <header className="mb-10 space-y-3"><h1 className="text-3xl font-semibold tracking-tight">{t.exploreWelcome}</h1><p className="max-w-3xl text-base leading-relaxed text-muted-foreground">{t.exploreWelcomeHint}</p></header>
       <div className="explore-entry-grid">
-        <Entry className="explore-entry-insights" kicker={t.exploreInsights} title={t.exploreInsights} description={t.exploreInsightsHint} art={insightsArt} onClick={() => go('insights')}/>
-        <Entry className="explore-entry-knowledge" kicker={t.exploreKnowledge} title={t.exploreKnowledge} description={t.exploreKnowledgeHint} art={knowledgeArt} onClick={() => run(() => openLibrary('data'))}/>
-        <Entry className="explore-entry-schedule" kicker={t.exploreSchedule} title={t.exploreSchedule} description={t.exploreScheduleHint} art={scheduleArt} onClick={() => setReserved('schedule')}/>
-        <Entry className="explore-entry-extensions" kicker={t.exploreExtensions} title={t.exploreExtensions} description={t.exploreExtensionsHint} art={extensionsArt} onClick={() => setReserved('extensions')}/>
+        <Entry className="explore-entry-insights" kicker={t.exploreInsightsKicker} title={t.exploreInsights} description={t.exploreInsightsHint} art={insightsArt} onClick={() => go('insights')}/>
+        <Entry className="explore-entry-knowledge" kicker={t.exploreKnowledgeKicker} title={t.exploreKnowledge} description={t.exploreKnowledgeHint} art={knowledgeArt} onClick={() => run(() => openLibrary('data'))}/>
+        <Entry className="explore-entry-schedule" kicker={t.exploreScheduleKicker} title={t.exploreSchedule} description={t.exploreScheduleHint} status={t.exploreComingSoon} art={scheduleArt} onClick={() => setReserved('schedule')}/>
+        <Entry className="explore-entry-extensions" kicker={t.exploreExtensionsKicker} title={t.exploreExtensions} description={t.exploreExtensionsHint} art={extensionsArt} onClick={() => setReserved('extensions')}/>
       </div>
       <div className="mt-6 flex flex-wrap gap-3"><Button variant="ghost" onClick={() => go('resources')}><Folder/>{t.exploreManage}</Button><Button variant="ghost" onClick={() => run(() => openLibrary('data', { audience: 'public' }))}>{t.exploreBrowse}<ChevronRight/></Button></div>
     </> : <>
@@ -34,9 +34,11 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, onQue
     <Dialog open={!!reserved} onOpenChange={open => { if (!open) setReserved(undefined) }}><DialogContent><DialogHeader><DialogTitle>{reserved === 'schedule' ? t.exploreSchedule : t.exploreExtensions}</DialogTitle><DialogDescription>{reserved === 'schedule' ? t.exploreScheduleReserved : t.exploreExtensionsReserved}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setReserved(undefined)}>{t.cancel}</Button></DialogFooter></DialogContent></Dialog>
   </div>
 }
-function Entry({className,kicker,title,description,art,onClick}:{className:string;kicker:string;title:string;description:string;art:string;onClick():void}){
-  return <article className={`relative flex min-w-0 flex-col rounded-2xl bg-muted/40 p-6 ${className}`}>
-    <div className="space-y-3"><p className="text-xs tracking-widest text-muted-foreground">{kicker}</p><div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">{title}</h2><Button variant="ghost" size="icon" onClick={onClick} aria-label={title}><span className="absolute inset-0" aria-hidden="true"/><ChevronRight/></Button></div><p className="text-sm leading-relaxed text-muted-foreground">{description}</p></div>
-    <img src={art} alt="" className="explore-entry-art mt-auto self-end object-contain"/>
+function Entry({className,kicker,title,description,status,art,onClick}:{className:string;kicker:string;title:string;description:string;status?:string;art:string;onClick():void}){
+  return <article className={`explore-entry relative flex min-w-0 flex-col rounded-2xl bg-muted p-6 ${className}`}>
+    <button type="button" className="explore-entry-action" onClick={onClick} aria-label={title}/>
+    <div className="space-y-3"><div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground"><p className="tracking-widest">{kicker}</p>{status && <span>{status}</span>}</div><div className="flex items-center justify-between gap-3"><h2 className="text-xl font-semibold">{title}</h2><span className="pointer-events-none flex size-8 shrink-0 items-center justify-center" aria-hidden="true"><ChevronRight className="explore-entry-arrow size-4"/></span></div><p className="text-sm leading-relaxed text-muted-foreground">{description}</p></div>
+    {/* Artwork is trusted, bundled SVG; inline groups allow scoped hover animation. */}
+    <span aria-hidden="true" className="explore-entry-art pointer-events-none mt-auto self-end" dangerouslySetInnerHTML={{ __html: art }}/>
   </article>
 }

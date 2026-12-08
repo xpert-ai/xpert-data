@@ -67,6 +67,45 @@ html,body,#root { width:100%; height:100%; margin:0; min-width:0; min-height:0; 
 @container (max-width:960px) { .library-page { @apply px-6 py-8; } .template-grid,.explore-task-grid { @apply grid-cols-2; } }
 @container (max-width:600px) { .library-page { @apply px-4 py-6; } .template-grid,.explore-task-grid,.catalog-component-grid { @apply grid-cols-1; } }
 /* Explore geometry follows its tab container, independently of the host sidebar. */
+.explore-entry { transition: background-color 150ms ease; }
+/* A direct card-sized control keeps its hit area stable during pointer down. */
+.explore-entry-action { position:absolute; inset:0; z-index:1; border:0; border-radius:inherit; padding:0; background:transparent; cursor:pointer; outline:none; }
+.explore-entry:hover { background-color: color-mix(in srgb, var(--muted) 94%, var(--foreground)); }
+.explore-entry:has(button:focus-visible) { outline: 2px solid var(--ring); outline-offset: 3px; }
+.explore-entry-arrow { color:var(--muted-foreground); transition:color 200ms ease; }
+.explore-entry:is(:hover,:has(button:focus-visible)) .explore-entry-arrow { color:var(--foreground); }
+.explore-entry-art svg { display:block; width:100%; height:auto; max-height:inherit; overflow:visible; }
+/* Only the bundled illustration layers move. Card geometry and hit targets stay fixed. */
+@media (prefers-reduced-motion:no-preference) {
+  .explore-entry-arrow { transition:transform 200ms cubic-bezier(.22,1,.36,1), color 200ms ease; transform:translateX(var(--explore-arrow-x,0px)); }
+  .explore-art-panel,.explore-art-badge { transform-box:fill-box; transform-origin:center; transition:transform 650ms cubic-bezier(.22,1,.36,1); }
+  .explore-art-panel { transform:translateY(var(--explore-lift,0px)); }
+  .explore-art-badge { transform:translate(var(--explore-drift,0px),var(--explore-lift,0px)) rotate(var(--explore-tilt,0deg)); }
+  .explore-art-bar { transform-box:fill-box; transform-origin:bottom; transition:transform 700ms cubic-bezier(.22,1,.36,1); }
+  .explore-art-bar:nth-child(odd) { transform:scaleY(var(--explore-bar-odd,1)); }
+  .explore-art-bar:nth-child(even) { transform:scaleY(var(--explore-bar-even,1)); }
+  .explore-art-clock { transform-box:view-box; transform-origin:214px 151px; transform:rotate(var(--explore-clock-angle,0deg)); transition:transform 750ms cubic-bezier(.22,1,.36,1); }
+  .explore-art-flow { stroke-dasharray:var(--explore-flow-dash,none); animation:var(--explore-flow-motion,none); }
+  .explore-art-node { animation:var(--explore-node-motion,none); }
+  .explore-entry:has(button:focus-visible) {
+    --explore-arrow-x:3px; --explore-lift:-6px; --explore-drift:3px; --explore-tilt:3deg;
+    --explore-bar-odd:.92; --explore-bar-even:1.12; --explore-clock-angle:40deg;
+    --explore-flow-dash:4 5; --explore-flow-motion:explore-data-flow 1400ms linear infinite;
+    --explore-node-motion:explore-node-pulse 1200ms ease-in-out 2;
+  }
+  @media (hover:hover) {
+    .explore-entry:hover {
+      --explore-arrow-x:3px; --explore-lift:-6px; --explore-drift:3px; --explore-tilt:3deg;
+      --explore-bar-odd:.92; --explore-bar-even:1.12; --explore-clock-angle:40deg;
+      --explore-flow-dash:4 5; --explore-flow-motion:explore-data-flow 1400ms linear infinite;
+      --explore-node-motion:explore-node-pulse 1200ms ease-in-out 2;
+    }
+  }
+}
+@keyframes explore-data-flow { to { stroke-dashoffset:-27px; } }
+@keyframes explore-node-pulse { 50% { opacity:.25; } }
+@media (prefers-reduced-motion: reduce) { .explore-entry { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .explore-entry-arrow { transition: none; } }
 .explore-entry-grid { display:grid; grid-template-columns: 1.3fr 1fr 1fr; gap:1rem; }
 .explore-entry-insights { grid-row:span 2; min-height:30rem; }
 .explore-entry-knowledge { grid-column:span 2; min-height:12rem; padding-right:35%; }
