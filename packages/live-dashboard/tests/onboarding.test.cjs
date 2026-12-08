@@ -26,15 +26,12 @@ test('App links one project-required author template with runnable file and skil
   assert.equal(graph.nodes.filter(n=>n.entity.provider==='WebTools').length, 1)
   assert.equal(graph.connections.filter(c=>c.from==='Agent_Dashboard' && c.to==='Middleware_WebTools' && c.required).length, 1)
   assert.ok(!JSON.parse(dashboardTemplates.find(t=>t.key==='live-dashboard-monitor').dslContent).nodes.some(n=>n.entity.provider==='WebTools'))
-  assert.equal(author.startPrompts.length, 5)
   const uiPrompts = require('../src/remote/locales/zh-Hans.json')
-  assert.deepEqual(author.startPrompts.slice(0,3), [uiPrompts.regionalPrompt,uiPrompts.salesPrompt,uiPrompts.qualityPrompt])
-  assert.equal(author.startPrompts[3], uiPrompts.superstorePrompt)
+  assert.deepEqual(author.startPrompts, [uiPrompts.regionalPrompt, '使用我的业务数据制作看板，先检查当前项目可用的数据及指标口径。'])
   assert.equal(graph.team.features.opener.enabled, true)
   assert.deepEqual(graph.team.features.opener.questions.map(item => item.prompt), author.startPrompts)
-  assert.deepEqual(graph.team.features.opener.questions.map(item => item.label), [
-    uiPrompts.regionalTitle, uiPrompts.salesTitle, uiPrompts.qualityTitle, uiPrompts.superstoreTitle, uiPrompts.realDataTitle
-  ])
+  assert.deepEqual(graph.team.features.opener.questions.map(item => item.label), [uiPrompts.regionalTitle, uiPrompts.realDataTitle])
+  assert.ok(!author.startPrompts.some(prompt => /SuperstoreOrders|sales-overview|production-quality/.test(prompt)))
   assert.deepEqual(JSON.parse(dashboardTemplates.find(t=>t.key==='live-dashboard-monitor').dslContent).team.options.workspaceScope, {mode:'project-required',projectType:DASHBOARD_PROJECT_TYPE})
 })
 

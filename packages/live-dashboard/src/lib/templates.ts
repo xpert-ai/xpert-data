@@ -12,14 +12,19 @@ const startPrompts = [
   "使用我的业务数据制作看板，先检查当前项目可用的数据及指标口径。"
 ]
 
-const startLabels = ['区域销售 · 入门', '销售总览 · 入门', '生产质量 · 入门', 'Superstore 企业分析 · 进阶', '使用我的数据']
+// The welcome screen contains only the self-contained demo and the real-data entry.
+// Recipes with additional prerequisites remain available in the example catalog.
+const welcomePrompts = [
+  { label: '区域销售 · 直接体验', prompt: startPrompts[0] },
+  { label: '使用我的数据', prompt: startPrompts[4] }
+]
 
 const dsl = (monitor: boolean) => JSON.stringify({
   team: { name: monitor ? 'live-dashboard-monitor' : 'live-dashboard-assistant', type: 'agent',
     title: monitor ? '看板巡检' : '实时看板助理', version: monitor ? '1' : '6', agent: { key: 'Agent_Dashboard' },
     options: { workspaceScope: { mode: 'project-required', ...(monitor ? {} : { onMissing: 'create' }), projectType: DASHBOARD_PROJECT_TYPE } },
     features: monitor ? {} : { sandbox: { enabled: true }, opener: { enabled: true,
-      message: '选择或创建项目，从样例开始，或连接你的业务数据制作实时看板。', questions: startPrompts.map((prompt, index) => ({ label: startLabels[index], prompt })) } },
+      message: '用数据，发现业务洞察', questions: welcomePrompts } },
     // Reading a recipe, registering its file and validating filters spans multiple graph steps per tool call.
     agentConfig: { recursionLimit: monitor ? 100 : 300 }, workspaceDataScope: 'shared', knowledgebases: [], toolsets: [], tags: [] },
   nodes: [
@@ -51,7 +56,7 @@ export const dashboardTemplates: XpertTemplateContribution[] = [false, true].map
     skills: monitor ? [] : [{ componentKey: 'live-dashboard', targetAgentKey: 'Agent_Dashboard' }] },
   category: 'Analytics',
   promptWorkflows: monitor ? undefined : dashboardWorkspacePrompts,
-  startPrompts: monitor ? [] : startPrompts,
+  startPrompts: monitor ? [] : welcomePrompts.map(({ prompt }) => prompt),
   releaseNotes: monitor ? undefined : 'Adds WebTools for public-data research. The author retrieves and verifies sources, saves project datasets, and creates query-backed drafts with explicit coverage and gaps. Existing Assistant identity and business resources are preserved on template update.',
   dslContent: dsl(monitor), default: false, order: monitor ? 36 : 35
 }))
