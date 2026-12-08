@@ -16,8 +16,25 @@ function setup(report) {
     enqueue: async input => { assert.deepEqual(Object.keys(input.payload), ['validationId']); assert.equal(input.executionPool, 'sandbox-browser'); await validation.handle({ data: input.payload }, input); return { jobId: input.jobId } },
     getJob: async () => ({ state: 'completed' }) }
   const validation = new HtmlDashboardValidation({ require: key => key === sdk.WorkspaceFilesRuntimeCapability ? files : jobs }, queue)
-  return { validation, calls, removed, content: () => content }
+  return { validation, calls, removed, jobs, queue, content: () => content }
 }
+test('unavailable HTML infrastructure reports a nonretryable environment failure before uploading or rendering', async () => {
+  for (const reason of ['ACTION_INVALID', 'ACTION_MISSING', 'RUNTIME_UNBOUND', 'PROFILE_UNHEALTHY', 'WORKER_UNAVAILABLE']) {
+    const s = setup({})
+    if (reason === 'WORKER_UNAVAILABLE') s.queue.getExecutionPoolHealth = async () => ({ available: false })
+    else s.jobs.getActionHealth = async () => ({ available: false, reason })
+    await assert.rejects(s.validation.validate(context, manifest, []), error => {
+      const response = error.getResponse()
+      assert.equal(response.code, 'DASHBOARD_HTML_VALIDATION_UNAVAILABLE')
+      assert.equal(response.stage, 'runtime'); assert.equal(response.reason, reason); assert.equal(response.retryable, false)
+      assert.match(error.message, /No dashboard was saved/)
+      assert.match(error.message, /do not rewrite HTML or retry/)
+      assert.match(error.message, /do not substitute a standard dashboard/)
+      return true
+    })
+    assert.equal(s.content(), undefined); assert.equal(s.calls.length, 0)
+  }
+})
 test('HTML validation uses isolated job with real datasets and removes temporary data', async () => {
   const s = setup({ ok: true, errors: [], requestedBindings: ['sales'], renderedTextLength: 100 })
   const dataset = { datasetId: manifest.bindings[0].output.datasetId, rows: [{ amount: 120 }] }

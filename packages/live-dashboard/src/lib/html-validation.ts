@@ -31,7 +31,16 @@ export class HtmlDashboardValidation {
     const files = this.runtime.require(WorkspaceFilesRuntimeCapability), jobs = this.runtime.require(SandboxJobsRuntimeCapability)
     const [health, pool] = await Promise.all([jobs.getActionHealth({ pluginName: PLUGIN, action: ACTION, actionVersion: '1.0.0' }),
       this.queue.getExecutionPoolHealth({ executionPool: POOL })])
-    if (!health.available || !pool.available) throw new BadRequestException(`DASHBOARD_HTML_VALIDATION_UNAVAILABLE: ${health.reason ?? pool.warning ?? 'Browser Runtime unavailable'}`)
+    if (!health.available || !pool.available) {
+      const reason = !health.available ? health.reason ?? 'RUNTIME_UNAVAILABLE' : 'WORKER_UNAVAILABLE'
+      const recovery = reason === 'ACTION_INVALID' || reason === 'ACTION_MISSING'
+        ? 'An administrator must redeploy a verified plugin archive and check its Sandbox Action bundle.'
+        : reason === 'WORKER_UNAVAILABLE'
+          ? 'An administrator must restore the sandbox-browser worker pool.'
+          : 'An administrator must configure a healthy Browser Runtime binding compatible with this Action.'
+      throw new BadRequestException({ code: 'DASHBOARD_HTML_VALIDATION_UNAVAILABLE', stage: 'runtime', reason, retryable: false,
+        message: `DASHBOARD_HTML_VALIDATION_UNAVAILABLE: ${reason}. ${recovery} No dashboard was saved. This is an environment failure, not an HTML validation result. Preserve the HTML source and report the blocker; do not rewrite HTML or retry until the environment is repaired, and do not substitute a standard dashboard for the requested HTML output.` })
+    }
     const jobId = randomUUID(), scope = { tenantId: context.tenantId, userId: context.userId, catalog: 'users' as const }
     const buffer = Buffer.from(JSON.stringify({ html: manifest.presentation.html,
       dependencies: verifyArtifactDocumentDependencies(dependencies, manifest.presentation.dependencies ?? []),
