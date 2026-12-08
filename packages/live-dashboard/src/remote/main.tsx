@@ -303,8 +303,8 @@ function App() {
     const target = parsed.data, key = dashboardNavigationKey(target)
     if (key === navigationKey.current) return
     navigationKey.current = key
-    pickerNavigation.current = !!target.picker
-    setPickerOpen(!!target.picker)
+    pickerNavigation.current = !readOnly && !singleDashboard && (!!target.picker || !target.artifactId && !target.newDashboard)
+    setPickerOpen(pickerNavigation.current)
     void run(() => target.artifactId ? open(target.artifactId, target.versionId, false, target.mode, target.draftRevision) : openPicker(target.newDashboard))
   },
     (artifactId) => {

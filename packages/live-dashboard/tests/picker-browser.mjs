@@ -43,7 +43,7 @@ try {
   await view.locator('.canvas-panel[aria-busy=false]').waitFor()
   const sharedTitle = '库存透视 · 授权共享看板'
   for (const [width, height] of [[1000, 700], [600, 360], [520, 400], [375, 640], [320, 280], [900, 240]]) {
-    await page.setViewportSize({ width, height }); await picker.click()
+    await page.setViewportSize({ width, height }); if (!await view.getByRole('dialog', { name: '选择项目和看板', exact: true }).isVisible()) await picker.click()
     const menu = view.getByRole('dialog', { name: '选择项目和看板', exact: true }); await menu.waitFor()
     await menu.evaluate(element => Promise.all(element.getAnimations({ subtree: true }).map(animation => animation.finished)))
     const box = await menu.boundingBox()
@@ -98,10 +98,12 @@ try {
   await view.getByRole('option', { name: boards[54].title, exact: true }).click()
   await view.getByRole('dialog', { name: '选择项目和看板', exact: true }).waitFor({ state: 'hidden' })
   assert.equal((await state()).navigation.at(-1).viewKey, 'live-dashboard__dashboard', 'owned content opens one document tab')
-  await page.reload(); await view.locator('.canvas-panel[aria-busy=false]').waitFor(); await picker.click()
+  await page.reload(); await view.locator('.canvas-panel[aria-busy=false]').waitFor(); if (!await view.getByRole('dialog', { name: '选择项目和看板', exact: true }).isVisible()) await picker.click()
   await view.getByRole('tab', { name: '共享给本群', exact: true }).click()
   await view.getByRole('option', { name: sharedTitle, exact: true }).waitFor()
   await view.getByRole('combobox', { name: '搜索可用看板…', exact: true }).press('Escape')
+  await view.getByRole('dialog', { name: '选择项目和看板', exact: true }).waitFor({ state: 'hidden' })
+  await page.waitForLoadState('networkidle') // Let the fixture's navigation init finish before changing its locale.
   await page.evaluate(() => send({ type: 'init', locale: 'en-US', theme: { mode: 'dark', density: 'compact', tokens: {
     '--xui-color-background': '#09090b', '--xui-color-foreground': '#fafafa', '--xui-color-card': '#18181b',
     '--xui-color-popover': '#18181b', '--xui-color-popover-foreground': '#fafafa', '--xui-color-card-foreground': '#fafafa',
@@ -109,7 +111,9 @@ try {
     '--xui-color-accent': '#27272a', '--xui-color-accent-foreground': '#fafafa', '--xui-color-muted-foreground': '#a1a1aa',
     '--xui-color-border': '#3f3f46', '--xui-color-input': '#3f3f46'
   } } }))
-  await view.getByRole('combobox', { name: 'Select project and dashboard', exact: true }).click()
+  const englishPicker = view.getByRole('combobox', { name: 'Select project and dashboard', exact: true })
+  await englishPicker.waitFor()
+  if (await englishPicker.getAttribute('aria-expanded') !== 'true') await englishPicker.click()
   await view.getByRole('tab', { name: 'Shared with this group', exact: true }).click()
   await view.getByRole('option', { name: sharedTitle, exact: true }).waitFor()
   if (screenshots) await page.screenshot({ path: `${screenshots}/shared-dark-compact.png` })
