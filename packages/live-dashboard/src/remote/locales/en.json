@@ -885,5 +885,12 @@
   "tokenShareAuthorized": "Authorized",
   "tokenShareSettingsHint": "These settings apply when you replace the token. The current authorization remains unchanged until you confirm.",
   "tokenShareRotateHint": "Review the new version, expiry and data scope below. Confirming creates a new token and immediately revokes the previous link.",
-  "tokenShareRotateConfirm": "Confirm replacement"
+  "tokenShareRotateConfirm": "Confirm replacement",
+  "shareDataConsent": "Also make the listed data definitions visible to organization members",
+  "shareDataScope": "Applies to all versions of these definitions, even when the dashboard is shared with specific people. Viewers still need access to the underlying files and data sources.",
+  "shareDataList": "Review {count} data definitions",
+  "shareDataRetained": "Permission changes take effect only when you confirm sharing. Revoking the dashboard link does not undo definition visibility.",
+  "authorizeAndShare": "Authorize and share",
+  "shareDataChanged": "The dashboard or its data permissions changed. Review the updated list and confirm again.",
+  "shareDataApplied": "Data definition permissions were updated, but the share link could not be created. Try enabling sharing again."
 }

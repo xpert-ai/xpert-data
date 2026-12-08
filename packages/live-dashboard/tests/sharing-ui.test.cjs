@@ -25,7 +25,14 @@ async function setup(t) {
     link: { status: 'active', versionMode: 'latest', url } }
   const tokenState = { artifactId: 'dashboard', versionId: 'v1', versionNumber: 1, title: 'Dashboard', canShare: true,
     datasets: [{ key: 'sales', title: 'Regional sales', fields: ['Region', 'Amount'], controls: ['region'] }], link: null }
-  const tokenCalls = []
+  const tokenCalls = [], shareCalls = []
+  let shareResponse = input => {
+    assert.equal(input.dataConsent.confirmed, true)
+    assert.equal(input.dataConsent.revision, state.dataSharing.revision)
+    state.dataSharing = null; state.issues = []
+    state.link = { status: 'active', versionMode: 'latest', url, expiresAt: input.expiresAt }
+    return { success: true, data: state }
+  }
   let clipboard = '', copyMode = 'success', copyCalls = 0, releaseRevoke
   document.execCommand = command => {
     assert.equal(command, 'copy')
@@ -53,6 +60,7 @@ async function setup(t) {
         if (id === './share-recipients') return { ShareRecipients: () => null }
         if (id === './group-grant-panel') return { GroupGrantPanel: () => null }
         if (id === './token-share-panel') return load('token-share-panel.tsx')
+        if (id === './data-share-consent') return load('data-share-consent.tsx')
         if (id === './i18n') return load('i18n.ts')
         if (id.startsWith('./locales/')) return require(`../src/remote/${id}`)
         if (id === './bridge') return { captureViewScope: () => () => {}, requestHost: async (kind, request) => {
@@ -74,6 +82,7 @@ async function setup(t) {
           }
           assert.equal(kind, 'executeAction')
           assert.equal(request.input.artifactId, 'dashboard')
+          if (request.actionKey === 'share') { shareCalls.push(request.input); return shareResponse(request.input) }
           if (request.actionKey === 'revoke-share') {
             await new Promise(resolve => { releaseRevoke = resolve })
             return { success: true, data: { ...state, link: null } }
@@ -97,7 +106,7 @@ async function setup(t) {
     await render(React.createElement(load('share-dialog.tsx').ShareDialog, {
       artifactId: 'dashboard', versionId: 'v1', versions: [{ versionId: 'v1', versionNumber: 1 }], t: messages, onClose() {}
     }))
-    assert.ok(input())
+    if (state.link) assert.ok(input())
     return messages
   }
   async function tokenShare() {
@@ -119,7 +128,8 @@ async function setup(t) {
       else delete globalThis[key]
     }
   })
-  return { React, ui, render, share, tokenShare, tokenState, tokenCalls, click, button, input, url,
+  return { React, ui, render, share, tokenShare, tokenState, tokenCalls, click, button, input, url, state, shareCalls,
+    respondToShare: response => { shareResponse = response },
     clipboard: () => clipboard, copyCalls: () => copyCalls,
     failCopy: mode => { copyMode = mode },
     releaseRevoke: async () => { await act(async () => releaseRevoke()) }
@@ -263,4 +273,41 @@ test('shared Input refs and share-link copying', async t => {
     assert.equal(app.button(labels.revokeShare).disabled, false)
     assert.ok(document.body.textContent.includes(labels.tokenSourceUnavailable))
   })
+})
+
+test('data permissions require a separate unchecked confirmation and one share submission', async t => {
+  const app = await setup(t)
+  app.state.link = null
+  app.state.issues = [{ code: 'ANALYTICS_DEFINITION_PRIVATE', bindingId: 'destinations' }]
+  app.state.dataSharing = { revision: 'a'.repeat(64), definitions: [{ definitionId: 'definition', name: 'Destinations', bindingIds: ['destinations'] }] }
+  const labels = await app.share()
+  const checkbox = () => [...document.querySelectorAll('[role=checkbox]')].find(element => element.getAttribute('aria-labelledby'))
+  assert.equal(checkbox().getAttribute('aria-checked'), 'false')
+  assert.equal(app.button(labels.authorizeAndShare).disabled, true)
+  assert.equal(document.querySelector('[role=alert]'), null)
+  assert.ok(document.body.textContent.includes('Destinations'))
+  await app.click(checkbox())
+  assert.equal(app.shareCalls.length, 0, 'checking the box must not change server permissions')
+  assert.equal(app.button(labels.authorizeAndShare).disabled, false)
+  await app.click(app.button(labels.authorizeAndShare))
+  assert.equal(app.shareCalls.length, 1)
+  assert.equal(app.state.dataSharing, null)
+  assert.equal(app.input().value, app.url)
+})
+
+test('a changed permission plan clears consent and requires another explicit decision', async t => {
+  const app = await setup(t)
+  app.state.link = null
+  app.state.issues = [{ code: 'ANALYTICS_DEFINITION_PRIVATE', bindingId: 'sales' }]
+  app.state.dataSharing = { revision: 'a'.repeat(64), definitions: [{ definitionId: 'definition', name: 'Sales', bindingIds: ['sales'] }] }
+  app.respondToShare(() => ({ success: true, data: { ...app.state,
+    dataSharing: { ...app.state.dataSharing, revision: 'b'.repeat(64) }, notice: 'DASHBOARD_SHARE_DATA_CHANGED' } }))
+  const labels = await app.share()
+  const checkbox = () => [...document.querySelectorAll('[role=checkbox]')].find(element => element.getAttribute('aria-labelledby'))
+  await app.click(checkbox())
+  await app.click(app.button(labels.authorizeAndShare))
+  assert.equal(checkbox().getAttribute('aria-checked'), 'false')
+  assert.equal(app.button(labels.authorizeAndShare).disabled, true)
+  assert.equal(document.querySelector('[role=alert]').textContent, labels.shareDataChanged)
+  assert.equal(app.shareCalls.length, 1)
 })

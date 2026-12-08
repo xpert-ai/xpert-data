@@ -885,5 +885,12 @@
   "tokenShareAuthorized": "已授權",
   "tokenShareSettingsHint": "以下設定將在更換 Token 時生效。確認前，現有授權保持不變。",
   "tokenShareRotateHint": "請確認下方新授權的版本、有效期限與資料範圍。確認後將建立新 Token，舊連結立即失效。",
-  "tokenShareRotateConfirm": "確認更換"
+  "tokenShareRotateConfirm": "確認更換",
+  "shareDataConsent": "同時將所列資料定義開放給組織成員",
+  "shareDataScope": "適用於這些定義的所有版本；即使看板只分享給指定成員，定義仍對整個組織可見。訪問者仍需具備上游檔案和資料來源權限。",
+  "shareDataList": "查看需要授權的 {count} 個資料定義",
+  "shareDataRetained": "點擊確認分享後才會修改權限。關閉看板分享不會自動收回定義的組織可見權限。",
+  "authorizeAndShare": "授權並開啟分享",
+  "shareDataChanged": "看板或資料權限已發生變化，請核對更新後的清單並重新確認。",
+  "shareDataApplied": "資料定義權限已更新，但分享連結建立失敗。請重試開啟分享。"
 }

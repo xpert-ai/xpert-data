@@ -39,14 +39,14 @@ function fixture(manifest = example) {
       async revokeArtifactShare() { for (const link of links) link.status = 'revoked' }
     }
   }
-  const runtime = { require(key) { return capabilities[key.id] } }
+  const runtime = { require(key) { return capabilities[key.id] }, get(key) { return capabilities[key.id] } }
   const dashboards = {
     async authorizeProject() {},
     async history(actor, id) { assert.equal(actor.userId, 'creator'); assert.equal(id, artifactId); return versions },
     async open(actor, id, version) { assert.equal(version, versionId); return { manifest } },
     async sources() { return [source] }
   }
-  return { context, artifactId, versionId, source, versions, queries, links, recipientId,
+  return { context, artifactId, versionId, source, versions, queries, links, recipientId, capabilities, dashboards,
     owner: { userId: 'creator' }, viewer: new DashboardPresentationProvider(runtime), sharing: new DashboardSharingService(dashboards, runtime) }
 }
 
@@ -177,4 +177,83 @@ test('sharing policies apply to a pinned resource even after its latest version 
   assert.equal(dashboardSharingIssues(manifest, sources)[0].code, 'PRIVATE')
   sources[0].source.definitionId = randomUUID()
   assert.equal(dashboardSharingIssues(manifest, sources)[0].code, 'DASHBOARD_SOURCE_UNAVAILABLE')
+})
+
+function privateDefinitions() {
+  const manifest = structuredClone(example), definitionId = randomUUID()
+  manifest.bindings[0].source = { kind: 'definition', definitionId, versionId: randomUUID() }
+  manifest.bindings.push({ ...manifest.bindings[0], id: 'same-definition-second-query' })
+  const f = fixture(manifest), grants = []
+  const definition = { definitionId, name: 'Travel data', visibility: 'private', revision: 'a'.repeat(64), canShare: true }
+  f.source.providers[0].sharing = { mode: 'owner_only', reasonCode: 'ANALYTICS_DEFINITION_PRIVATE' }
+  const sharing = {
+    async inspect(_actor, references) {
+      assert.ok(references.every(reference => reference.definitionId === definitionId))
+      return [definition]
+    },
+    async authorizeOrganization(actor, input) {
+      assert.equal(actor.userId, 'creator')
+      assert.equal(input.confirmed, true)
+      assert.deepEqual(input.definitions, [{ definitionId, revision: definition.revision }])
+      grants.push(input)
+      definition.visibility = 'organization'
+      delete f.source.providers[0].sharing
+    }
+  }
+  f.capabilities['platform.analytics.definitions'] = { sharing }
+  return { ...f, definition, grants, definitionSharing: sharing }
+}
+
+test('one explicit consent authorizes only deduplicated published dependencies, then creates the link', async () => {
+  const f = privateDefinitions(), input = { artifactId: f.artifactId, versionMode: 'latest' }
+  const state = await f.sharing.inspect(f.owner, f.artifactId)
+  assert.equal(state.dataSharing.definitions.length, 1)
+  assert.equal(state.dataSharing.definitions[0].bindingIds.length, 2)
+  assert.equal(f.grants.length, 0)
+  await assert.rejects(f.sharing.share(f.owner, input))
+  assert.equal(f.grants.length, 0)
+  const result = await f.sharing.share(f.owner, { ...input, dataConsent: { confirmed: true, revision: state.dataSharing.revision } })
+  assert.equal(f.grants.length, 1)
+  assert.equal(result.dataSharing, null)
+  assert.equal(result.link.status, 'active')
+  await f.sharing.revoke(f.owner, f.artifactId)
+  assert.equal(f.definition.visibility, 'organization', 'revoking a dashboard does not retract independently shared definitions')
+  for (const dataConsent of [{ confirmed: false, revision: state.dataSharing.revision },
+    { confirmed: true, revision: state.dataSharing.revision, definitionIds: [randomUUID()] }])
+    assert.equal(shareInput.safeParse({ ...input, dataConsent }).success, false)
+})
+
+test('stale consent and unavailable recipients cannot mutate data permissions', async () => {
+  const f = privateDefinitions(), input = { artifactId: f.artifactId, versionMode: 'latest' }
+  const state = await f.sharing.inspect(f.owner, f.artifactId)
+  const dataConsent = { confirmed: true, revision: state.dataSharing.revision }
+  await assert.rejects(f.sharing.share(f.owner, { ...input, dataConsent, accessMode: 'custom_principals', userIds: [randomUUID()] }))
+  assert.equal(f.grants.length, 0)
+  f.definition.revision = 'b'.repeat(64)
+  const changed = await f.sharing.share(f.owner, { ...input, dataConsent })
+  assert.equal(changed.notice, 'DASHBOARD_SHARE_DATA_CHANGED')
+  assert.notEqual(changed.dataSharing.revision, dataConsent.revision)
+  assert.equal(f.grants.length, 0)
+  assert.equal(f.links.length, 0)
+})
+
+test('reports completed data authorization when link creation fails and does not replay the grant', async () => {
+  const f = privateDefinitions(), input = { artifactId: f.artifactId, versionMode: 'latest' }
+  const state = await f.sharing.inspect(f.owner, f.artifactId)
+  f.capabilities['platform.artifacts'].ensureArtifactShare = async () => { throw Error('link unavailable') }
+  const result = await f.sharing.share(f.owner, { ...input, dataConsent: { confirmed: true, revision: state.dataSharing.revision } })
+  assert.equal(result.notice, 'DASHBOARD_SHARE_DATA_APPLIED')
+  assert.equal(result.dataSharing, null)
+  assert.equal(f.grants.length, 1)
+  assert.equal(f.links.length, 0)
+})
+
+test('older hosts and definitions the current user cannot share remain blocked', async () => {
+  const f = privateDefinitions()
+  f.definition.canShare = false
+  assert.equal((await f.sharing.inspect(f.owner, f.artifactId)).dataSharing, null)
+  delete f.capabilities['platform.analytics.definitions']
+  assert.equal((await f.sharing.inspect(f.owner, f.artifactId)).dataSharing, null)
+  await assert.rejects(f.sharing.share(f.owner, { artifactId: f.artifactId, versionMode: 'latest' }))
+  assert.equal(f.links.length, 0)
 })

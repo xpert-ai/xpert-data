@@ -9,9 +9,12 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@xpert-ai/plugin-shadc
 import { GroupGrantPanel } from './group-grant-panel'
 import { ShareRecipients } from './share-recipients'
 import { TokenSharePanel } from './token-share-panel'
+import { DataShareConsent } from './data-share-consent'
 
 const stateSchema = z.object({ published: z.object({ versionId: z.string(), versionNumber: z.number(), title: z.string().nullish() }).nullable(),
   issues: z.array(z.object({ code: z.string(), bindingId: z.string().optional() })),
+  dataSharing: z.object({ revision: z.string(), definitions: z.array(z.object({ definitionId: z.string(), name: z.string(), bindingIds: z.array(z.string()) })) }).nullish(),
+  notice: z.enum(['DASHBOARD_SHARE_DATA_CHANGED', 'DASHBOARD_SHARE_DATA_APPLIED']).optional(),
   link: z.object({ status: z.string(), versionMode: z.enum(['latest', 'version']), versionId: z.string().nullish(), url: z.string().url().optional(),
     accessMode: z.enum(['organization_all', 'custom_principals']).default('organization_all'), userIds: z.array(z.string()).default([]), expiresAt: z.string().nullish() }).nullable() })
 const responseSchema = z.object({ success: z.literal(true), data: stateSchema })
@@ -25,6 +28,7 @@ export function ShareDialog({ artifactId, versionId, versions, t, onClose }: Pro
   const [userIds, setUserIds] = React.useState<string[]>([])
   const [expiresAt, setExpiresAt] = React.useState<string | null>(new Date(Date.now() + 7 * 86400000).toISOString())
   const [selected, setSelected] = React.useState(versionId ?? versions[0]?.versionId ?? '')
+  const [consentRevision, setConsentRevision] = React.useState<string | null>(null)
   const [busy, setBusy] = React.useState(false), [error, setError] = React.useState(''), [copied, setCopied] = React.useState(false)
   const linkInput = React.useRef<HTMLInputElement>(null), sequence = React.useRef(0), initialized = React.useRef(false)
   async function request(actionKey: string) {
@@ -32,12 +36,15 @@ export function ShareDialog({ artifactId, versionId, versions, t, onClose }: Pro
     setBusy(true); setError(''); setCopied(false)
     try {
       const result = responseSchema.parse(await requestHost('executeAction', { actionKey, input: {
-        artifactId, ...(actionKey === 'share' ? { versionMode: mode, accessMode, userIds: accessMode === 'custom_principals' ? userIds : [], expiresAt } : {}),
+        artifactId, ...(actionKey === 'share' ? { versionMode: mode, accessMode, userIds: accessMode === 'custom_principals' ? userIds : [], expiresAt,
+          ...(state?.dataSharing && consentRevision === state.dataSharing.revision ? { dataConsent: { confirmed: true, revision: consentRevision } } : {}) } : {}),
         ...(actionKey !== 'revoke-share' && mode === 'version' && selected ? { versionId: selected } : {})
       } })).data
       assertScope()
       if (current === sequence.current) {
         setState(result)
+        setConsentRevision(null)
+        if (result.notice) setError(result.notice === 'DASHBOARD_SHARE_DATA_CHANGED' ? t.shareDataChanged : t.shareDataApplied)
         if (!initialized.current) {
           initialized.current = true
           if (result.link?.status === 'active') {
@@ -47,10 +54,22 @@ export function ShareDialog({ artifactId, versionId, versions, t, onClose }: Pro
           }
         }
       }
-    } catch { if (current === sequence.current) setError(t.error) }
+    } catch {
+      if (current === sequence.current) { setError(t.error); setConsentRevision(null) }
+      if (actionKey === 'share') {
+        try {
+          const refreshed = responseSchema.parse(await requestHost('executeAction', { actionKey: 'share-status', input: {
+            artifactId, ...(mode === 'version' && selected ? { versionId: selected } : {})
+          } })).data
+          assertScope()
+          if (current === sequence.current) setState(refreshed)
+        } catch { /* Keep the failure visible; never replay a permission mutation. */ }
+      }
+    }
     finally { if (current === sequence.current) setBusy(false) }
   }
-  React.useEffect(() => { void request('share-status'); return () => { ++sequence.current } }, [artifactId, mode, selected])
+  React.useEffect(() => { setState(null); setConsentRevision(null); void request('share-status'); return () => { ++sequence.current } }, [artifactId, mode, selected])
+  React.useEffect(() => { setConsentRevision(null) }, [accessMode, userIds.join(',')])
   const link = state?.link?.status === 'active' && (!state.link.expiresAt || Date.parse(state.link.expiresAt) > Date.now()) ? state.link : null
   function copyLink() {
     setCopied(false); setError('')
@@ -72,6 +91,10 @@ export function ShareDialog({ artifactId, versionId, versions, t, onClose }: Pro
     (link.expiresAt ? Date.parse(link.expiresAt) : null) === (expiresAt ? Date.parse(expiresAt) : null)
   const expiryInvalid = expiresAt !== null && (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) <= Date.now())
   const invalid = accessMode === 'custom_principals' && !userIds.length || expiryInvalid
+  const dataSharing = state?.dataSharing
+  const consented = !!dataSharing && consentRevision === dataSharing.revision
+  const otherIssues = state?.issues.filter(issue => issue.code !== 'ANALYTICS_DEFINITION_PRIVATE' ||
+    !dataSharing?.definitions.some(item => item.bindingIds.includes(issue.bindingId ?? ''))) ?? []
   const issueText = (code: string) => code === 'DASHBOARD_PUBLISH_BEFORE_SHARING' ? t.publishBeforeShare :
     code === 'WORKSPACE_SCRIPT_PRIVATE_DEPENDENCIES' ? t.privateScriptPublication :
     code === 'ANALYTICS_DEFINITION_PRIVATE' ? t.publishDefinitionAudience :
@@ -99,7 +122,9 @@ export function ShareDialog({ artifactId, versionId, versions, t, onClose }: Pro
           </SelectContent>
         </Select>}
         {state?.published && <p className="text-sm text-muted-foreground">{state.published.title} · {t.version} {state.published.versionNumber}</p>}
-        {!!state?.issues.length && <ul className="grid gap-2 text-sm text-destructive" role="alert">{state.issues.map((issue, index) => <li key={index}>{issueText(issue.code)}{issue.bindingId ? ` (${issue.bindingId})` : ''}</li>)}</ul>}
+        {dataSharing && <DataShareConsent definitions={dataSharing.definitions} checked={consented} disabled={busy || !!otherIssues.length}
+          onCheckedChange={checked => setConsentRevision(checked ? dataSharing.revision : null)} t={t}/>}
+        {!!otherIssues.length && <ul className="grid gap-2 text-sm text-destructive" role="alert">{otherIssues.map((issue, index) => <li key={index}>{issueText(issue.code)}{issue.bindingId ? ` (${issue.bindingId})` : ''}</li>)}</ul>}
         <p className="text-xs text-muted-foreground">{t.sharePermissions}</p>
         <label className="flex items-center gap-2 text-sm"><Checkbox checked={!expiresAt} disabled={busy} onCheckedChange={checked => setExpiresAt(checked ? null : new Date(Date.now() + 7 * 86400000).toISOString())}/>{t.shareNoExpiry}</label>
         {expiresAt !== null && <label className="grid gap-2 text-sm">{t.shareExpiresAt}<Input type="datetime-local" disabled={busy} value={localDateTime(expiresAt)} onChange={event => {
@@ -125,7 +150,8 @@ export function ShareDialog({ artifactId, versionId, versions, t, onClose }: Pro
       <DialogFooter>
         {link && <Button variant="outline" disabled={busy} onClick={() => void request('revoke-share')}>{t.revokeShare}</Button>}
         <Button variant="outline" disabled={busy} onClick={onClose}>{t.cancel}</Button>
-        <Button disabled={busy || !state || !!state.issues.length || !!matches || invalid} onClick={() => void request('share')}>{link ? t.updateShare : t.enableShare}</Button>
+        <Button disabled={busy || !state || !!otherIssues.length || (!!dataSharing && !consented) || (!!matches && !dataSharing) || invalid}
+          onClick={() => void request('share')}>{dataSharing ? t.authorizeAndShare : link ? t.updateShare : t.enableShare}</Button>
       </DialogFooter>
       </TabsContent></Tabs>
     </DialogContent>

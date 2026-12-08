@@ -5,12 +5,14 @@ import { ArtifactsRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN, type Runt
 import { DashboardService } from './dashboard.service'
 import { DASHBOARD_SHARE_KEY, dashboardSharingIssues } from './dashboard-sharing'
 import { executeGroupGrant, groupGrantAction } from './group-sharing'
+import { dataSharingPlan, definitionSharing, needsOtherPermission, sharingActor, type DataSharingPlan } from './data-sharing'
 
 export const shareRecipientsInput = z.object({ artifactId: z.string().uuid(), search: z.string().trim().max(100).optional(),
   userIds: z.array(z.string().uuid()).min(1).max(50).optional(), offset: z.number().int().min(0).max(100000).optional(), limit: z.number().int().min(1).max(50).optional() }).strict()
 export const shareInput = z.object({ artifactId: z.string().uuid(), versionMode: z.enum(['latest', 'version']), versionId: z.string().uuid().optional(),
   accessMode: z.enum(['organization_all', 'custom_principals']).default('organization_all'),
-  userIds: z.array(z.string().uuid()).max(50).default([]), expiresAt: z.string().datetime().nullable().optional() }).strict()
+  userIds: z.array(z.string().uuid()).max(50).default([]), expiresAt: z.string().datetime().nullable().optional(),
+  dataConsent: z.object({ confirmed: z.literal(true), revision: z.string().regex(/^[a-f0-9]{64}$/) }).strict().optional() }).strict()
   .refine(value => value.versionMode !== 'version' || !!value.versionId, 'A fixed share requires a published version')
   .refine(value => value.accessMode !== 'custom_principals' || value.userIds.length > 0, 'Select at least one recipient')
   .refine(value => value.accessMode !== 'organization_all' || value.userIds.length === 0, 'Organization sharing does not take recipients')
@@ -33,32 +35,60 @@ export class DashboardSharingService {
     const selected = versionId ? versions.find(version => version.versionId === versionId) : versions.find(version => version.current)
     const link = await this.runtime.require(ArtifactsRuntimeCapability).getArtifactShare({ artifactId, shareKey: DASHBOARD_SHARE_KEY })
     const issues: Array<{ code: string; bindingId?: string }> = []
+    let dataSharing: DataSharingPlan | null = null
     if (!selected?.versionId) issues.push({ code: 'DASHBOARD_PUBLISH_BEFORE_SHARING' })
     else {
       const saved = await this.dashboards.open(context, artifactId, selected.versionId)
       const sources = await this.dashboards.sources(context)
       issues.push(...dashboardSharingIssues(saved.manifest, sources))
+      if (issues.some(issue => issue.code === 'ANALYTICS_DEFINITION_PRIVATE'))
+        dataSharing = await dataSharingPlan(this.runtime, context, artifactId, selected.versionId, saved.manifest)
     }
-    return { published: selected ?? null, issues, link: link ? { status: link.status, versionMode: link.versionMode,
+    return { published: selected ?? null, issues, dataSharing, link: link ? { status: link.status, versionMode: link.versionMode,
       versionId: link.artifactVersionId, url: link.presentationUrl, expiresAt: link.expiresAt,
       accessMode: link.accessMode, userIds: (link.customPrincipals ?? []).filter(id => id.startsWith('user:')).map(id => id.slice(5)) } : null }
   }
   async share(context: XpertResolvedViewHostContext, input: z.infer<typeof shareInput>) {
     await this.dashboards.authorizeProject(context, 'manage')
-    const state = await this.inspect(context, input.artifactId, input.versionMode === 'version' ? input.versionId : undefined)
-    if (state.issues.length || !state.published?.versionId) throw new BadRequestException({ code: 'DASHBOARD_SHARE_BLOCKED', issues: state.issues })
+    let state = await this.inspect(context, input.artifactId, input.versionMode === 'version' ? input.versionId : undefined)
+    if (input.dataConsent && input.dataConsent.revision !== state.dataSharing?.revision)
+      return { ...state, notice: 'DASHBOARD_SHARE_DATA_CHANGED' as const }
+    const blocking = state.issues.filter(issue => !input.dataConsent || needsOtherPermission(issue, state.dataSharing))
+    if (blocking.length || !state.published?.versionId) throw new BadRequestException({ code: 'DASHBOARD_SHARE_BLOCKED', issues: blocking })
     const userIds = [...new Set(input.userIds ?? [])]
     if (input.accessMode === 'custom_principals') {
       const recipients = await this.recipients(context, { artifactId: input.artifactId, userIds, limit: 50 })
       if (!userIds.length || recipients.items.length !== userIds.length || recipients.items.some(item => !userIds.includes(item.userId)))
         throw new BadRequestException('DASHBOARD_SHARE_RECIPIENT_UNAVAILABLE')
     }
+    let dataApplied = false
+    if (input.dataConsent && state.dataSharing) {
+      const capability = definitionSharing(this.runtime)
+      if (!capability) throw new BadRequestException('DASHBOARD_DATA_SHARING_UNAVAILABLE')
+      try {
+        await capability.authorizeOrganization(sharingActor(context), { confirmed: true,
+          definitions: state.dataSharing.definitions.map(({ definitionId, revision }) => ({ definitionId, revision })) })
+      } catch (error) {
+        // Re-read after a stale batch, retaining actionable current state without replaying consent.
+        if (error instanceof Error && 'getStatus' in error && typeof error.getStatus === 'function' && error.getStatus() === 409)
+          return { ...await this.inspect(context, input.artifactId, input.versionMode === 'version' ? input.versionId : undefined), notice: 'DASHBOARD_SHARE_DATA_CHANGED' as const }
+        throw error
+      }
+      dataApplied = true
+      state = await this.inspect(context, input.artifactId, input.versionMode === 'version' ? input.versionId : undefined)
+      if (state.issues.length || !state.published?.versionId) return { ...state, notice: 'DASHBOARD_SHARE_DATA_APPLIED' as const }
+    }
+    try {
     const result = await this.runtime.require(ArtifactsRuntimeCapability).ensureArtifactShare({ artifactId: input.artifactId, shareKey: DASHBOARD_SHARE_KEY,
       versionMode: input.versionMode, ...(input.versionMode === 'version' ? { artifactVersionId: state.published.versionId } : {}),
       access: { mode: input.accessMode ?? 'organization_all', ...(input.accessMode === 'custom_principals' ? { customPrincipals: userIds.map(id => `user:${id}`) } : {}),
         expiresAt: input.expiresAt ?? null }, presentation: { allowDownload: false, disposition: 'inline', safeHtmlProfile: 'strict' } })
     if (!result.link.presentationUrl) throw new BadRequestException('DASHBOARD_PRESENTATION_HOST_REQUIRED')
-    return this.inspect(context, input.artifactId, input.versionMode === 'version' ? input.versionId : undefined)
+    return await this.inspect(context, input.artifactId, input.versionMode === 'version' ? input.versionId : undefined)
+    } catch (error) {
+      if (dataApplied) return { ...state, notice: 'DASHBOARD_SHARE_DATA_APPLIED' as const }
+      throw error
+    }
   }
   async revoke(context: XpertResolvedViewHostContext, artifactId: string) {
     await this.dashboards.authorizeProject(context, 'manage')
