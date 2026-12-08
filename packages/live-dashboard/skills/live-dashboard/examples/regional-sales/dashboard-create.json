@@ -31,5 +31,9 @@
         "amount"
       ]
     }
-  ]
+  ],
+  "example": {
+    "id": "regional-sales",
+    "version": 1
+  }
 }

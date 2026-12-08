@@ -15,11 +15,11 @@
 2. 调用 `analytics_definition_register`，只传 `{"exampleId":"regional-sales"}`。在当前项目使用配方自带的 CSV 和字段定义。
 3. 若用户要求按区域汇总销售额，将登记回执中的 `preparedQuery.previewRequest` 原样传给 `dashboard_preview_binding`。配方按 `region` 分组，对 `amount` 求和，金额单位为 CNY。按其他口径制作时从回执中的 `binding` 开始。
 4. 若需要可筛选的区域明细，基于 `query.json`，使用发现结果的 datasetId、revision 和 contractHash 构造查询。预览全部、至少两个筛选值，逐项比对 `expected.json`。输出字段 id 必须与本样例列 key 一致；logicalType/nullable/unit 必须与发现结果一致。
-5. 读取 `dashboard-create.json`，将 previewIds 替换为本次预览凭证，图表/table 的 datasetId 替换为预览返回值，再调用 dashboard_create。
+5. 读取 `dashboard-create.json`，将 previewIds 替换为本次预览凭证，图表/table 的 datasetId 替换为预览返回值，保留 `example: {"id":"regional-sales","version":1}`，再调用 dashboard_create。该标识启用插件内的核对面板，不代表验收通过。
 6. 检查成功保存回执，报告看板及草稿修订；打开看板核对筛选、刷新与项目归属。保存失败不得宣布完成，发布仍需人工确认。
 
 ## 换成真实数据
 
-先使用已授权来源发现与真实预览，将业务字段映射到本配方列（或同步改写页面字段和控件）。确认粒度、单位、日期和指标口径。缺少必要字段时说明缺口，不插入演示行、不补零、不复制旧 source/preview/Artifact ID。移除演示标识仅限绑定和所有可见数值均来自已验证真实来源之后。
+先使用已授权来源发现与真实预览，将业务字段映射到本配方列（或同步改写页面字段和控件）。确认粒度、单位、日期和指标口径。切换真实数据时将 `example` 设为 `null`，清除配方标识。缺少必要字段时说明缺口，不插入演示行、不补零、不复制旧 source/preview/Artifact ID。移除演示标识仅限绑定和所有可见数值均来自已验证真实来源之后。
 
 配方更新不迁移或覆盖已创建的看板。编辑现有看板必须先 dashboard_open，保持 Artifact、组件 ID 和预期修订。

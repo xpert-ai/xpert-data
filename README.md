@@ -8,9 +8,31 @@
 
 Create and continuously edit interactive, data-backed dashboards with an AI assistant on **Xpert Platform**. Connect authorized data, preview real results, save a working draft, then publish a version people can filter, refresh and share.
 
+## Copy a prompt, let your Coding Agent set it up
+
+Copy this sentence into **Codex, Claude Code, or another Coding Agent with terminal access**:
+
+```text
+Set up OpenXpertData on this computer following https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.md, complete initialization, and verify the first dashboard example.
+```
+
+Prefer to run the commands yourself? Follow [Try your first dashboard](#try-your-first-dashboard) or the [full walkthrough](docs/getting-started.md).
+
 ![OpenXpertData: open-source AI analytics connecting data, ontology and Spaces](assets/branding/readme-en.png)
 
 This is the focused home for Live Dashboard, seven analytics providers, UI components, examples and documentation. It has its own development and release workflow. Xpert Platform supplies authentication, authorization, files, version storage and execution runtimes as an external dependency.
+
+## Try your first dashboard
+
+With Node.js 22.14+ and Docker running, use this from the repository root (no source dependency installation required):
+
+```sh
+node tools/quickstart.mjs start
+```
+
+Open **http://localhost:8800**, create an administrator, configure a model and initialize Live Dashboard in Explore. Start with the [regional sales standard example](docs/getting-started.md): all regions **CNY 50,000**, East **CNY 12,000**, West **CNY 18,000**.
+
+The [beginner walkthrough](docs/getting-started.md) includes prerequisites, model setup, a copyable prompt, expected results and troubleshooting. This example needs no business database or HTML Browser Runtime. Initial downloads take time; native ARM images can be selected explicitly. A local sandbox source build is available with `start --build-sandbox`.
 
 ## What you can build
 
@@ -42,16 +64,6 @@ OpenXpertData shares the conversational analytics goal of **Claude Data** and **
 - **Compose with the wider Xpert ecosystem.** Combine dashboard tools with other [Xpert applications](https://github.com/xpert-ai/xpert#official-apps) and [plugins](https://github.com/xpert-ai/xpert-plugins) in Assistants and projects. Keep source data, analysis and supporting documents in the same team workflow, with the platform's existing permission boundaries.
 
 Start with a compatible [Xpert host](docs/getting-started.md) and install the applications/providers you need. The standard renderer still has an [editable-source gap](packages/dashboard-renderer/README.md#source-availability); see [compatibility and limits](#compatibility-and-limits) for the current scope.
-
-## Try your first dashboard
-
-1. Use a compatible [Xpert Platform](https://github.com/xpert-ai/xpert) instance.
-2. Install `@xpert-ai/plugin-live-dashboard` and `@xpert-ai/plugin-analytics-files` as system plugins through the platform's tenant-scoped installation flow.
-3. Initialize **Live Dashboard Assistant**, select an available model and configure the platform sandbox required by its authoring tools.
-4. Start with the bundled [sales overview recipe](packages/live-dashboard/skills/live-dashboard/examples/sales-overview/README.md), explicitly labeled synthetic data.
-5. Preview the draft, change a filter and check the values; publish when ready. Update an authorized source file and refresh to verify fresh values.
-
-See [getting started](docs/getting-started.md) for prerequisites and expected results. HTML creation additionally requires Browser Runtime; standard rendering does not require an HTML browser job. The file example needs no business database or Data Xpert service.
 
 ## Repository map
 

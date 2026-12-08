@@ -15,7 +15,8 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, onQue
 }) {
   const section = initial.section ?? (initialAudience ? 'resources' : 'home')
   const [reserved, setReserved] = React.useState<'schedule'|'extensions'>()
-  const go = (section: 'home'|'insights'|'resources') => onQuery({ ...initial, section, catalogPage: 1 })
+  const go = (section: 'home'|'insights'|'resources') => onQuery({ section, catalogPage: 1,
+    ...(section === 'resources' ? { catalogKind: 'example-task' as const, catalogAudience: 'mine' as const } : {}) })
   return <div className="explore-recreated mx-auto w-full max-w-6xl px-6 py-8">
     {section === 'home' ? <>
       <header className="mb-10 space-y-3"><h1 className="text-3xl font-semibold tracking-tight">{t.exploreWelcome}</h1><p className="max-w-3xl text-base leading-relaxed text-muted-foreground">{t.exploreWelcomeHint}</p></header>
@@ -27,9 +28,12 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, onQue
       </div>
       <div className="mt-6 flex flex-wrap gap-3"><Button variant="ghost" onClick={() => go('resources')}><Folder/>{t.exploreManage}</Button><Button variant="ghost" onClick={() => run(() => openLibrary('data', { audience: 'public' }))}>{t.exploreBrowse}<ChevronRight/></Button></div>
     </> : <>
-      <Button variant="outline" onClick={() => go('home')}><ArrowLeft/>{t.exploreBack}</Button>
-      <header className="my-8 space-y-3"><h1 className="text-3xl font-semibold tracking-tight">{t.exploreInsights}</h1><p className="text-base text-muted-foreground">{t.exploreInsightsSubtitle}</p></header>
-      <ResourceLibrary t={t} data={data} initialKind="example-task" initialAudience={initialAudience} initial={initial} onQuery={next => onQuery({ ...next, section })} embedded/>
+      <Button variant="outline" className="rounded-full" onClick={() => go('home')}><ArrowLeft/>{t.exploreBack}</Button>
+      {section === 'insights' ? <header className="explore-insights-header my-10 flex items-center justify-between gap-8">
+        <div className="min-w-0 space-y-3"><p className="text-xs tracking-widest text-muted-foreground">{t.exploreInsightsKicker}</p><h1 className="text-4xl font-semibold tracking-tight">{t.exploreInsights}</h1><p className="text-base leading-relaxed text-muted-foreground">{t.exploreInsightsSubtitle}</p></div>
+        <span className="explore-heading-art pointer-events-none w-48 shrink-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: insightsArt }}/>
+      </header> : <header className="my-8 space-y-3"><h1 className="text-3xl font-semibold tracking-tight">{t.exploreManage}</h1><p className="text-base text-muted-foreground">{t.catalogHint}</p></header>}
+      <ResourceLibrary key={section} t={t} data={data} initialKind="example-task" initialAudience={initialAudience} initial={initial} onQuery={next => onQuery({ ...next, section })} embedded showcase={section === 'insights'}/>
     </>}
     <Dialog open={!!reserved} onOpenChange={open => { if (!open) setReserved(undefined) }}><DialogContent><DialogHeader><DialogTitle>{reserved === 'schedule' ? t.exploreSchedule : t.exploreExtensions}</DialogTitle><DialogDescription>{reserved === 'schedule' ? t.exploreScheduleReserved : t.exploreExtensionsReserved}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setReserved(undefined)}>{t.cancel}</Button></DialogFooter></DialogContent></Dialog>
   </div>

@@ -27,6 +27,8 @@ import { invalidatePickerCache } from './picker-cache'
 import { ImportDialog } from './import-dialog'
 import { ShareDialog } from './share-dialog'
 import { DashboardStarter } from './dashboard-starter'
+import { ExampleOnboarding } from './example-onboarding'
+import { libraryCommand } from './library-gateway'
 import { installArtifactDocumentFramePolicy } from '@xpert-ai/plugin-sdk/artifact-document'
 
 installArtifactDocumentFramePolicy(document)
@@ -548,6 +550,10 @@ function App() {
             await requestHost('invokeClientCommand', { commandKey: 'assistant.chat.send_message', payload: { text } })
           })}/>
           : <p className="p-6 text-muted-foreground">{t.empty}</p>)}
+        {canEdit && saved?.isDraft && saved.manifest.example?.id === 'regional-sales' && <ExampleOnboarding key={`${saved.artifactId}/${saved.draftRevision}`} saved={saved} t={t} onUseData={async () => {
+          await selectEditorTarget(null)
+          await libraryCommand('assistant.composer.insert', { text: t.realDataPrompt })
+        }}/>}
         {saved?.manifest.presentation && <HtmlDashboard ref={htmlDashboard} artifactId={saved.artifactId} versionId={saved.versionId ?? undefined} draftRevision={saved.isDraft ? saved.draftRevision : undefined}
           manifest={saved.manifest} dependencies={saved.dependencies ?? []} inspect={canEdit && inspect} onInspect={inspectComponent} onInspectExit={() => setInspect(false)} onExecution={onExecution} onBusy={setBusy} onError={setError} onResult={result => { setError(''); setPartial(result.partial); setStatus(result.fetchedAt) }}/ >}
         {html && saved && <StandardDashboard html={html} manifest={saved.manifest} inspect={canEdit && inspect} onInspect={inspectComponent} onExit={() => setInspect(false)}/>}

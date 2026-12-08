@@ -11,6 +11,7 @@ export const templateInputSchema = z.object({ slot: keySchema, mapping: z.record
 export const instantiateSchema = z.object({ releaseId: z.string().uuid(), requestId: z.string().uuid(), title: z.string().trim().min(1).max(160),
   inputs: z.array(templateInputSchema).max(12).optional().describe('Omit for an unchanged example task: its published recipe already binds the dataset and fields. Supply only when the recipe explicitly includes inputs or the user requests replacement data; use exact declared slot keys and field mappings.'), parameters: controlsSchema.optional(), themeReleaseId: z.string().uuid().optional() }).strict()
 export const prepareTaskSchema = z.object({ releaseId: z.string().uuid(), requestId: z.string().uuid() }).strict()
+export const prepareBuiltinTaskSchema = z.object({ key: keySchema, requestId: z.string().uuid() }).strict()
 export const executionTargetSchema = z.object({ executionId: z.string().uuid() }).strict()
 export type TemplateInput = z.infer<typeof templateInputSchema>
 export type TemplateInstantiation = z.infer<typeof instantiateSchema>

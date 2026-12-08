@@ -84,6 +84,7 @@ async function setup(t, stage = 'edited', html = false) {
         if (key === '@xpert-ai/plugin-shadcn-ui/i18n') return i18nUi
         if (key === '@xpert-ai/plugin-sdk/artifact-document') return { installArtifactDocumentFramePolicy() {} }
         if (key === 'react-dom/client') return { createRoot: element => { root = uiRequire('react-dom/client').createRoot(element); return root } }
+        if (key === './example-onboarding') return { ExampleOnboarding: () => null }
         if (key === './open-dashboard-tab') return load('open-dashboard-tab.ts')
         if (key === './library-app') return { LibraryApp: () => null }
         if (key === './picker-cache') return load('picker-cache.ts')
@@ -103,7 +104,7 @@ async function setup(t, stage = 'edited', html = false) {
         for (const [module, symbol] of [['evidence-app', 'EvidenceApp'], ['sources-panel', 'SourcesPanel'], ['import-dialog', 'ImportDialog'], ['share-dialog', 'ShareDialog'], ['dashboard-starter', 'DashboardStarter']]) {
           if (key === `./${module}`) return { [symbol]: () => null }
         }
-        if (['./i18n', './save-progress'].includes(key)) return load(key.slice(2) + '.ts')
+        if (['./i18n', './save-progress', './library-gateway'].includes(key)) return load(key.slice(2) + '.ts')
         if (key.startsWith('./locales/')) return require(`../src/remote/${key}`)
         return require(key.startsWith('../lib/') ? key.replace('../lib/', '../dist/lib/') : key)
       }

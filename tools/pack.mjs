@@ -1,22 +1,39 @@
 import { plugins, root, run } from './packages.mjs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { join, relative } from 'node:path'
+import { mkdir, readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
+import { join, relative, resolve } from 'node:path'
+import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
+import { parseArgs } from 'node:util'
+import { candidateArchive, verifyPluginArchive } from './plugin-archive.mjs'
 
-const output = join(root, 'artifacts')
+const { values } = parseArgs({ options: { package: { type: 'string' }, version: { type: 'string' }, out: { type: 'string' } } })
+if (values.version && !values.package) throw Error('--version requires --package')
+const selected = (await plugins()).filter(({ manifest }) => !values.package || manifest.name === values.package)
+if (!selected.length) throw Error(`Unknown plugin: ${values.package}`)
+const output = values.out ? resolve(values.out) : join(root, 'artifacts')
 await mkdir(output, { recursive: true })
 const packages = []
-for (const { directory, manifest } of await plugins()) {
-  run('corepack', ['pnpm', 'pack', '--pack-destination', output], directory)
-  const file = join(output, `${manifest.name.replace('@', '').replace('/', '-')}-${manifest.version}.tgz`)
-  const packed = JSON.parse(execFileSync('tar', ['-xOf', file, 'package/package.json'], { encoding: 'utf8' }))
-  if (packed.name !== manifest.name || packed.version !== manifest.version) throw new Error('Packed metadata mismatch')
-  const entries = execFileSync('tar', ['-tf', file], { encoding: 'utf8' }).split('\n')
-  if (!entries.includes('package/index.cjs') || !entries.includes('package/dist/index.js')) throw new Error(`Missing runtime: ${manifest.name}`)
-  if (entries.some(name => name.includes('node_modules/'))) throw new Error('node_modules must not be packed')
-  if (manifest.name === '@xpert-ai/plugin-live-dashboard' && !entries.includes('package/dist/remote/renderer.html')) throw new Error('Missing renderer')
-  packages.push({ name: manifest.name, version: manifest.version, file: relative(root, file), sha256: createHash('sha256').update(await readFile(file)).digest('hex') })
+const temporary = await mkdtemp(join(tmpdir(), 'xpert-data-pack-'))
+try {
+  for (const { directory, manifest } of selected) {
+    run('corepack', ['pnpm', 'pack', '--pack-destination', temporary], directory)
+    const stem = manifest.name.replace('@', '').replace('/', '-')
+    const original = await readFile(join(temporary, `${stem}-${manifest.version}.tgz`))
+    await verifyPluginArchive(original, manifest)
+    const version = values.version ?? manifest.version
+    const bytes = values.version ? await candidateArchive(original, version) : original
+    const verified = await verifyPluginArchive(bytes, { name: manifest.name, version })
+    const file = join(output, `${stem}-${version}.tgz`)
+    if (values.version) {
+      try { await writeFile(file, bytes, { flag: 'wx' }) }
+      catch (error) {
+        if (error.code !== 'EEXIST' || !(await readFile(file)).equals(bytes)) throw error
+      }
+    } else await writeFile(file, bytes)
+    packages.push({ ...verified, file: relative(root, file), sha256: createHash('sha256').update(bytes).digest('hex') })
+  }
+} finally {
+  await rm(temporary, { recursive: true, force: true })
 }
 await writeFile(join(output, 'manifest.json'), JSON.stringify({ packages }, null, 2) + '\n')
-console.log(`Packed ${packages.length} plugins; artifacts/manifest.json records exact archive hashes.`)
+console.log(`Packed ${packages.length} plugins; ${relative(root, join(output, 'manifest.json'))} records archive and Action hashes.`)

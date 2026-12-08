@@ -22,7 +22,7 @@
     "changeset": "changeset",
     "release:version": "changeset version && node tools/sync-manifests.mjs && pnpm install --lockfile-only",
     "release:publish": "pnpm test:release && pnpm test && pnpm verify && pnpm pack:plugins && node tools/publish.mjs",
-    "test:release": "node --test tools/release.test.mjs tools/versioning.test.mjs",
+    "test:release": "node --test tools/release.test.mjs tools/versioning.test.mjs tools/plugin-archive.test.mjs",
     "test:archive": "node tools/verify-archives.mjs"
   },
   "devDependencies": {
@@ -43,6 +43,7 @@
     "zod": "3.25.67",
     "short-unique-id": "5.3.2",
     "axios": "1.12.2",
-    "ts-node": "10.9.2"
+    "ts-node": "10.9.2",
+    "tar-stream": "3.1.7"
   }
 }

@@ -12,7 +12,8 @@ import type { AnalysisTemplate, LibraryDataset } from './execution-resolution'
 
 export function workspaceScope(context: XpertResolvedViewHostContext) {
   const project = projectId(context)
-  return { ...(project ? { catalog: 'projects' as const, projectId: project } : { catalog: 'user-xperts' as const }),
+  // The host resolves the published Assistant's shared/user-isolated policy; do not force a private volume.
+  return { ...(project ? { catalog: 'projects' as const, projectId: project } : { catalog: 'xperts' as const }),
     tenantId: context.tenantId, organizationId: context.organizationId, userId: context.userId, xpertId: context.hostId }
 }
 

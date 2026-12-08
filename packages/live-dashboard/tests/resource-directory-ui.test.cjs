@@ -32,12 +32,13 @@ test('resource directory pages', async t => {
     }
   })
   let ready, scopeReset, mount = 0, canEdit = true, failNext = false, holdNext = false, scopeName = 'Scope A', delayed
-  let currentQuery = {}, locale = 'en'
+  let currentQuery = {}, locale = 'en', exampleState = 'released', taskFailure = false
   const calls = []
   const releaseId = randomUUID()
   const pageResult = input => ({ page: input.page, pageSize: input.pageSize, total: 25, items: [{
-    id: releaseId, releaseId, kind: input.kind, title: `${scopeName} · ${input.search || input.kind}`, description: 'Synthetic directory entry',
-    state: 'released', version: '1.0.0', categories: [], features: [], requirements: []
+    id: releaseId, releaseId: exampleState === 'released' ? releaseId : null, kind: input.kind, title: `${scopeName} · ${input.search || input.kind}`, description: 'Synthetic directory entry',
+    ...(input.kind === 'example-task' && input.audience === 'catalog' ? { builtinKey: 'hotel-operations' } : {}),
+    state: exampleState, version: '1.0.0', categories: [], features: [], requirements: []
   }] })
   const bridge = {
     startBridge(onInit, _onReceipt, onReset) { ready = onInit; scopeReset = onReset; return () => {} },
@@ -46,6 +47,7 @@ test('resource directory pages', async t => {
       calls.push({ type, ...request })
       if (type === 'requestData') return { meta: { canEdit, sources: [], datasets: [], page: 1, hasMore: false } }
       if (type === 'invokeClientCommand') {
+        if (request.commandKey === 'assistant.composer.insert') return { success: true }
         assert.equal(request.commandKey, 'workbench.navigation.open')
         currentQuery = { parameters: request.payload.parameters }; ready(locale, currentQuery)
         return { success: true }
@@ -58,6 +60,8 @@ test('resource directory pages', async t => {
           return { success: true, data: value }
         }
         case 'resource-jobs': return { success: true, data: [] }
+        case 'resource-prepare-builtin-task':
+          if (taskFailure) { taskFailure = false; throw Error('STORAGE_UNAVAILABLE') }
         case 'resource-prepare-task': return { success: true, data: { text: 'Task', workspaceFiles: [], skillNames: [] } }
         default: throw Error(`Unexpected directory action: ${request.actionKey}`)
       }
@@ -92,7 +96,7 @@ test('resource directory pages', async t => {
   const button = text => [...document.querySelectorAll('button')].find(element => element.textContent === text || element.getAttribute('aria-label') === text)
   const requests = () => calls.filter(call => call.actionKey === 'resource-directory')
   async function reset(page = 'templates', parameters = {}, editable = true) {
-    canEdit = editable; failNext = false; holdNext = false; scopeName = 'Scope A'; calls.length = 0; currentQuery = { parameters }; locale = 'en'
+    canEdit = editable; failNext = false; holdNext = false; exampleState = 'released'; scopeName = 'Scope A'; calls.length = 0; currentQuery = { parameters }; locale = 'en'
     await act(async () => root.render(React.createElement(LibraryApp, { page, key: ++mount })))
     await act(async () => ready(locale, currentQuery))
   }
@@ -158,8 +162,68 @@ test('resource directory pages', async t => {
   await t.test('examples expose composer preparation while read-only users cannot start tasks', async () => {
     await reset('explore', { section: 'insights' }, false)
     assert.equal(requests().at(-1).input.kind, 'example-task')
-    const uses = [...document.querySelectorAll('button')].filter(element => element.textContent === messages.exploreUse)
+    const uses = [...document.querySelectorAll('button')].filter(element => element.textContent === messages.exploreStartTask)
     assert.ok(uses.length); assert.ok(uses.every(element => element.disabled))
     assert.equal(calls.filter(call => call.actionKey === 'resource-prepare-task').length, 0)
+  })
+  await t.test('showcase ignores hidden directory filters while keeping pagination and task preparation', async () => {
+    await reset('explore', { section: 'insights', catalogAudience: 'mine', catalogKind: 'visual-theme', category: 'risk', search: 'Hidden filter', appearance: 'dark' })
+    assert.deepEqual({ ...requests().at(-1).input }, { kind: 'example-task', audience: 'catalog', page: 1, pageSize: 12, search: '', category: '', appearance: 'all', locale: 'en' })
+    assert.equal(document.querySelector('[role=tab]'), null)
+    assert.equal(document.querySelector('input'), null)
+    assert.equal(button(messages.catalogImport), undefined)
+    await click(button(messages.catalogNext))
+    assert.equal(requests().at(-1).input.page, 2)
+    await click(button(messages.exploreStartTask))
+    assert.equal(calls.filter(call => call.actionKey === 'resource-prepare-task').length, 0, 'catalog Start must not reuse an older imported task')
+    assert.equal(calls.filter(call => call.actionKey === 'resource-prepare-builtin-task').length, 1)
+    assert.equal(calls.filter(call => call.commandKey === 'assistant.composer.insert').length, 1)
+    assert.ok(button(messages.exploreInserted).disabled)
+  })
+  await t.test('resource management remains reachable with real private and public scopes', async () => {
+    await reset('explore')
+    await click(button(messages.exploreManage))
+    assert.equal(currentQuery.parameters.section, 'resources')
+    assert.equal(requests().at(-1).input.audience, 'mine')
+    await tab(messages.catalogPublic)
+    assert.equal(requests().at(-1).input.audience, 'public')
+    await click(button(messages.catalogImport))
+    assert.ok(document.querySelector('input[type=file]'))
+  })
+  await t.test('uninstalled built-in examples start without an upload and retry the same request on failure', async () => {
+    await reset('explore')
+    exampleState = 'not-installed'
+    await click(button(messages.exploreInsights))
+    assert.equal(button(messages.exploreTaskSetup), undefined)
+    taskFailure = true
+    await click(button(messages.exploreStartTask))
+    assert.match(document.querySelector('[role=alert]').textContent, /STORAGE_UNAVAILABLE/)
+    assert.equal(calls.filter(call => call.commandKey === 'assistant.composer.insert').length, 0)
+    await click(button(messages.exploreStartTask))
+    const starts = calls.filter(call => call.actionKey === 'resource-prepare-builtin-task')
+    assert.equal(starts.length, 2)
+    assert.equal(starts[0].input.requestId, starts[1].input.requestId)
+    assert.equal(starts[0].input.key, 'hotel-operations')
+    assert.equal(calls.filter(call => call.commandKey === 'assistant.composer.insert').length, 1)
+    assert.equal(document.querySelector('input[type=file]'), null)
+    assert.ok(button(messages.exploreInserted).disabled)
+  })
+  await t.test('built-in details offer Start instead of a manual ZIP import', async () => {
+    await reset('explore')
+    exampleState = 'not-installed'
+    await click(button(messages.exploreInsights))
+    await click(document.querySelector('.explore-example-open'))
+    assert.match(document.querySelector('[role=dialog]').textContent, new RegExp(messages.exploreBuiltinHint))
+    assert.equal(button(messages.catalogImport), undefined)
+    await click([...document.querySelector('[role=dialog]').querySelectorAll('button')].find(e => e.textContent === messages.exploreStartTask))
+    assert.equal(calls.filter(call => call.actionKey === 'resource-prepare-builtin-task').length, 1)
+    assert.equal(calls.filter(call => call.commandKey === 'assistant.composer.insert').length, 1)
+  })
+  await t.test('read-only users cannot install bundled examples', async () => {
+    await reset('explore', {}, false)
+    exampleState = 'not-installed'
+    await click(button(messages.exploreInsights))
+    assert.equal(button(messages.exploreStartTask).disabled, true)
+    assert.equal(calls.filter(call => call.actionKey === 'resource-prepare-builtin-task').length, 0)
   })
 })

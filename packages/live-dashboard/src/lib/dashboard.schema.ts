@@ -8,6 +8,8 @@ import { templateOriginSchema } from './library/origin.schema'
 const id = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/)
 export const dashboardSchema = z.object({
   schema: z.literal('xpert.live-dashboard'), id: z.string().uuid(), title: z.string().min(1).max(160),
+  /** Recipe provenance is informational; successful execution must be checked independently. */
+  example: z.object({ id: z.literal('regional-sales'), version: z.literal(1) }).strict().nullable().optional(),
   bindings: z.array(analyticsBindingSchema).max(MAX_DASHBOARD_BINDINGS),
   /** @beta Standard-renderer theme keys and their persisted meaning may change incompatibly during beta. */
   visualTheme: z.enum(['system', 'slate', 'contrast']).optional(),
@@ -83,7 +85,7 @@ export const dashboardSchema = z.object({
  */
 export type DashboardManifest = z.output<typeof dashboardSchema>
 /** Updates never choose identity or source scope; those come from the authorized saved version. */
-export const dashboardChangesSchema = dashboardSchema.innerType().pick({ title: true, visualTheme: true, bindings: true,
+export const dashboardChangesSchema = dashboardSchema.innerType().pick({ title: true, example: true, visualTheme: true, bindings: true,
   controls: true, charts: true, tables: true, presentation: true, sourceMetadata: true, components: true }).partial().strict()
 export type DashboardChanges = z.output<typeof dashboardChangesSchema>
 export const controlsSchema = z.record(z.union([z.string().max(4000), z.number().finite(), z.boolean(), z.null()]))

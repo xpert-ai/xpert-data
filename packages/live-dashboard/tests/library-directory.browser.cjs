@@ -7,7 +7,6 @@ const { entities } = require('./library-v2-fixture.cjs')
 const { executionFixture } = require('./library-execution-fixture.cjs')
 const { LibraryDirectoryService } = require('../dist/lib/library/directory.service')
 const { DashboardLibraryViewProvider } = require('../dist/lib/library-view.provider')
-const { buildExplorePackage } = require('../scripts/explore-package.cjs')
 const { buildHotelPackage } = require('../scripts/hotel-package.cjs')
 const { encodePackage } = require('../dist/lib/library/archive')
 async function main() {
@@ -28,8 +27,7 @@ async function main() {
     definition:{schema:'xpert.live-dashboard.dataset',id:randomUUID(),name:'酒店演示数据集',description:'Synthetic browser fixture',binding:bound.binding,controls:{}}}
   f.custom.set(dataset.artifactId,dataset)
   const library={async list(){return {items:[dataset],hasMore:false}},async open(_,id){assert.equal(id,dataset.artifactId);return dataset}}
-  const provider=new DashboardLibraryViewProvider(f.dashboards,library,{},f.catalog,f.transfers,f.execution,f.tasks,directory)
-  const packagePath=join(output,'explore-insights.xpert-library.zip');await writeFile(packagePath,encodePackage(buildExplorePackage()),{flag:'wx'})
+  const provider=new DashboardLibraryViewProvider(f.dashboards,library,{},f.catalog,f.transfers,f.execution,f.tasks,directory,new (require('../dist/lib/library/builtin-tasks.service').LibraryBuiltinTasksService)(f.catalog,f.transfers,f.tasks))
   server=http.createServer(async(req,res)=>{
     try {
       const u=new URL(req.url,'http://fixture'), page=u.searchParams.get('page')||'templates'
@@ -93,16 +91,10 @@ catch(error){send({type:'error',requestId:m.requestId,message:error.message})}})
     assert.ok(requests.some(r=>r.input?.page===2&&r.input?.kind==='visual-theme'))
     await tab(frame,'组件');await frame.waitForSelector('[data-catalog-entry^="component-"]');await imagesReady(frame);await page.screenshot({path:join(output,'02-components.png')})
     frame=await open('/?page=explore');await page.screenshot({path:join(output,'03-examples-before-import.png')})
-    await button(frame,'导入 / 上传');await frame.waitForSelector('input[type="file"]');await (await frame.$('input[type="file"]')).uploadFile(packagePath)
-    await frame.waitForFunction(()=>document.querySelector('[role="dialog"]')?.textContent.includes('确认导入'))
-    await page.screenshot({path:join(output,'04-import-preview.png')});await button(frame,'确认导入为私有资源')
-    await frame.waitForFunction(()=>[...document.querySelectorAll('[role="dialog"] p[role="status"]')].some(p=>p.textContent.includes('已完成')))
-    await frame.click('[data-slot="dialog-close"]');await frame.waitForSelector('[role="dialog"]',{hidden:true})
-    await frame.waitForFunction(()=>[...document.querySelectorAll('[data-catalog-entry]')].every(x=>x.textContent.includes('已导入')))
-    await imagesReady(frame);await page.screenshot({path:join(output,'05-examples-installed.png')})
+    assert.equal(await frame.$$eval('.explore-example-shortcut button', buttons=>buttons.filter(b=>b.textContent==='开始此任务'&&!b.disabled).length),10)
     for(const entry of require('../dist/lib/explore-catalog').exploreCatalog) {
       const selector=`[data-catalog-entry="${entry.key}"]`
-      await frame.$eval(selector,x=>[...x.querySelectorAll('button')].find(b=>b.textContent==='使用此任务').click())
+      await frame.$eval(selector,x=>[...x.querySelectorAll('button')].find(b=>b.textContent==='开始此任务').click())
       await frame.waitForFunction(selector=>[...document.querySelector(selector).querySelectorAll('button')].some(b=>b.textContent==='已填入对话'),{},selector)
     }
     const drafts=commands.filter(c=>c.commandKey==='assistant.composer.insert')
@@ -125,12 +117,12 @@ catch(error){send({type:'error',requestId:m.requestId,message:error.message})}})
     assert.equal(recipe.action.arguments.inputs[0].source.artifactId,dataset.artifactId);assert.equal(f.jobs.size,0)
     frame=await open('/?page=explore&readonly=true&theme=dark');await page.setViewport({width:900,height:900});await page.screenshot({path:join(output,'07-readonly-dark.png')})
     assert.equal(await frame.$eval('main',element=>getComputedStyle(element).backgroundColor),'rgb(9, 9, 11)')
-    assert.ok(await frame.$$eval('[data-catalog-entry]',cards=>cards.every(card=>[...card.querySelectorAll('button')].filter(b=>b.textContent==='使用此任务').every(b=>b.disabled))))
+    assert.ok(await frame.$$eval('[data-catalog-entry]',cards=>cards.every(card=>[...card.querySelectorAll('button')].filter(b=>b.textContent==='开始此任务').every(b=>b.disabled))))
     await page.setViewport({width:390,height:844});await page.screenshot({path:join(output,'08-narrow.png')})
     assert.ok(await frame.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'horizontal page overflow')
     assert.deepEqual(errors,[]);assert.deepEqual(failures,[])
     await writeFile(join(output,'report.json'),JSON.stringify({productionBundle:true,postgres:true,platformSdk:'fixture',composer:'fixture',tasks:drafts.length,templatePreview:true,directoryRequests:requests.filter(r=>r.actionKey==='resource-directory').length,errors,failures},null,2))
-    console.log('Browser verification passed: pagination, import, 10 task drafts, locale, read-only, dark and narrow layout.')
+    console.log('Browser verification passed: pagination, automatic built-in preparation, 10 task drafts, locale, read-only, dark and narrow layout.')
   }finally{
     try { await browser?.close() }
     finally {

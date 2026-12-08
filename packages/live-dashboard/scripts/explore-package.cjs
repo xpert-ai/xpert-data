@@ -6,7 +6,7 @@ const { resourceV2Schema } = require('../dist/lib/library/resource-contract.js')
 const { reference, validatePackage } = require('../dist/lib/library/archive.js')
 const { sha256 } = require('../dist/lib/library/resource-json.js')
 
-// Offline authoring only. The plugin never imports this module or seeds a database on view/use.
+// Build-time authoring only. Runtime uses validated per-task archives after an explicit Start action.
 const authoredRoles = {
   orders: { order_id: 'identifier', order_date: 'time', user_id: 'dimension', category_l1: 'dimension', category_l2: 'dimension', category_l3: 'dimension', quantity: 'measure', currency: 'dimension', original_amount: 'measure', discount_amount: 'measure', paid_amount: 'measure', discount_type: 'dimension', payment_method: 'dimension' },
   weather: { alert_id: 'identifier', issued_date: 'time', province: 'dimension', city: 'dimension', latitude: 'measure', longitude: 'measure', hazard: 'dimension', level: 'dimension', issuing_authority: 'dimension' }

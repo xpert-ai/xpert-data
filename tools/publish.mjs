@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process'
 import { join } from 'node:path'
 import { plugins, root, run } from './packages.mjs'
 import { assertPackageNames, assertNewerVersion, registryMetadata, waitForPublishedArchive, needsPublicationConfirmation } from './release.mjs'
+import { verifyPluginArchive } from './plugin-archive.mjs'
 
 if (process.env.GITHUB_ACTIONS !== 'true' || process.env.GITHUB_REPOSITORY !== 'xpert-ai/xpert-data' || process.env.GITHUB_REF !== 'refs/heads/main') {
   throw new Error('Publish from the xpert-ai/xpert-data main-branch release workflow.')
@@ -24,6 +25,7 @@ for (const { manifest } of workspacePackages) {
   if (!archive) throw new Error(`Missing archive: ${manifest.name}@${manifest.version}`)
   const file = join(root, archive.file), bytes = await readFile(file)
   if (createHash('sha256').update(bytes).digest('hex') !== archive.sha256) throw new Error(`Archive changed: ${archive.file}`)
+  await verifyPluginArchive(bytes, manifest)
   const packed = JSON.parse(execFileSync('tar', ['-xOf', file, 'package/package.json'], { encoding: 'utf8' }))
   if (packed.name !== manifest.name || packed.version !== manifest.version || packed.private === true) throw new Error(`Invalid archive identity: ${file}`)
   const integrity = `sha512-${createHash('sha512').update(bytes).digest('base64')}`

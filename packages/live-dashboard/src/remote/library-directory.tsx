@@ -25,11 +25,24 @@ export function useDirectory(query: DirectoryQuery, revision: number) {
 export function ResourceImage({ item }: { item: DirectoryItem }) {
   return <ResourceAssetImage item={item} fallbackSrc={item.coverKey ? builtinCovers[item.coverKey] : undefined}/>
 }
-export function DirectoryGallery({ items, t, busy, canEdit, inserted, onOpen, onUse }: { items: DirectoryItem[]; t: T; busy: boolean; canEdit: boolean;
+export function DirectoryGallery({ items, t, busy, canEdit, inserted, onOpen, onUse, showcase = false }: { items: DirectoryItem[]; t: T; busy: boolean; canEdit: boolean; showcase?: boolean;
   inserted: Set<string>; onOpen(item: DirectoryItem): void; onUse(item: DirectoryItem): void }) {
   return <div className={items[0]?.kind === 'example-task' ? 'explore-task-grid' : items[0]?.kind === 'component' ? 'catalog-component-grid' : 'template-grid'}>
     {items.map(item => {
-      const task = item.kind === 'example-task', used = !!item.releaseId && inserted.has(item.releaseId)
+      const task = item.kind === 'example-task', used = inserted.has(item.id)
+      if (showcase && task) {
+        const ready = !!item.builtinKey || (item.state === 'released' && !!item.releaseId)
+        const action = used ? t.exploreInserted : ready ? t.exploreStartTask : t.exploreTaskSetup
+        return <article key={item.id} className="explore-example relative min-w-0" data-catalog-entry={item.id}>
+          <button type="button" className="explore-example-open" onClick={() => onOpen(item)} aria-label={`${t.libraryPreview} · ${item.title}`}/>
+          <div className="explore-example-cover relative overflow-hidden rounded-2xl border border-border">
+            <ResourceImage item={item}/><div className="explore-example-shade absolute inset-0" aria-hidden="true"/>
+            <div className="explore-example-shortcut absolute inset-0 flex items-center justify-center p-3"><Button size="lg" className="rounded-full" disabled={ready && (busy || !canEdit || used)} onClick={() => ready ? onUse(item) : onOpen(item)} aria-label={`${action} · ${item.title}`}><Sparkles aria-hidden="true"/>{action}</Button></div>
+          </div>
+          <h2 className="mt-4 text-base font-semibold leading-snug">{item.title}</h2>
+          <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted-foreground" title={item.description}>{item.description}</p>
+        </article>
+      }
       const badge = item.state === 'released' ? t.v2Installed : item.state === 'planned' ? t.shellPlanned : t.v2NotInstalled
       const preview = <div className="relative overflow-hidden rounded-xl"><ResourceImage item={item}/>
         {task && item.state === 'released' && <div className="absolute inset-0 flex items-center justify-center"><Button disabled={busy || !canEdit || used} onClick={() => onUse(item)} aria-label={`${t.exploreUse} · ${item.title}`}><span className="absolute inset-0" aria-hidden="true"/><Sparkles aria-hidden="true"/>{used ? t.exploreInserted : t.exploreUse}</Button></div>}

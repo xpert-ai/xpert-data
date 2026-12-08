@@ -1,0 +1,120 @@
+# Local evaluation only. Data stays in project-scoped named volumes.
+services:
+  db:
+    image: pgvector/pgvector@sha256:88164492558c9773a1e17a8305abaca7863e05b3d8bbcdb792774890a2047e06
+    environment:
+      POSTGRES_DB: xpert
+      POSTGRES_USER: xpert
+      POSTGRES_PASSWORD: ${DB_PASS:?Run node tools/quickstart.mjs start}
+    volumes:
+      - database:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U xpert -d xpert']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    command: [redis-server, --appendonly, 'yes']
+    volumes:
+      - redis:/data
+    healthcheck:
+      test: [CMD, redis-cli, ping]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  schema-sync:
+    image: ${XPERT_API_IMAGE}
+    platform: ${XPERT_API_PLATFORM:-linux/amd64}
+    env_file: ../.quickstart/.env
+    environment: &api-environment
+      IS_DOCKER: 'true'
+      SANDBOX_VOLUME: /sandbox
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_TYPE: postgres
+      DB_NAME: xpert
+      DB_USER: xpert
+      DB_SCHEMA_SYNC_MODE: external
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      NSJAIL_RUNNER_URL: http://nsjail:8090
+    volumes: &api-volumes
+      - public:/srv/xpert/public
+      - plugins:/srv/xpert/plugins
+      - data:/var/lib/xpert/data
+      - sandbox:/sandbox
+    entrypoint: [sh, ./entrypoint.compose.sh]
+    command: [node, main.js, --command, schema-sync]
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_healthy}
+
+  api:
+    image: ${XPERT_API_IMAGE}
+    platform: ${XPERT_API_PLATFORM:-linux/amd64}
+    env_file: ../.quickstart/.env
+    environment: *api-environment
+    volumes: *api-volumes
+    entrypoint: [sh, ./entrypoint.compose.sh]
+    command: [node, main.js]
+    depends_on:
+      schema-sync: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, node, healthcheck.cjs]
+      interval: 10s
+      timeout: 15s
+      start_period: 60s
+      retries: 60
+
+  web:
+    image: ${XPERT_WEB_IMAGE}
+    platform: ${XPERT_WEB_PLATFORM:-linux/amd64}
+    environment:
+      API_HOST: api
+      API_PORT: 3000
+      API_BASE_URL: ${API_BASE_URL}
+      CLIENT_BASE_URL: ${CLIENT_BASE_URL}
+      DEPLOYMENT_TARGET: local
+      DEFAULT_CURRENCY: CNY
+      VITE_CHATKIT_FRAME_URL: /chatkit
+    entrypoint: [sh, ./entrypoint.compose.sh]
+    command: [sh, /quickstart/start-web.sh]
+    volumes:
+      - ./start-web.sh:/quickstart/start-web.sh:ro
+    healthcheck:
+      test: [CMD-SHELL, 'wget -q -O /dev/null http://127.0.0.1:80/ && wget -q -O /dev/null http://127.0.0.1:3000/api/health/ready']
+      interval: 10s
+      timeout: 15s
+      start_period: 60s
+      retries: 60
+    ports:
+      - '127.0.0.1:${WEB_PORT}:80'
+      - '127.0.0.1:${API_PORT}:3000'
+    depends_on:
+      api: {condition: service_healthy}
+
+  nsjail:
+    image: ${XPERT_NSJAIL_IMAGE}
+    platform: ${XPERT_NSJAIL_PLATFORM:-linux/amd64}
+    privileged: true
+    cgroup: host
+    security_opt: [apparmor=unconfined]
+    environment:
+      XPERT_NSJAIL_RUNNER_TOKEN: ${NSJAIL_RUNNER_TOKEN}
+      XPERT_NSJAIL_USE_CGROUP_V2: 'false'
+      XPERT_NSJAIL_WORKSPACE_ROOT: /sandbox
+      XPERT_NSJAIL_UID: 1000
+      XPERT_NSJAIL_GID: 1000
+    volumes:
+      - sandbox:/sandbox
+
+volumes:
+  database:
+  redis:
+  public:
+  plugins:
+  data:
+  sandbox:

@@ -18,9 +18,11 @@ export function openLibrary(page: LibraryPage, parameters: NonNullable<Workbench
   return libraryCommand(WORKBENCH_NAVIGATION_OPEN_COMMAND, { target: 'workbench.view', viewKey: `live-dashboard-library__${page}`, parameters } satisfies WorkbenchNavigationOpenPayload)
 }
 
-export async function useResourceTask(releaseId: string, requestId: string) {
+export async function useResourceTask(target: string | { builtinKey: string }, requestId: string) {
   const assertCurrent = captureViewScope()
-  const draft = await libraryAction('resource-prepare-task', { releaseId, requestId }, taskDraftV2Schema)
+  const draft = typeof target === 'string'
+    ? await libraryAction('resource-prepare-task', { releaseId: target, requestId }, taskDraftV2Schema)
+    : await libraryAction('resource-prepare-builtin-task', { key: target.builtinKey, requestId }, taskDraftV2Schema)
   assertCurrent()
   await libraryCommand('assistant.composer.insert', draft)
 }

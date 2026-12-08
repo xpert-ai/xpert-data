@@ -19,7 +19,8 @@ async function fingerprint(root) {
   const sources = Object.fromEntries(await Promise.all(input.map(async (path) => [relative(root, path), digest(await readFile(path))])))
   const outputs = Object.fromEntries(await Promise.all(['app.js', 'app.css', 'renderer.html'].map(async (name) => [name, digest(await readFile(join(root, 'dist/remote', name)))])))
   const libraries = Object.fromEntries(await Promise.all((await files(join(root, 'dist/libraries'))).sort().map(async path => [relative(root, path), digest(await readFile(path))])))
-  return { sources, outputs, libraries, rendererSource: digest(readRendererHtml()),
+  const builtinTasks = Object.fromEntries(await Promise.all((await files(join(root, 'dist/builtin-tasks'))).sort().map(async path => [relative(root, path), digest(await readFile(path))])))
+  return { sources, outputs, libraries, builtinTasks, rendererSource: digest(readRendererHtml()),
     artifactDocumentSource: digest(await readFile(require.resolve('@xpert-ai/plugin-sdk/artifact-document'))) }
 }
 export async function writeDistManifest(root) {

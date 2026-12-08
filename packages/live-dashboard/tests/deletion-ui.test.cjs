@@ -107,6 +107,7 @@ async function setup(t) {
         if (id === 'react-dom/client') return { createRoot: element => { root = createRoot(element); return root } }
         if (id === './picker-cache') return load('picker-cache.ts')
         if (id === './bridge') return bridge
+        if (id === './example-onboarding') return { ExampleOnboarding: () => null }
         if (id === './open-dashboard-tab') return load('open-dashboard-tab.ts')
         if (id.endsWith('.css')) return {}
         if (id === './html-dashboard') return { HtmlDashboard: React.forwardRef(() => null) }
@@ -241,7 +242,7 @@ test('dashboard deletion UI', async t => {
   await t.test('personal-scope starter opens each library without sending and reports navigation failures', async () => {
     await harness.reset(false, 'draft', false, 'legacy', true)
     assert.match(document.body.textContent, /Choose data to start your dashboard/)
-    const buttons = [...document.querySelectorAll('[data-slot=card] button')]
+    const buttons = [...document.querySelectorAll('[data-slot=card] button')].filter(button => !button.textContent.includes('Try demo'))
     assert.equal(buttons.length, 3)
     for (const [index, page] of ['data', 'templates', 'explore'].entries()) {
       await harness.click(buttons[index])
@@ -255,6 +256,19 @@ test('dashboard deletion UI', async t => {
     await harness.click(buttons[0])
     assert.match(document.querySelector('[role=alert]').textContent, /DASHBOARD_NAVIGATION_FAILED/)
     assert.ok(buttons.every(button => !button.disabled))
+  })
+  await t.test('beginner demo clears the edit target and sends the regional recipe in the current project', async () => {
+    await harness.reset()
+    await harness.click(harness.picker())
+    await harness.click(harness.button('New dashboard'))
+    await harness.click(harness.button('Try demo'))
+    assert.equal(harness.assistantRequests.length, 1)
+    const request = harness.assistantRequests[0]
+    assert.equal(request.selection, null)
+    assert.equal(request.projectId, harness.projects[0].id)
+    assert.match(request.text, /regional-sales/)
+    assert.match(request.text, /without publishing/)
+    assert.equal(harness.calls.length, 0, 'the entry sends a request rather than creating or publishing directly')
   })
   await t.test('project preview loads its dashboards and commits navigation only after choosing a dashboard', async () => {
     await harness.reset()

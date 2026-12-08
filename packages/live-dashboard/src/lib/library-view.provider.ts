@@ -16,8 +16,9 @@ import { assetSchema } from './library/resource-contract'
 import { executeResourceAction, resourceActions, resourceFileActions } from './library/actions'
 import { LibraryTemplateExecutionService } from './library/template-execution.service'
 import { LibraryTaskPreparationService } from './library/task-preparation.service'
-import { instantiateSchema, prepareTaskSchema, executionTargetSchema } from './library/execution-contract'
+import { instantiateSchema, prepareTaskSchema, prepareBuiltinTaskSchema, executionTargetSchema } from './library/execution-contract'
 
+import { LibraryBuiltinTasksService } from './library/builtin-tasks.service'
 import { LibraryDirectoryService } from './library/directory.service'
 import { directoryQuerySchema } from './library/directory-contract'
 
@@ -34,7 +35,7 @@ function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages
 export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider {
   constructor(private readonly dashboards: DashboardService, private readonly library: DashboardDatasetService, private readonly templates: DashboardTemplateService,
     private readonly resources: LibraryCatalogService, private readonly transfers: LibraryTransfersService,
-    private readonly execution: LibraryTemplateExecutionService, private readonly tasks: LibraryTaskPreparationService, private readonly directory: LibraryDirectoryService) {}
+    private readonly execution: LibraryTemplateExecutionService, private readonly tasks: LibraryTaskPreparationService, private readonly directory: LibraryDirectoryService, private readonly builtinTasks: LibraryBuiltinTasksService) {}
   supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' }
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench','agent.workbench.fixed','agent.workbench.main'].includes(slot)) return []
@@ -68,6 +69,10 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       const input = z.object({ releaseId: z.string().uuid() }).strict().parse(request.input)
       const detail = await this.resources.read(context, input.releaseId)
       return { success: true, data: { ...detail, execution: await this.execution.availability(context, input.releaseId) }, refresh: false }
+    }
+    if (action === 'resource-prepare-builtin-task') {
+      const input = prepareBuiltinTaskSchema.parse(request.input)
+      return { success: true, data: await this.builtinTasks.prepare(context, input.key, input.requestId), refresh: false }
     }
     if (action === 'resource-prepare-task') {
       const input = prepareTaskSchema.parse(request.input)

@@ -47,9 +47,9 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
     assert.ok(w.document.body.textContent.includes('数据与知识'))
     w.document.querySelector('button[aria-label="分析与洞察"]').click()
     await settle(()=>w.document.querySelectorAll('[data-catalog-entry]').length===10)
-    const uses=[...w.document.querySelectorAll('[data-catalog-entry] button')].filter(button=>button.textContent==='使用此任务')
-    assert.equal(uses.length,10);assert.ok(uses.every(button=>button.disabled))
-    assert.ok(!calls.some(c=>c.actionKey==='catalog-seed'||c.actionKey==='explore-use-task'))
+    const uses=[...w.document.querySelectorAll('[data-catalog-entry] button')].filter(button=>button.textContent==='开始此任务')
+    assert.equal(uses.length,10);assert.ok(uses.every(button=>!button.disabled))
+    assert.ok(!calls.some(c=>c.actionKey==='catalog-seed'||c.actionKey==='explore-use-task'||c.actionKey==='resource-prepare-builtin-task'))
     ;[...w.document.querySelectorAll('button')].find(c=>c.textContent==='返回').click()
     await settle(()=>w.document.querySelector('button[aria-label="分析与洞察"]'))
   }

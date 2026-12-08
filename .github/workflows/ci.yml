@@ -3,6 +3,19 @@ on: [push, pull_request]
 permissions:
   contents: read
 jobs:
+  archive-portability:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable
+      - run: corepack pnpm install --frozen-lockfile
+      - run: node --test tools/plugin-archive.test.mjs
   verify:
     runs-on: ubuntu-latest
     steps:
@@ -13,6 +26,7 @@ jobs:
       - run: corepack enable
       - run: corepack pnpm install --frozen-lockfile
       - run: corepack pnpm test:release
+      - run: node --test tools/quickstart.test.mjs
       - run: corepack pnpm test
         env:
           NX_DAEMON: 'false'

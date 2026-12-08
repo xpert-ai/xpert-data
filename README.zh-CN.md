@@ -4,13 +4,35 @@
 
 **Claude Data 与腾讯灯塔 AI 的开源替代，连接数据、业务语义与团队协作。**
 
-[English](README.md) · [快速开始](docs/getting-started.md) · [架构与代码导读](docs/architecture.md) · [开发指南](docs/development.md) · [参与贡献](CONTRIBUTING.md) · [品牌素材](assets/branding/README.zh-CN.md)
+[English](README.md) · [快速开始](docs/getting-started.zh-CN.md) · [架构与代码导读](docs/architecture.md) · [开发指南](docs/development.md) · [参与贡献](CONTRIBUTING.md) · [品牌素材](assets/branding/README.zh-CN.md)
 
 在 **Xpert Platform** 上通过 AI 助手创建和持续修改有真实数据支撑的交互式看板。连接已授权的数据、预览真实查询结果、保存工作草稿，人工确认发布后即可筛选、刷新和分享。
+
+## 复制提示词，让 Coding Agent 帮你搭建
+
+将下面这句话复制给 **Codex、Claude Code 等具备终端执行能力的 Coding Agent**：
+
+```text
+请按照 https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.zh-CN.md 在本机搭建 OpenXpertData，完成初始化并跑通第一个看板示例。
+```
+
+希望自己执行命令？继续阅读[体验第一个看板](#体验第一个看板)或[完整新手步骤](docs/getting-started.zh-CN.md)。
 
 ![OpenXpertData：连接数据、本体与协作空间的开源 AI 数据分析](assets/branding/readme-zh-CN.png)
 
 本仓库集中维护实时看板、七个数据适配器、UI 组件、示例和文档，拥有独立的开发与发布流程。身份认证、权限、文件、版本存储和执行环境由独立的 Xpert Platform 提供。
+
+## 体验第一个看板
+
+准备 Node.js 22.14+ 和已启动的 Docker，然后在仓库根目录运行（无需安装源码依赖）：
+
+```sh
+node tools/quickstart.mjs start
+```
+
+打开 **http://localhost:8800**，创建管理员、配置模型，在 Explore 初始化实时看板应用。从[区域销售标准示例](docs/getting-started.zh-CN.md)开始：全部区域 **50,000 元**、East **12,000 元**、West **18,000 元**。
+
+[完整新手步骤与排错](docs/getting-started.zh-CN.md)包含工具准备、模型配置、复制即用的指令、筛选与刷新验收。标准示例无需业务数据库或 HTML Browser Runtime。首次下载需要时间；可显式指定原生 ARM 镜像，本机源码构建沙箱使用 `start --build-sandbox`。
 
 ## 可以做什么
 
@@ -42,16 +64,6 @@ OpenXpertData 与 **Claude Data**、**腾讯灯塔 AI** 面向相同的对话式
 - **与 Xpert 应用生态组合。** 将看板工具与其他 [Xpert 应用](https://github.com/xpert-ai/xpert/blob/develop/README_zh.md#官方应用)、[插件](https://github.com/xpert-ai/xpert-plugins)组合到 Assistant 和项目中，让数据查询、分析结果和支撑文档进入同一团队工作流程，并沿用平台的权限边界。
 
 从兼容的 [Xpert 宿主](docs/getting-started.md)开始，按需安装应用与 Provider。标准 renderer 仍有[可编辑源码缺口](packages/dashboard-renderer/README.md#source-availability)，当前范围详见[兼容范围与限制](#兼容范围与当前限制)。
-
-## 体验第一个看板
-
-1. 准备兼容的 [Xpert Platform](https://github.com/xpert-ai/xpert)。
-2. 通过平台租户范围的插件安装流程安装 `@xpert-ai/plugin-live-dashboard` 和 `@xpert-ai/plugin-analytics-files`。
-3. 初始化 **实时看板助手 / Live Dashboard Assistant**，选择可用模型，并配置创作工具需要的平台沙箱。
-4. 从自带的[销售概览示例](packages/live-dashboard/skills/live-dashboard/examples/sales-overview/README.md)开始，保留合成数据标注。
-5. 查看草稿、切换筛选并核对结果，确认后发布；修改授权来源文件后刷新，验证数值更新。
-
-前提和预期结果见[快速开始](docs/getting-started.md)。HTML 创作额外需要 Browser Runtime；标准渲染不需要 HTML 浏览器任务。文件示例无需企业数据库或 Data Xpert 服务。
 
 ## 代码在哪里
 

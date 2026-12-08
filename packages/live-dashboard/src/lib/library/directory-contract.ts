@@ -11,7 +11,7 @@ export const directoryQuerySchema = z.object({
 export const directoryItemSchema = z.object({
   id: z.string(), kind: kindSchema, title: z.string(), description: z.string(), categories: z.array(z.string()),
   state: z.enum(['planned', 'not-installed', 'released']), releaseId: z.string().uuid().nullable(), version: z.string().nullable(),
-  coverKey: z.string().optional(), coverAssetId: z.string().optional(), features: z.array(z.string()).default([]),
+  builtinKey: z.string().optional(), coverKey: z.string().optional(), coverAssetId: z.string().optional(), features: z.array(z.string()).default([]),
   dataMode: z.enum(['demo', 'web', 'external']).optional(), requirements: z.array(z.string()).default([])
 }).strict()
 export const directoryPageSchema = z.object({ items: z.array(directoryItemSchema), page: z.number(), pageSize: z.number(), total: z.number() }).strict()

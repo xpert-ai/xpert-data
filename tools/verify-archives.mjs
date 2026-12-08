@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import { createHash } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { root } from './packages.mjs'
+import { verifyPluginArchive } from './plugin-archive.mjs'
 const platform = process.argv[2] && resolve(process.argv[2])
 assert.ok(platform, 'Usage: corepack pnpm test:archive /absolute/path/to/platform')
 const output = await mkdtemp(join(tmpdir(), 'xpert-data-archives-'))
@@ -18,7 +19,9 @@ function run(command, args, cwd) {
 const { packages } = JSON.parse(await readFile(join(root, 'artifacts/manifest.json'), 'utf8'))
 for (const pkg of packages.filter(pkg => !process.argv[3] || pkg.name === process.argv[3])) {
   const archive = join(root, pkg.file)
-  assert.equal(createHash('sha256').update(await readFile(archive)).digest('hex'), pkg.sha256)
+  const bytes = await readFile(archive)
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), pkg.sha256)
+  await verifyPluginArchive(bytes, pkg)
   const directory = join(output, pkg.name.split('/').at(-1)); await mkdir(directory)
   run('tar', ['-xzf', archive, '-C', directory, '--strip-components=1'], output)
   const path = join(directory, 'package.json'), original = await readFile(path, 'utf8'), manifest = JSON.parse(original)
