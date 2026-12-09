@@ -3,7 +3,7 @@
     "key": "analysis-template-growth-attribution",
     "kind": "analysis-template",
     "logicalId": "d68ad569-6c1f-57d6-8f63-865618321dc3",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "growth",
       "channels"
@@ -32,7 +32,7 @@
     "key": "analysis-template-conversion-diagnosis",
     "kind": "analysis-template",
     "logicalId": "4294f2bb-dec5-51a1-912a-a82247eaaef2",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "conversion",
       "growth"
@@ -61,7 +61,7 @@
     "key": "analysis-template-risk-monitoring",
     "kind": "analysis-template",
     "logicalId": "594fe9e3-a2fe-5ee3-9406-ae6d31f1b094",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "risk"
     ],
@@ -89,7 +89,7 @@
     "key": "analysis-template-customer-lifecycle",
     "kind": "analysis-template",
     "logicalId": "7686c5dd-84f9-5d7e-9e7b-6c2ce301d520",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "customers",
       "growth"
@@ -118,7 +118,7 @@
     "key": "analysis-template-regional-flow",
     "kind": "analysis-template",
     "logicalId": "593b42f3-a54e-54d6-b5c5-cbbcff612c6b",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "regions",
       "operations"
@@ -147,7 +147,7 @@
     "key": "analysis-template-multi-criteria",
     "kind": "analysis-template",
     "logicalId": "0bf10bae-f4c8-5701-b7e7-df5036982ce8",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "decisions",
       "operations"
@@ -176,7 +176,7 @@
     "key": "visual-theme-clarity-blue",
     "kind": "visual-theme",
     "logicalId": "f64e20ed-8bb4-5382-999e-0534afe45dd7",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "minimal"
@@ -186,18 +186,28 @@
     "translations": {
       "en": {
         "title": "Clarity Blue",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Clean presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "clean",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "清澈蓝",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "细线商务卡片 · 蓝色重点。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "细线商务卡片",
+          "蓝色重点"
+        ]
       },
       "zh-Hant": {
         "title": "清澈藍",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "細線商务卡片 · 藍色重點。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "細線商务卡片",
+          "藍色重點"
+        ]
       }
     }
   },
@@ -205,7 +215,7 @@
     "key": "visual-theme-tdesign-enterprise",
     "kind": "visual-theme",
     "logicalId": "d1303809-c7a5-5dc3-95c8-4357f41e30b9",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "minimal"
@@ -215,18 +225,28 @@
     "translations": {
       "en": {
         "title": "Enterprise Clarity",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Clean presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "clean",
+          "sans",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "企业清晰",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "企业报表 · 紧凑网格。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "企业报表",
+          "紧凑网格"
+        ]
       },
       "zh-Hant": {
         "title": "企業清晰",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "企业報表 · 紧凑网格。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "企业報表",
+          "紧凑网格"
+        ]
       }
     }
   },
@@ -234,7 +254,7 @@
     "key": "visual-theme-minimal-modern",
     "kind": "visual-theme",
     "logicalId": "e62f05d1-43f6-59b2-8849-597b5252431d",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "minimal",
       "light"
@@ -244,18 +264,28 @@
     "translations": {
       "en": {
         "title": "Minimal modern",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Minimal presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "minimal",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "极简现代",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "无框留白 · 轻量排版。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "无框留白",
+          "轻量排版"
+        ]
       },
       "zh-Hant": {
         "title": "極簡現代",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "无框留白 · 轻量排版。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "无框留白",
+          "轻量排版"
+        ]
       }
     }
   },
@@ -263,7 +293,7 @@
     "key": "visual-theme-dark-tech",
     "kind": "visual-theme",
     "logicalId": "e370dd2f-1781-51d9-b40e-7eb8b53d974d",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "dark"
@@ -273,18 +303,28 @@
     "translations": {
       "en": {
         "title": "Dark technology",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Console presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "console",
+          "mono",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "暗色科技",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "深色控制台 · 青色读数。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "深色控制台",
+          "青色读数"
+        ]
       },
       "zh-Hant": {
         "title": "暗色科技",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "深色控制台 · 青色读數。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "深色控制台",
+          "青色读數"
+        ]
       }
     }
   },
@@ -292,7 +332,7 @@
     "key": "visual-theme-cyberpunk",
     "kind": "visual-theme",
     "logicalId": "49596d47-1008-59ed-9f34-c06df02b1f5c",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "creative"
@@ -302,18 +342,28 @@
     "translations": {
       "en": {
         "title": "Cyberpunk",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Neon presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "neon",
+          "mono",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "赛博朋克",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "霓虹双色 · 硬边切分。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "霓虹双色",
+          "硬边切分"
+        ]
       },
       "zh-Hant": {
         "title": "賽博朋克",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "霓虹双色 · 硬邊切分。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "霓虹双色",
+          "硬邊切分"
+        ]
       }
     }
   },
@@ -321,7 +371,7 @@
     "key": "visual-theme-frosted-tech",
     "kind": "visual-theme",
     "logicalId": "2b4584cc-2541-5e17-b591-7cf9b2ab19ef",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "creative"
@@ -331,18 +381,28 @@
     "translations": {
       "en": {
         "title": "Frosted technology",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Glass presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "glass",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "毛玻璃科技",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "半透明层次 · 柔和光场。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "半透明层次",
+          "柔和光场"
+        ]
       },
       "zh-Hant": {
         "title": "毛玻璃科技",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "半透明層次 · 柔和光场。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "半透明層次",
+          "柔和光场"
+        ]
       }
     }
   },
@@ -350,7 +410,7 @@
     "key": "visual-theme-bauhaus",
     "kind": "visual-theme",
     "logicalId": "f2a27a4a-efc6-54bf-be39-156b67cb58c7",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "retro"
@@ -360,18 +420,28 @@
     "translations": {
       "en": {
         "title": "Bauhaus",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Geometric presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "geometric",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "包豪斯",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "几何色块 · 粗边框与栏头。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "几何色块",
+          "粗边框与栏头"
+        ]
       },
       "zh-Hant": {
         "title": "包豪斯",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "几何色块 · 粗邊框与栏头。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "几何色块",
+          "粗邊框与栏头"
+        ]
       }
     }
   },
@@ -379,7 +449,7 @@
     "key": "visual-theme-financial-trading",
     "kind": "visual-theme",
     "logicalId": "82601861-525a-5842-bfc4-6f6b0af37951",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "retro"
@@ -389,18 +459,28 @@
     "translations": {
       "en": {
         "title": "Financial trading",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Console presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "console",
+          "mono",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "金融交易",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "密集报价 · 等宽读数。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "密集报价",
+          "等宽读数"
+        ]
       },
       "zh-Hant": {
         "title": "金融交易",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "密集報价 · 等寬读數。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "密集報价",
+          "等寬读數"
+        ]
       }
     }
   },
@@ -408,7 +488,7 @@
     "key": "visual-theme-premium-business",
     "kind": "visual-theme",
     "logicalId": "777e2f58-8239-5b9c-b8b8-c8ac65f10563",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "editorial"
@@ -418,18 +498,28 @@
     "translations": {
       "en": {
         "title": "Premium business",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Executive presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "executive",
+          "serif",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "高端商务",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "衬线报告 · 金线分区。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "衬线报告",
+          "金线分区"
+        ]
       },
       "zh-Hant": {
         "title": "高端商務",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "衬線報告 · 金線分区。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "衬線報告",
+          "金線分区"
+        ]
       }
     }
   },
@@ -437,7 +527,7 @@
     "key": "visual-theme-terminal-green",
     "kind": "visual-theme",
     "logicalId": "a9786cb1-9f7d-597b-aa5f-6cc1f6fcc082",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "retro"
@@ -447,18 +537,28 @@
     "translations": {
       "en": {
         "title": "Terminal green",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Terminal presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "terminal",
+          "mono",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "终端绿",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "终端绿字 · 虚线章节。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "终端绿字",
+          "虚线章节"
+        ]
       },
       "zh-Hant": {
         "title": "終端綠",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "终端綠字 · 虚線章节。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "终端綠字",
+          "虚線章节"
+        ]
       }
     }
   },
@@ -466,7 +566,7 @@
     "key": "visual-theme-art-deco",
     "kind": "visual-theme",
     "logicalId": "9a49122e-37bc-5729-8b08-810b0119ed93",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "retro"
@@ -476,18 +576,28 @@
     "translations": {
       "en": {
         "title": "Art deco",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Deco presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "deco",
+          "serif",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "装饰艺术",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "对称标题 · 金色双线。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "对称标题",
+          "金色双线"
+        ]
       },
       "zh-Hant": {
         "title": "裝飾藝術",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "對稱標題 · 金色双線。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "對稱標題",
+          "金色双線"
+        ]
       }
     }
   },
@@ -495,7 +605,7 @@
     "key": "visual-theme-material",
     "kind": "visual-theme",
     "logicalId": "26a90ae8-2672-5ac2-9b7a-bdc1a6695800",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "light"
@@ -505,18 +615,28 @@
     "translations": {
       "en": {
         "title": "Material design",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Material presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "material",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "质感设计",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "色调表面 · 圆角胶囊。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "色调表面",
+          "圆角胶囊"
+        ]
       },
       "zh-Hant": {
         "title": "質感設計",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "色调表面 · 圓角胶囊。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "色调表面",
+          "圓角胶囊"
+        ]
       }
     }
   },
@@ -524,7 +644,7 @@
     "key": "visual-theme-newsprint",
     "kind": "visual-theme",
     "logicalId": "73f2bbb8-44a3-54a9-bb02-adf576efdd29",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "editorial",
       "retro"
@@ -534,18 +654,28 @@
     "translations": {
       "en": {
         "title": "Newsprint",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Newsprint presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "newsprint",
+          "serif",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "新闻印刷",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "报纸栏目 · 黑白衬线。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "报纸栏目",
+          "黑白衬线"
+        ]
       },
       "zh-Hant": {
         "title": "新聞印刷",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "報紙栏目 · 黑白衬線。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "報紙栏目",
+          "黑白衬線"
+        ]
       }
     }
   },
@@ -553,7 +683,7 @@
     "key": "visual-theme-industrial",
     "kind": "visual-theme",
     "logicalId": "cb12a122-a971-529c-8a37-7770b3b73271",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "retro"
@@ -563,18 +693,28 @@
     "translations": {
       "en": {
         "title": "Industrial skeuomorphism",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Industrial presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "industrial",
+          "sans",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "工业拟物",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "器械面板 · 内凹控制区。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "器械面板",
+          "内凹控制区"
+        ]
       },
       "zh-Hant": {
         "title": "工業擬物",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "器械面板 · 内凹控制区。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "器械面板",
+          "内凹控制区"
+        ]
       }
     }
   },
@@ -582,7 +722,7 @@
     "key": "visual-theme-flat",
     "kind": "visual-theme",
     "logicalId": "0772bbb7-8672-5324-9419-fc26a3d91916",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "minimal",
       "light"
@@ -592,18 +732,28 @@
     "translations": {
       "en": {
         "title": "Flat design",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Flat presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "flat",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "扁平设计",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "纯色分区 · 零阴影。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "纯色分区",
+          "零阴影"
+        ]
       },
       "zh-Hant": {
         "title": "扁平設計",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "纯色分区 · 零陰影。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "纯色分区",
+          "零陰影"
+        ]
       }
     }
   },
@@ -611,7 +761,7 @@
     "key": "visual-theme-clay",
     "kind": "visual-theme",
     "logicalId": "869f814e-dd8a-530b-a287-72863876a1ef",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "light"
@@ -621,18 +771,28 @@
     "translations": {
       "en": {
         "title": "Clay design",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Clay presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "clay",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "黏土拟态",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "柔软体积 · 双层内阴影。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "柔软体积",
+          "双层内阴影"
+        ]
       },
       "zh-Hant": {
         "title": "黏土擬態",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "柔软體积 · 双層内陰影。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "柔软體积",
+          "双層内陰影"
+        ]
       }
     }
   },
@@ -640,7 +800,7 @@
     "key": "visual-theme-hand-drawn",
     "kind": "visual-theme",
     "logicalId": "df65292f-ad29-5728-a595-15f5849a8e42",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "editorial"
@@ -650,18 +810,28 @@
     "translations": {
       "en": {
         "title": "Hand-drawn sketch",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Sketch presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "sketch",
+          "serif",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "手绘草稿",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "点阵纸 · 不规则细框。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "点阵纸",
+          "不规则细框"
+        ]
       },
       "zh-Hant": {
         "title": "手繪草稿",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "點陣紙 · 不规则細框。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "點陣紙",
+          "不规则細框"
+        ]
       }
     }
   },
@@ -669,7 +839,7 @@
     "key": "visual-theme-neo-brutalism",
     "kind": "visual-theme",
     "logicalId": "0c6096d6-d6e0-50b5-b59a-6b7a24654c49",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "light"
@@ -679,18 +849,28 @@
     "translations": {
       "en": {
         "title": "Neo-brutalism",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Brutal presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "brutal",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "新粗野主义",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "粗黑边框 · 硬偏移阴影。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "粗黑边框",
+          "硬偏移阴影"
+        ]
       },
       "zh-Hant": {
         "title": "新粗野主義",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "粗黑邊框 · 硬偏移陰影。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "粗黑邊框",
+          "硬偏移陰影"
+        ]
       }
     }
   },
@@ -698,7 +878,7 @@
     "key": "visual-theme-maximalism",
     "kind": "visual-theme",
     "logicalId": "a2f86696-fb95-5b73-8135-4d3bbd0877d3",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "dark"
@@ -708,18 +888,28 @@
     "translations": {
       "en": {
         "title": "Maximalism",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Maximal presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "maximal",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "极繁主义",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "大字对比 · 多彩叠层。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "大字对比",
+          "多彩叠层"
+        ]
       },
       "zh-Hant": {
         "title": "極繁主義",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "大字對比 · 多彩叠層。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "大字對比",
+          "多彩叠層"
+        ]
       }
     }
   },
@@ -727,7 +917,7 @@
     "key": "visual-theme-golden-eye",
     "kind": "visual-theme",
     "logicalId": "d3199658-0268-5725-8095-63bf9687424c",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "tech"
@@ -737,18 +927,28 @@
     "translations": {
       "en": {
         "title": "Golden eye",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Clean presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "clean",
+          "sans",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "黄金眼",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "经营仪表 · 紧凑金色标记。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "经营仪表",
+          "紧凑金色标记"
+        ]
       },
       "zh-Hant": {
         "title": "黃金眼",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "经营仪表 · 紧凑金色標记。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "经营仪表",
+          "紧凑金色標记"
+        ]
       }
     }
   },
@@ -756,7 +956,7 @@
     "key": "visual-theme-deep-sea-mist",
     "kind": "visual-theme",
     "logicalId": "ed844052-e526-543b-9315-84450c6b93f1",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "minimal"
@@ -766,18 +966,28 @@
     "translations": {
       "en": {
         "title": "Deep sea mist",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Glass presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "glass",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "深海青雾",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "青雾光场 · 透明卡片。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "青雾光场",
+          "透明卡片"
+        ]
       },
       "zh-Hant": {
         "title": "深海青霧",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "青雾光场 · 透明卡片。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "青雾光场",
+          "透明卡片"
+        ]
       }
     }
   },
@@ -785,7 +995,7 @@
     "key": "visual-theme-sage",
     "kind": "visual-theme",
     "logicalId": "88dacbf3-29c0-541a-aa5b-5074a9b2bf8f",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "minimal"
@@ -795,18 +1005,28 @@
     "translations": {
       "en": {
         "title": "Sage",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Material presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "material",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "鼠尾草",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "暖灰鼠尾草 · 柔和圆角。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "暖灰鼠尾草",
+          "柔和圆角"
+        ]
       },
       "zh-Hant": {
         "title": "鼠尾草",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "暖灰鼠尾草 · 柔和圓角。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "暖灰鼠尾草",
+          "柔和圓角"
+        ]
       }
     }
   },
@@ -814,7 +1034,7 @@
     "key": "visual-theme-deep-sea-blue",
     "kind": "visual-theme",
     "logicalId": "806c0d8f-deb9-5590-ac08-3551b00d1830",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "business"
@@ -824,18 +1044,28 @@
     "translations": {
       "en": {
         "title": "Deep sea blue",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Industrial presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "industrial",
+          "mono",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "深海蓝光",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "深海蓝 · 内凹读数面板。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "深海蓝",
+          "内凹读数面板"
+        ]
       },
       "zh-Hant": {
         "title": "深海藍光",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "深海藍 · 内凹读數面板。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "深海藍",
+          "内凹读數面板"
+        ]
       }
     }
   },
@@ -843,7 +1073,7 @@
     "key": "visual-theme-crimson-black",
     "kind": "visual-theme",
     "logicalId": "3902df13-eb31-5054-9d36-135d5e47084e",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "creative"
@@ -853,18 +1083,28 @@
     "translations": {
       "en": {
         "title": "Crimson black",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Modular presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "modular",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "绯红黑",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "绯红黑灰 · 分区条带。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "绯红黑灰",
+          "分区条带"
+        ]
       },
       "zh-Hant": {
         "title": "緋紅黑",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "绯紅黑灰 · 分区条带。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "绯紅黑灰",
+          "分区条带"
+        ]
       }
     }
   },
@@ -872,7 +1112,7 @@
     "key": "visual-theme-redline-brief",
     "kind": "visual-theme",
     "logicalId": "2ac7b372-741d-50a9-ac4b-43b3e0b4be66",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "minimal"
@@ -882,18 +1122,28 @@
     "translations": {
       "en": {
         "title": "Redline brief",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Brief presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "brief",
+          "sans",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "红线简报",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "门店简报 · 短红线标记。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "门店简报",
+          "短红线标记"
+        ]
       },
       "zh-Hant": {
         "title": "紅線簡報",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "门店簡報 · 短紅線標记。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "门店簡報",
+          "短紅線標记"
+        ]
       }
     }
   },
@@ -901,7 +1151,7 @@
     "key": "visual-theme-coral-cream",
     "kind": "visual-theme",
     "logicalId": "50545f40-00e9-5a43-9162-45b52be9d544",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -911,18 +1161,28 @@
     "translations": {
       "en": {
         "title": "Coral cream",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Material presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "material",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "珊瑚奶油",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "奶油珊瑚 · 描边胶囊。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "奶油珊瑚",
+          "描边胶囊"
+        ]
       },
       "zh-Hant": {
         "title": "珊瑚奶油",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "奶油珊瑚 · 描邊胶囊。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "奶油珊瑚",
+          "描邊胶囊"
+        ]
       }
     }
   },
@@ -930,7 +1190,7 @@
     "key": "visual-theme-amber-sunset",
     "kind": "visual-theme",
     "logicalId": "060e14fc-a368-54a3-a8c1-ea4a8073cab9",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -940,18 +1200,28 @@
     "translations": {
       "en": {
         "title": "Amber sunset",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Glass presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "glass",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "琥珀日落",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "琥珀暖光 · 半透明表面。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "琥珀暖光",
+          "半透明表面"
+        ]
       },
       "zh-Hant": {
         "title": "琥珀日落",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "琥珀暖光 · 半透明表面。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "琥珀暖光",
+          "半透明表面"
+        ]
       }
     }
   },
@@ -959,7 +1229,7 @@
     "key": "visual-theme-midnight-emerald",
     "kind": "visual-theme",
     "logicalId": "b8305df5-231b-5af8-8179-51b76cb8ebf1",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "tech",
       "business"
@@ -969,18 +1239,28 @@
     "translations": {
       "en": {
         "title": "Midnight emerald",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Glass presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "glass",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "午夜翡翠",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "午夜墨绿 · 翡翠光场。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "午夜墨绿",
+          "翡翠光场"
+        ]
       },
       "zh-Hant": {
         "title": "午夜翡翠",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "午夜墨綠 · 翡翠光场。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "午夜墨綠",
+          "翡翠光场"
+        ]
       }
     }
   },
@@ -988,7 +1268,7 @@
     "key": "visual-theme-misty-rose",
     "kind": "visual-theme",
     "logicalId": "25c9174c-5255-573f-82ee-c840e0334ab2",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -998,18 +1278,28 @@
     "translations": {
       "en": {
         "title": "Misty rose",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Porcelain presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "porcelain",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "雾玫瑰",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "雾粉品牌 · 纤细卡片。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "雾粉品牌",
+          "纤细卡片"
+        ]
       },
       "zh-Hant": {
         "title": "霧玫瑰",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "雾粉品牌 · 纤細卡片。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "雾粉品牌",
+          "纤細卡片"
+        ]
       }
     }
   },
@@ -1017,7 +1307,7 @@
     "key": "visual-theme-cobalt-diagonal",
     "kind": "visual-theme",
     "logicalId": "db9fb5bb-50d0-5537-b366-89649e166b51",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "tech"
@@ -1027,18 +1317,28 @@
     "translations": {
       "en": {
         "title": "Cobalt diagonal",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Brief presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "brief",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "钴蓝斜纹",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "钴蓝强调 · 留白细线。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "钴蓝强调",
+          "留白细线"
+        ]
       },
       "zh-Hant": {
         "title": "鈷藍斜紋",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "钴藍强调 · 留白細線。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "钴藍强调",
+          "留白細線"
+        ]
       }
     }
   },
@@ -1046,7 +1346,7 @@
     "key": "visual-theme-olive-terracotta",
     "kind": "visual-theme",
     "logicalId": "caf4edd2-24fd-5993-9362-4fde73a13c3b",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "retro",
       "business"
@@ -1056,18 +1356,28 @@
     "translations": {
       "en": {
         "title": "Olive terracotta",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Executive presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "executive",
+          "serif",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "橄榄陶土",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "橄榄与陶土 · 大地色报告。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "橄榄与陶土",
+          "大地色报告"
+        ]
       },
       "zh-Hant": {
         "title": "橄欖陶土",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "橄榄与陶土 · 大地色報告。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "橄榄与陶土",
+          "大地色報告"
+        ]
       }
     }
   },
@@ -1075,7 +1385,7 @@
     "key": "visual-theme-burgundy-night",
     "kind": "visual-theme",
     "logicalId": "8488f444-cd95-573c-8e45-75051a4c200b",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "business",
       "creative"
@@ -1085,18 +1395,28 @@
     "translations": {
       "en": {
         "title": "Burgundy night",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Deco presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "deco",
+          "serif",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "酒红夜",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "酒红夜色 · 玫瑰金线。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "酒红夜色",
+          "玫瑰金线"
+        ]
       },
       "zh-Hant": {
         "title": "酒紅夜",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "酒紅夜色 · 玫瑰金線。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "酒紅夜色",
+          "玫瑰金線"
+        ]
       }
     }
   },
@@ -1104,7 +1424,7 @@
     "key": "visual-theme-warm-sand",
     "kind": "visual-theme",
     "logicalId": "f5776657-85fc-5249-b2cf-9d61252584fd",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "retro"
@@ -1114,18 +1434,28 @@
     "translations": {
       "en": {
         "title": "Warm sand modules",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Modular presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "modular",
+          "sans",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "暖砂模块",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "暖砂拼接 · 黑色功能条。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "暖砂拼接",
+          "黑色功能条"
+        ]
       },
       "zh-Hant": {
         "title": "暖砂模塊",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "暖砂拼接 · 黑色功能条。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "暖砂拼接",
+          "黑色功能条"
+        ]
       }
     }
   },
@@ -1133,7 +1463,7 @@
     "key": "visual-theme-paper-journal",
     "kind": "visual-theme",
     "logicalId": "af7a73bc-2637-5fc6-84dd-f23b1561233e",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1143,18 +1473,28 @@
     "translations": {
       "en": {
         "title": "Color paper journal",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Journal presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "journal",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "色纸手账",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "彩色便笺 · 分组色纸。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "彩色便笺",
+          "分组色纸"
+        ]
       },
       "zh-Hant": {
         "title": "色紙手賬",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "彩色便笺 · 分组色紙。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "彩色便笺",
+          "分组色紙"
+        ]
       }
     }
   },
@@ -1162,7 +1502,7 @@
     "key": "visual-theme-soft-porcelain",
     "kind": "visual-theme",
     "logicalId": "10a4168b-ea37-57c1-94a1-5fbfc0718e47",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1172,18 +1512,28 @@
     "translations": {
       "en": {
         "title": "Soft porcelain",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Porcelain presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "porcelain",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "柔光瓷白",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "瓷白薄板 · 漫射柔光。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "瓷白薄板",
+          "漫射柔光"
+        ]
       },
       "zh-Hant": {
         "title": "柔光瓷白",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "瓷白薄板 · 漫射柔光。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "瓷白薄板",
+          "漫射柔光"
+        ]
       }
     }
   },
@@ -1191,7 +1541,7 @@
     "key": "visual-theme-misty-green",
     "kind": "visual-theme",
     "logicalId": "262ee9ab-29b5-5e13-b501-cb8f0902bd95",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1201,18 +1551,28 @@
     "translations": {
       "en": {
         "title": "Misty green signals",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Signal presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "signal",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "雾绿信号",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "单色雾绿 · 亮色信号。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "单色雾绿",
+          "亮色信号"
+        ]
       },
       "zh-Hant": {
         "title": "霧綠信號",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "单色雾綠 · 亮色信号。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "单色雾綠",
+          "亮色信号"
+        ]
       }
     }
   },
@@ -1220,7 +1580,7 @@
     "key": "visual-theme-dark-olive",
     "kind": "visual-theme",
     "logicalId": "de0e391d-174c-54bc-8bef-ca6b96f2f44b",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1230,18 +1590,28 @@
     "translations": {
       "en": {
         "title": "Dark olive salon",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Executive presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "executive",
+          "serif",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "暗橄榄沙龙",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "暗橄榄阅读 · 衬线点题。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "暗橄榄阅读",
+          "衬线点题"
+        ]
       },
       "zh-Hant": {
         "title": "暗橄欖沙龍",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "暗橄榄阅读 · 衬線點題。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "暗橄榄阅读",
+          "衬線點題"
+        ]
       }
     }
   },
@@ -1249,7 +1619,7 @@
     "key": "visual-theme-cinematic",
     "kind": "visual-theme",
     "logicalId": "ef2064d3-eb57-5efc-a512-e07dccce5944",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1259,18 +1629,28 @@
     "translations": {
       "en": {
         "title": "Cinematic immersion",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Cinema presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "cinema",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "电影沉浸",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "暗场主视觉 · 悬浮信息带。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "暗场主视觉",
+          "悬浮信息带"
+        ]
       },
       "zh-Hant": {
         "title": "電影沈浸",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "暗场主视觉 · 悬浮信息带。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "暗场主视觉",
+          "悬浮信息带"
+        ]
       }
     }
   },
@@ -1278,7 +1658,7 @@
     "key": "visual-theme-natural-terrain",
     "kind": "visual-theme",
     "logicalId": "445c3cf9-2651-5457-8f84-26aa85deb769",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1288,18 +1668,28 @@
     "translations": {
       "en": {
         "title": "Natural terrain",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Terrain presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "terrain",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "自然地形",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "等高线纹理 · 森林色阶。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "等高线纹理",
+          "森林色阶"
+        ]
       },
       "zh-Hant": {
         "title": "自然地形",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "等高線纹理 · 森林色階。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "等高線纹理",
+          "森林色階"
+        ]
       }
     }
   },
@@ -1307,7 +1697,7 @@
     "key": "visual-theme-pastel-matrix",
     "kind": "visual-theme",
     "logicalId": "4d8ad7ca-520e-535a-b3ba-8376e3daee5a",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1317,18 +1707,28 @@
     "translations": {
       "en": {
         "title": "Pastel matrix",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Pastel presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "pastel",
+          "sans",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "粉彩矩阵",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "细框矩阵 · 分类粉彩。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "细框矩阵",
+          "分类粉彩"
+        ]
       },
       "zh-Hant": {
         "title": "粉彩矩陣",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "細框矩陣 · 分類粉彩。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "細框矩陣",
+          "分類粉彩"
+        ]
       }
     }
   },
@@ -1336,7 +1736,7 @@
     "key": "visual-theme-layered-paper",
     "kind": "visual-theme",
     "logicalId": "c13f4afd-176f-52ee-b5c0-57c39455fbb4",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "business"
@@ -1346,18 +1746,28 @@
     "translations": {
       "en": {
         "title": "Layered paper workbench",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Paper presentation with balanced spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "paper",
+          "sans",
+          "balanced"
+        ]
       },
       "zh-Hans": {
         "title": "纸层工作台",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "纸层工作台 · 嵌套细框。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "纸层工作台",
+          "嵌套细框"
+        ]
       },
       "zh-Hant": {
         "title": "紙層工作台",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "紙層工作台 · 嵌套細框。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "紙層工作台",
+          "嵌套細框"
+        ]
       }
     }
   },
@@ -1365,7 +1775,7 @@
     "key": "visual-theme-swiss-grid",
     "kind": "visual-theme",
     "logicalId": "938bdc7e-f23e-578e-bc93-3ff6d7caacc7",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "retro"
@@ -1375,18 +1785,28 @@
     "translations": {
       "en": {
         "title": "Swiss grid",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Swiss presentation with spacious spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "swiss",
+          "sans",
+          "spacious"
+        ]
       },
       "zh-Hans": {
         "title": "瑞士网格",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "不对称网格 · 编号大字。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "不对称网格",
+          "编号大字"
+        ]
       },
       "zh-Hant": {
         "title": "瑞士網格",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "不對稱网格 · 编号大字。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "不對稱网格",
+          "编号大字"
+        ]
       }
     }
   },
@@ -1394,7 +1814,7 @@
     "key": "visual-theme-pixel-dashboard",
     "kind": "visual-theme",
     "logicalId": "697067c7-c7ec-5e59-9c03-8f1c0548c0f8",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "creative",
       "retro"
@@ -1404,18 +1824,28 @@
     "translations": {
       "en": {
         "title": "Pixel dashboard",
-        "description": "Preview the theme’s palette, typography and dashboard appearance.",
-        "features": []
+        "description": "Pixel presentation with compact spacing. Apply typography, panel treatment and chart colors together.",
+        "features": [
+          "pixel",
+          "mono",
+          "compact"
+        ]
       },
       "zh-Hans": {
         "title": "像素仪表",
-        "description": "预览此主题的配色、排版与看板外观。",
-        "features": []
+        "description": "点阵网格 · 离散仪表。统一应用标题、面板、间距与图表配色，保留分析内容和数据绑定。",
+        "features": [
+          "点阵网格",
+          "离散仪表"
+        ]
       },
       "zh-Hant": {
         "title": "像素儀表",
-        "description": "預覽此主題的配色、排版與看板外觀。",
-        "features": []
+        "description": "點陣网格 · 离散仪表。統一應用標題、面板、間距与圖表配色，保留分析内容和數據綁定。",
+        "features": [
+          "點陣网格",
+          "离散仪表"
+        ]
       }
     }
   },
@@ -1423,7 +1853,7 @@
     "key": "component-detail-table",
     "kind": "component",
     "logicalId": "a1978d85-dc74-5102-95b8-a72f0f7ee0e2",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -1466,7 +1896,7 @@
     "key": "component-date-range",
     "kind": "component",
     "logicalId": "79d0949b-0d5b-5b57-9ede-b9028686bf85",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "filters"
     ],
@@ -1506,7 +1936,7 @@
     "key": "component-metric-card",
     "kind": "component",
     "logicalId": "a5449bc4-ca62-5e37-af8b-8a9135c12bc2",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -1546,7 +1976,7 @@
     "key": "component-option-filter",
     "kind": "component",
     "logicalId": "fac75a5b-9604-5119-b118-752aa57011ee",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "filters"
     ],
@@ -1586,7 +2016,7 @@
     "key": "component-trend-comparison",
     "kind": "component",
     "logicalId": "8c08cc3c-011a-503a-9f98-a95e01402751",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1626,7 +2056,7 @@
     "key": "component-content-panel",
     "kind": "component",
     "logicalId": "4443ca96-20a9-5061-9d4f-5f7fce725cf1",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "layout"
     ],
@@ -1666,7 +2096,7 @@
     "key": "component-combo-chart",
     "kind": "component",
     "logicalId": "7be0ea9e-63c2-5f14-98bf-9a484e8ed610",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1709,7 +2139,7 @@
     "key": "component-percent-stacked",
     "kind": "component",
     "logicalId": "69439a4e-1ede-5801-a18f-f5e8fa757e26",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1752,7 +2182,7 @@
     "key": "component-waterfall",
     "kind": "component",
     "logicalId": "efde0cd2-7418-5d96-9074-29ee71d769f4",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1792,7 +2222,7 @@
     "key": "component-pareto",
     "kind": "component",
     "logicalId": "11b7e457-a055-5c66-ade7-606121abec61",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1832,7 +2262,7 @@
     "key": "component-histogram",
     "kind": "component",
     "logicalId": "3499d1a8-61b9-5f62-a625-a0f3e9d17912",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1872,7 +2302,7 @@
     "key": "component-box-plot",
     "kind": "component",
     "logicalId": "009987bf-79cf-5e12-ab9c-e8b6e54c1eb1",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1915,7 +2345,7 @@
     "key": "component-small-multiples",
     "kind": "component",
     "logicalId": "25e6fa72-35eb-513d-9506-b96b201fcfa8",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1955,7 +2385,7 @@
     "key": "component-treemap",
     "kind": "component",
     "logicalId": "693984e6-802a-5bdd-b1b8-0c8455511222",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -1995,7 +2425,7 @@
     "key": "component-sunburst",
     "kind": "component",
     "logicalId": "ea359d32-bc79-5ba9-ad50-a9d50e8953ce",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2035,7 +2465,7 @@
     "key": "component-sankey",
     "kind": "component",
     "logicalId": "1c286cc7-787b-5c76-9c64-d45ca08c0832",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2075,7 +2505,7 @@
     "key": "component-calendar-heatmap",
     "kind": "component",
     "logicalId": "743f907d-15f3-56ba-aa3c-c0a465b84a02",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2115,7 +2545,7 @@
     "key": "component-bullet",
     "kind": "component",
     "logicalId": "e5abb835-6bda-5774-97b4-77502be8f5c1",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2155,7 +2585,7 @@
     "key": "component-dumbbell",
     "kind": "component",
     "logicalId": "95cf34e0-5354-57a6-9c81-bcac703ecac0",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2195,7 +2625,7 @@
     "key": "component-multi-series",
     "kind": "component",
     "logicalId": "06a481ee-8540-5dd9-a65e-192f343f00fc",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2238,7 +2668,7 @@
     "key": "component-donut",
     "kind": "component",
     "logicalId": "0d7ac6f1-c214-50e6-a3f2-b84469fb14b2",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2278,7 +2708,7 @@
     "key": "component-scatter-bubble",
     "kind": "component",
     "logicalId": "c043de26-e082-5057-8314-178e2b999901",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2321,7 +2751,7 @@
     "key": "component-matrix-heatmap",
     "kind": "component",
     "logicalId": "e1aad5bc-7c70-5f6a-baa0-f6432954a28b",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2361,7 +2791,7 @@
     "key": "component-funnel",
     "kind": "component",
     "logicalId": "72cc4e6f-d68d-5a10-b3e5-0ca877369d01",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2401,7 +2831,7 @@
     "key": "component-radar",
     "kind": "component",
     "logicalId": "fa263fa0-41a4-59de-8c2c-d186130770d3",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "charts"
     ],
@@ -2441,7 +2871,7 @@
     "key": "component-metric-group",
     "kind": "component",
     "logicalId": "732f82ab-4aa3-5e18-8cca-7291e7e66c79",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -2484,7 +2914,7 @@
     "key": "component-pivot-table",
     "kind": "component",
     "logicalId": "ed723539-85d9-5963-b7c8-a5d954faec00",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -2527,7 +2957,7 @@
     "key": "component-ranking",
     "kind": "component",
     "logicalId": "5f896db3-998d-55a0-b62b-16bc538f254d",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -2567,7 +2997,7 @@
     "key": "component-target-progress",
     "kind": "component",
     "logicalId": "1934a430-b5c0-5a55-83e4-4bbb29a558f3",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -2607,7 +3037,7 @@
     "key": "component-event-timeline",
     "kind": "component",
     "logicalId": "9219ab3b-bf04-5010-8986-c824240f0c58",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "data"
     ],
@@ -2647,7 +3077,7 @@
     "key": "component-keyword-filter",
     "kind": "component",
     "logicalId": "7e1da726-0db3-5b7f-888a-fd1bceed5c08",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "filters"
     ],
@@ -2687,7 +3117,7 @@
     "key": "component-number-range",
     "kind": "component",
     "logicalId": "864d449e-9a90-5aa6-8803-489ccf694308",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "filters"
     ],
@@ -2727,7 +3157,7 @@
     "key": "component-segmented-filter",
     "kind": "component",
     "logicalId": "d36bd557-42f0-52f2-a769-dd0a72ac6ce3",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "filters"
     ],
@@ -2767,7 +3197,7 @@
     "key": "component-toggle-filter",
     "kind": "component",
     "logicalId": "c9063ed7-4172-54e5-b8ae-10bbcab57fec",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "filters"
     ],
@@ -2807,7 +3237,7 @@
     "key": "component-tabbed-panel",
     "kind": "component",
     "logicalId": "e96430f7-db50-5869-b978-42d1b9d7fbd4",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "layout"
     ],
@@ -2847,7 +3277,7 @@
     "key": "component-collapsible-panel",
     "kind": "component",
     "logicalId": "2a46bd91-be76-52d9-a1b7-ce476e19caf7",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "layout"
     ],
@@ -2887,7 +3317,7 @@
     "key": "component-analysis-note",
     "kind": "component",
     "logicalId": "ea40ab38-8f16-5ced-92d0-50b7d31b9d80",
-    "state": "planned",
+    "state": "not-installed",
     "categories": [
       "layout"
     ],

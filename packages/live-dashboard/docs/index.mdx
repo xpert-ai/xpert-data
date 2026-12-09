@@ -60,10 +60,32 @@ accepts canonical Definition/Artifact references instead of requiring DataSource
 fields. Filter probes also retain sanitized Analytics diagnostics so the Agent can
 repair a mistaken unique grain without dropping repeated document snippets.
 
+## 主题与密度
+
+工作台视图默认使用紧凑密度。操作栏间距、按钮和菜单（包括浮层子菜单）随宿主的 `densityRootFontSize` / `--xui-density-root-font-size` 缩放，未提供该值时紧凑密度使用 14px 根字号。宿主明确指定 `theme.density: 'default'` 时不启用紧凑兜底；显式传入的字号仍优先。主题或密度变化仅调整显示，不重新加载看板数据。
+
 ## 资源库与模板任务（Beta）
 
-从[新建看板](./dashboard-starter)进入[资源目录](./library-directory-ui)，浏览已导入或公开的示例、分析模板、视觉主题、组件及公开数据集。资源版本和附件的存储、导入导出见[资源库与 ZIP 迁移](./library-storage)，具体操作见[ZIP 导入](./library-import-ui)和[资源详情](./library-detail-ui)。
+从[新建看板](./dashboard-starter)进入[资源目录](./library-directory-ui)，浏览示例、分析模板、视觉主题和组件。接入自己的文件或数据库请使用[添加数据](./data-view)；独立的公开数据集目录暂不开放。资源版本和附件的存储、导入导出见[资源库与 ZIP 迁移](./library-storage)，具体操作见[ZIP 导入](./library-import-ui)和[资源详情](./library-detail-ui)。
 
 选择任务只准备对话草稿，用户发送后再由 Agent 创建独立看板。配方、重试与完成条件见[模板任务与 Agent 交接](./template-agent-handoff)及[模板实例化](./library-execution)。这套能力处于 Beta 阶段，契约可能发生破坏性调整；不自动安装业务内容，也不代表新的真实环境验收。
 
 十个分析示例、酒店模板、合成数据、原创封面与 86 项目录占位已纳入内容作者工作流。通过独立 ZIP 显式导入；格式处于 Beta，详见[示例内容与模板目录](./content-packages)。
+
+### Asset library static previews
+
+The grid layout shows a static preview beside each saved dashboard. The header uses theme-scaled spacing and the shared button density. The list layout does not request previews.
+
+Previews are generated on demand for visible cards by the `live_dashboard.thumbnail` Sandbox Action in the platform's `sandbox-browser` execution pool. The Action uses the existing `browser/playwright-1.61/v1` profile, the document network policy, and authorized default-control datasets. It supports HTML and standard dashboards. Browsing a card loads a JPEG rather than a live dashboard iframe.
+
+The server caches images for up to 24 hours per user, project/assistant and exact draft revision or published version. Every image retrieval rechecks document and data access. Temporary workspace inputs and outputs are removed after rendering. Returning to an open Workbench tab reuses the view's memory cache; saving a new revision changes the preview identity. The preview is a static snapshot, not a live data freshness indicator. Use the dashboard's refresh action for current values.
+
+A missing Browser Runtime, inaccessible data or a rendering failure leaves a localized placeholder; the asset remains openable. Shared-reference cards retain their icon and continue to use the platform's shared-resource authorization flow.
+
+图库模式会在已保存看板左侧显示静态预览，header 的间距和按钮跟随主题密度；列表模式不请求截图。预览按用户、项目/助理、草稿修订或发布版本缓存，切换 Workbench 标签页不会重新生成。预览不是实时数据指示器；查看最新数据请打开看板并刷新。截图环境不可用、数据无权限或渲染失败时显示占位，不影响打开资产。
+
+### Group-aware asset navigation
+
+“共享给本群”仅在平台确认当前对话是有权限的群聊助理会话时显示。有项目、存在对话或链接带有共享参数，都不会自行开启该入口；尚未有共享看板的群聊仍会显示入口和空状态。普通对话打开保留的共享页链接时，会回到当前项目资产。刷新、上传和新建操作使用一致的高度、圆角和图标尺寸，并随主题密度缩放。
+
+The shared-to-group tab follows the platform's verified conversation audience (`sharedAvailable`), not the presence of a Project. Retained shared-page links in ordinary conversations return to Project assets. Header actions share theme-scaled dimensions while keeping Create as the primary action.

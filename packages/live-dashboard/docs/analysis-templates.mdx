@@ -1,0 +1,57 @@
+---
+title: "Six analysis templates"
+description: "Distinct analytical methods, complete demo datasets and executable HTML dashboards."
+---
+
+## Reference investigation
+
+On 2026-12-08, the six analysis-template previews were opened individually in the [Tencent Beacon workbench](https://beacon.qq.com/workbench/data/new). The investigation covered the headings, metric definitions, explanatory text, control labels, analytical panels and the lower conclusions/detail sections, alongside the library thumbnails. This was not an investigation based only on thumbnail appearance.
+
+Some dynamic values and charts in Beacon's full preview remained blank in that browser session. Accordingly, its calculations, filtering and data refresh were **not verified**. The implementations below are original Xpert code and synthetic datasets; no Beacon HTML, screenshots, datasets or prose are shipped.
+
+| Template | Observed analytical structure in Beacon | Xpert implementation |
+| --- | --- | --- |
+| Growth attribution | Signed channel contribution; retention validation; channel details | Reconciled current/previous sales, positive and negative contribution bars, same-cohort D7/D30 retention matrix and channel details |
+| Conversion diagnosis | Channel-by-step comparison; absolute loss ranking; weakest path | Four-step, four-channel funnel matrix with shared count scale, step rates, loss ranking and weighted conversion duration |
+| Risk monitoring | Hourly/event chronology; impact/urgency bubbles; prioritised ledger | Event density and timeline, impact/urgency scatter sized by potential loss, unresolved counts and priority-sorted ledger |
+| Customer lifecycle | RFM scatter; lifecycle changes; group characteristics and actions | Customer-level RFM rules, same-population transition matrix, group value comparisons and anonymous customer details |
+| Regional flow | Equal-area region tiles; directed routes; reciprocal versus one-way flow | Destination volume tiles, negative-growth outline, ranked directed routes, order-weighted fulfilment hours and reciprocal balance |
+| Multi-criteria | ROI/coverage frontier; normalized weighted scores; explanation of tradeoffs | Two-objective Pareto frontier, four-criterion scoring heatmap, three weight scenarios and ranking sensitivity |
+
+Xpert intentionally uses a transition matrix for lifecycle movements, instead of interpreting lifecycle stages as a sequential acquisition funnel. Regional tiles show equal-area categorical regions, not geographic density. Two-objective Pareto domination does not automatically disqualify a candidate under the four-criterion score.
+
+## Data contracts and calculations
+
+Every template is a versioned `analysis-template` resource with one complete `public-dataset` dependency, one typed input slot, an authored HTML asset and a PNG cover. Template and demo resource versions are **1.1.0**. Existing 1.0.x resources and saved dashboards remain immutable; selecting a built-in template prepares the current bundled version.
+
+- **Growth:** one row per channel. Sales in currency units; orders/new users/retained users are counts. Net growth equals the sum of channel differences. Retention uses the same fully observed new-user cohort; contributions explain arithmetic change, not causality.
+- **Conversion:** one row per channel and one fixed cohort. Visitors ≥ registrations ≥ cart users ≥ paid users. Step loss is the difference between adjacent counts; step conversion divides by the previous step. Overall conversion divides paid users by visitors.
+- **Risk:** one row per event, valid `HH:mm` time, severity and urgency 1–5. Priority equals affected-user count × urgency. Potential loss is an estimate. Recovery time 0 means unresolved and is excluded from the recovery average. Counts across events are not deduplicated users.
+- **Lifecycle:** one row per anonymous customer for 180 days, with recency/frequency/spend and two stage observations. High value means R≤30 and F≥10; R>120 indicates churn risk, R>60 indicates reactivation candidates, otherwise growth. The matrix counts the same people at both observations.
+- **Regional:** one row per directed origin/destination pair. Destination totals sum inbound routes. Duration is weighted by orders. Reciprocal balance is min(forward, reverse)/max(forward, reverse); a missing reverse record is unknown, not zero.
+- **Decision:** one row per candidate. Normalize ROI, reach, risk and ramp-up days to 0–100 within the candidate set, reverse the last two, and use 50 for tied values. Balanced weights are 30/25/25/20; reach-first 15/60/15/10; risk-first 15/10/60/15. Pareto comparison uses only ROI and reach. These are explicit evaluation preferences, not optimal investment advice.
+
+Zero denominators display `—`. Missing/invalid fields and duplicate grains fail visibly. Empty data clears previous panels. Truncated or partial datasets do not produce population totals. Real data must match these units, cohort assumptions and grains; the template does not infer aggregation or silently substitute a demo.
+
+## Interaction and runtime
+
+The existing hover action fills the conversation with a fixed-version recipe. It does not send a model turn automatically and does not open a template details dialog. The existing floating notification remains unchanged.
+
+The HTML obtains data only through `xpertLiveArtifact` and the compiler's inert `xpert-template-context` field mappings. It subscribes before the first query, rerenders on host refresh, and refreshes its saved Binding. No business rows, credentials or remote CDN dependencies are embedded in production HTML.
+
+The page's selectors are **presentation controls over the complete authorized query result**, not server-side query filters. All panels and details change together. A template refresh retrieves the complete result again and preserves a valid view selection. An authorization change still takes effect at the Binding query boundary. Scoring weights change the local analysis, not the source data.
+
+Covers are screenshots of the same HTML with a build-only synthetic Dataset adapter. Normal builds verify the source and PNG hashes; they do not require a browser. The catalog SVG wraps that same PNG for the existing catalog image contract. Dark/light, small screens, keyboard controls and a details table are supported.
+
+## Maintenance and validation
+
+Source modules live in `scripts/analysis-template-{content,model,view,html}.cjs`. `analysis-template-preview.cjs` is only a build/test adapter and is never embedded in the production document. Regenerate with `scripts/template-covers.mjs`, then `scripts/generate-catalog-art.mjs` and the plugin build, through the repository's Nx task runner.
+
+Validation is split deliberately:
+
+- `analysis-template-model.test.cjs`: numerical reconciliation, zero denominators, input/grain checks, cohort/transition totals, reciprocal flow, dominance and weight changes.
+- `analysis-templates-browser.mjs`: actual authored page rendering, selectors, refresh, details, 390/768/1440 layouts, dark appearance, empty/truncated responses and escaped source labels.
+- `analysis-templates-preflight.mjs`: the actual HTML Runtime SDK and validation host, including control interactions and toolbar refresh.
+- `builtin-templates.postgres.cjs`: real catalog import, fixed-version preparation, save queue, data-source reuse and permissions, using an isolated PostgreSQL schema and fixture host capabilities.
+
+The latter fixture checks do not establish a production deployment or an end-to-end model conversation. Local deployment acceptance is recorded separately outside Git.

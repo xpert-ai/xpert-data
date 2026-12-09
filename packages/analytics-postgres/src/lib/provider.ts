@@ -37,7 +37,7 @@ export class PostgresAnalyticsProvider implements AnalyticsQueryProvider {
     })
     try {
       if (adapter.engine !== 'postgres') throw new Error('POSTGRES_ENGINE_REQUIRED')
-      return await discoverPostgres(parsed, adapter)
+      return await discoverPostgres(parsed, adapter, context.source)
     } finally { await adapter.close() }
   }
   async execute(binding: AnalyticsBinding, parameters: Record<string, AnalyticsValue>, context: AnalyticsProviderContext): Promise<AnalyticsProviderResult> {

@@ -46,3 +46,6 @@ if (verify) {
   if (JSON.stringify(action) !== JSON.stringify(JSON.parse(await readFile(path)))) throw Error('Stale HTML validation manifest')
 }
 else await writeFile(join(target, 'action.json'), JSON.stringify(action, null, 2) + '\n')
+
+// Separate immutable Action for static previews, sharing the platform Browser Runtime.
+await import('./build-thumbnail-action.mjs')

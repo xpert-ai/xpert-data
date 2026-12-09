@@ -1,0 +1,26 @@
+{
+  "analysis-template-growth-attribution": {
+    "source": "a4748cbefe8a78f064985aef11ff09d27c67eab05c50c4abd174e1e3451c4182",
+    "png": "f1537decb357a16e96f36a1ca55cf530527df3da9bfdca9ce780b68720ad8de8"
+  },
+  "analysis-template-conversion-diagnosis": {
+    "source": "c82789b52804c95564be7f2ccf203ac2f0db204958a16d09b249a2e8919a72b7",
+    "png": "3cb95c88b6e54520cc0616e2542559be55d6f2bb8f8171885c63994b0d6607eb"
+  },
+  "analysis-template-risk-monitoring": {
+    "source": "4c622618672ff6708a23854e930962c68f0f9b5de536bf4ca86d07cff417aec3",
+    "png": "e6dddac1061ab5e9d32c08c134c67c199ae4d5879cbd92d73b745bc13fe7ac73"
+  },
+  "analysis-template-customer-lifecycle": {
+    "source": "950c24beea744a03e4fc18ca4693365f7d099d40a1e7c50ca36f8404e1107072",
+    "png": "44e181c056c04a933c3a8a73467d1c5e2dcddff43ea3ddcfbe5bdbbd400ce464"
+  },
+  "analysis-template-regional-flow": {
+    "source": "420e1388a77a5015f69d242d0c673846c371756f19aa3c3c348b66fd736fafb8",
+    "png": "c893ebe28c39f22e5b6e0d5da260322560000f185ebbf5b3eaad7de1ba5a007e"
+  },
+  "analysis-template-multi-criteria": {
+    "source": "010f879dbde4d0ab8a5de83f172e42d52d4504caf804f337c57026cdccdfef0e",
+    "png": "bf5ae0e57e9eb05ed07c2214717708677f7ccd4280979607fddec6143a9e326d"
+  }
+}

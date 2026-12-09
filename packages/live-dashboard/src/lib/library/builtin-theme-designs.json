@@ -1,0 +1,1335 @@
+[
+  {
+    "key": "visual-theme-clarity-blue",
+    "summary": "细线商务卡片 · 蓝色重点",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "clean",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#f1f7fb",
+        "surface": "#ffffff",
+        "text": "#173c50",
+        "muted": "#64717b",
+        "border": "#dfe6eb",
+        "accent": "#1688ab",
+        "secondary": "#66c7ce",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#1688ab",
+        "#66c7ce",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-tdesign-enterprise",
+    "summary": "企业报表 · 紧凑网格",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "clean",
+      "font": "sans",
+      "density": "compact",
+      "radius": 8,
+      "colors": {
+        "background": "#f5f7f8",
+        "surface": "#ffffff",
+        "text": "#233d4c",
+        "muted": "#64717b",
+        "border": "#dfe6eb",
+        "accent": "#25766c",
+        "secondary": "#90b9ae",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#25766c",
+        "#90b9ae",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-minimal-modern",
+    "summary": "无框留白 · 轻量排版",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "minimal",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 0,
+      "colors": {
+        "background": "#ffffff",
+        "surface": "#ffffff",
+        "text": "#252b30",
+        "muted": "#64717b",
+        "border": "#e7ebee",
+        "accent": "#39434c",
+        "secondary": "#a3adb6",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#39434c",
+        "#a3adb6",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-dark-tech",
+    "summary": "深色控制台 · 青色读数",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "console",
+      "font": "mono",
+      "density": "compact",
+      "radius": 8,
+      "colors": {
+        "background": "#111e2b",
+        "surface": "#192b3e",
+        "text": "#dcecf7",
+        "muted": "#a9b7c4",
+        "border": "#2a4259",
+        "accent": "#36b9d2",
+        "secondary": "#8a9af0",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#36b9d2",
+        "#8a9af0",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-cyberpunk",
+    "summary": "霓虹双色 · 硬边切分",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "neon",
+      "font": "mono",
+      "density": "balanced",
+      "radius": 0,
+      "colors": {
+        "background": "#161023",
+        "surface": "#251a37",
+        "text": "#fbf5ff",
+        "muted": "#a9b7c4",
+        "border": "#583c70",
+        "accent": "#dc67ee",
+        "secondary": "#80efbe",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#dc67ee",
+        "#80efbe",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-frosted-tech",
+    "summary": "半透明层次 · 柔和光场",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "glass",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 16,
+      "colors": {
+        "background": "#f1effc",
+        "surface": "#fafaff",
+        "text": "#48466c",
+        "muted": "#64717b",
+        "border": "#e3ddf4",
+        "accent": "#9c7ce8",
+        "secondary": "#67c9d1",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#9c7ce8",
+        "#67c9d1",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-bauhaus",
+    "summary": "几何色块 · 粗边框与栏头",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "geometric",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 0,
+      "colors": {
+        "background": "#f4efdc",
+        "surface": "#fffdf3",
+        "text": "#232d39",
+        "muted": "#64717b",
+        "border": "#ddd5bb",
+        "accent": "#db583b",
+        "secondary": "#207ba0",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#db583b",
+        "#207ba0",
+        "#c39324",
+        "#458871",
+        "#565065",
+        "#aa6f48"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-financial-trading",
+    "summary": "密集报价 · 等宽读数",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "console",
+      "font": "mono",
+      "density": "compact",
+      "radius": 2,
+      "colors": {
+        "background": "#101e24",
+        "surface": "#172c32",
+        "text": "#d8eee9",
+        "muted": "#a9b7c4",
+        "border": "#29484e",
+        "accent": "#48c29a",
+        "secondary": "#e3897b",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#48c29a",
+        "#e3897b",
+        "#c9b567",
+        "#93a3df",
+        "#77c1cb",
+        "#b9c3c3"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-premium-business",
+    "summary": "衬线报告 · 金线分区",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "executive",
+      "font": "serif",
+      "density": "spacious",
+      "radius": 2,
+      "colors": {
+        "background": "#f7f4ed",
+        "surface": "#ffffff",
+        "text": "#263746",
+        "muted": "#64717b",
+        "border": "#e6dfd0",
+        "accent": "#917947",
+        "secondary": "#b4c6d1",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#917947",
+        "#b4c6d1",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-terminal-green",
+    "summary": "终端绿字 · 虚线章节",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "terminal",
+      "font": "mono",
+      "density": "compact",
+      "radius": 0,
+      "colors": {
+        "background": "#0e1913",
+        "surface": "#12241a",
+        "text": "#a7d7b4",
+        "muted": "#a9b7c4",
+        "border": "#2d5039",
+        "accent": "#67d78d",
+        "secondary": "#b8e175",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#67d78d",
+        "#a2e790",
+        "#74bd7c",
+        "#b4cc68",
+        "#6aab80",
+        "#9cdcbb"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-art-deco",
+    "summary": "对称标题 · 金色双线",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "deco",
+      "font": "serif",
+      "density": "spacious",
+      "radius": 0,
+      "colors": {
+        "background": "#1e262c",
+        "surface": "#2a3339",
+        "text": "#e9daba",
+        "muted": "#a9b7c4",
+        "border": "#6c614c",
+        "accent": "#c5a35e",
+        "secondary": "#699b96",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#c5a35e",
+        "#699b96",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-material",
+    "summary": "色调表面 · 圆角胶囊",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "material",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 12,
+      "colors": {
+        "background": "#f3f6f8",
+        "surface": "#ffffff",
+        "text": "#344b60",
+        "muted": "#64717b",
+        "border": "#d8e3ea",
+        "accent": "#7560ab",
+        "secondary": "#548779",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#7560ab",
+        "#548779",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-newsprint",
+    "summary": "报纸栏目 · 黑白衬线",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "newsprint",
+      "font": "serif",
+      "density": "compact",
+      "radius": 0,
+      "colors": {
+        "background": "#f5f2e8",
+        "surface": "#fcfaf3",
+        "text": "#202020",
+        "muted": "#64717b",
+        "border": "#9f9b91",
+        "accent": "#333333",
+        "secondary": "#947a58",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#333333",
+        "#66625a",
+        "#928c7f",
+        "#a9a495",
+        "#b8b2a3",
+        "#7d786e"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-industrial",
+    "summary": "器械面板 · 内凹控制区",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "industrial",
+      "font": "sans",
+      "density": "compact",
+      "radius": 2,
+      "colors": {
+        "background": "#e9edef",
+        "surface": "#f5f7f7",
+        "text": "#324149",
+        "muted": "#64717b",
+        "border": "#b9c4c9",
+        "accent": "#d48d39",
+        "secondary": "#69909f",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#d48d39",
+        "#69909f",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-flat",
+    "summary": "纯色分区 · 零阴影",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "flat",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 4,
+      "colors": {
+        "background": "#f6f9fc",
+        "surface": "#ffffff",
+        "text": "#263e57",
+        "muted": "#64717b",
+        "border": "#e5edf3",
+        "accent": "#5795cd",
+        "secondary": "#76c4ad",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#5795cd",
+        "#76c4ad",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-clay",
+    "summary": "柔软体积 · 双层内阴影",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "clay",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 24,
+      "colors": {
+        "background": "#f7eee8",
+        "surface": "#fff8f2",
+        "text": "#72574b",
+        "muted": "#64717b",
+        "border": "#ead9cd",
+        "accent": "#cb927e",
+        "secondary": "#a4b6cf",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#cb927e",
+        "#a4b6cf",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-hand-drawn",
+    "summary": "点阵纸 · 不规则细框",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "sketch",
+      "font": "serif",
+      "density": "balanced",
+      "radius": 3,
+      "colors": {
+        "background": "#fffdf5",
+        "surface": "#fffdf5",
+        "text": "#42423c",
+        "muted": "#64717b",
+        "border": "#cfcbbd",
+        "accent": "#638d9e",
+        "secondary": "#d59a61",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#638d9e",
+        "#d59a61",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-neo-brutalism",
+    "summary": "粗黑边框 · 硬偏移阴影",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "brutal",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 0,
+      "colors": {
+        "background": "#f8efbe",
+        "surface": "#fffdf0",
+        "text": "#202d38",
+        "muted": "#64717b",
+        "border": "#293945",
+        "accent": "#218d9c",
+        "secondary": "#ec996c",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#218d9c",
+        "#ec996c",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-maximalism",
+    "summary": "大字对比 · 多彩叠层",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "maximal",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 16,
+      "colors": {
+        "background": "#24102e",
+        "surface": "#3a1744",
+        "text": "#ffefee",
+        "muted": "#a9b7c4",
+        "border": "#74376c",
+        "accent": "#ef6a9d",
+        "secondary": "#e5b454",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#ef6a9d",
+        "#e5b454",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-golden-eye",
+    "summary": "经营仪表 · 紧凑金色标记",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "clean",
+      "font": "sans",
+      "density": "compact",
+      "radius": 8,
+      "colors": {
+        "background": "#faf6e9",
+        "surface": "#fffdf5",
+        "text": "#5c4d28",
+        "muted": "#64717b",
+        "border": "#e5dbb8",
+        "accent": "#b39132",
+        "secondary": "#79a4a1",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#b39132",
+        "#79a4a1",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-deep-sea-mist",
+    "summary": "青雾光场 · 透明卡片",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "glass",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 8,
+      "colors": {
+        "background": "#edf7f6",
+        "surface": "#fafffe",
+        "text": "#305657",
+        "muted": "#64717b",
+        "border": "#d2e6e2",
+        "accent": "#278f90",
+        "secondary": "#a0b9a1",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#278f90",
+        "#a0b9a1",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-sage",
+    "summary": "暖灰鼠尾草 · 柔和圆角",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "material",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 8,
+      "colors": {
+        "background": "#f3f5ed",
+        "surface": "#fbfcf7",
+        "text": "#485647",
+        "muted": "#64717b",
+        "border": "#dce2d3",
+        "accent": "#899c75",
+        "secondary": "#d0ad89",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#899c75",
+        "#d0ad89",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-deep-sea-blue",
+    "summary": "深海蓝 · 内凹读数面板",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "industrial",
+      "font": "mono",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#0f2334",
+        "surface": "#163448",
+        "text": "#d8eef5",
+        "muted": "#a9b7c4",
+        "border": "#2b4c60",
+        "accent": "#57bcd3",
+        "secondary": "#7a90c7",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#57bcd3",
+        "#7a90c7",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-crimson-black",
+    "summary": "绯红黑灰 · 分区条带",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "modular",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#fbf2f1",
+        "surface": "#ffffff",
+        "text": "#412c32",
+        "muted": "#64717b",
+        "border": "#ebd8dc",
+        "accent": "#ae4e61",
+        "secondary": "#444b57",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#ae4e61",
+        "#444b57",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-redline-brief",
+    "summary": "门店简报 · 短红线标记",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "brief",
+      "font": "sans",
+      "density": "compact",
+      "radius": 0,
+      "colors": {
+        "background": "#fffaf8",
+        "surface": "#ffffff",
+        "text": "#3b3540",
+        "muted": "#64717b",
+        "border": "#ecdcd8",
+        "accent": "#d35e5e",
+        "secondary": "#94a8bd",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#d35e5e",
+        "#94a8bd",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-coral-cream",
+    "summary": "奶油珊瑚 · 描边胶囊",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "material",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 16,
+      "colors": {
+        "background": "#fff2e8",
+        "surface": "#fffaf5",
+        "text": "#704c43",
+        "muted": "#64717b",
+        "border": "#f0d8cc",
+        "accent": "#e88e7e",
+        "secondary": "#97bcb5",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#e88e7e",
+        "#97bcb5",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-amber-sunset",
+    "summary": "琥珀暖光 · 半透明表面",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "glass",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 8,
+      "colors": {
+        "background": "#fff5e6",
+        "surface": "#fffcf5",
+        "text": "#73502b",
+        "muted": "#64717b",
+        "border": "#efdfc1",
+        "accent": "#db9a45",
+        "secondary": "#e5b98c",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#db9a45",
+        "#e5b98c",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-midnight-emerald",
+    "summary": "午夜墨绿 · 翡翠光场",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "glass",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#122923",
+        "surface": "#1c3b31",
+        "text": "#dcf0e6",
+        "muted": "#a9b7c4",
+        "border": "#315747",
+        "accent": "#60bd92",
+        "secondary": "#ceba78",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#60bd92",
+        "#ceba78",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-misty-rose",
+    "summary": "雾粉品牌 · 纤细卡片",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "porcelain",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 16,
+      "colors": {
+        "background": "#faf0f3",
+        "surface": "#fff9fb",
+        "text": "#6e4c5c",
+        "muted": "#64717b",
+        "border": "#ecdbe2",
+        "accent": "#ba839b",
+        "secondary": "#a9b0c9",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#ba839b",
+        "#a9b0c9",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-cobalt-diagonal",
+    "summary": "钴蓝强调 · 留白细线",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "brief",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 0,
+      "colors": {
+        "background": "#eff3fd",
+        "surface": "#ffffff",
+        "text": "#293c64",
+        "muted": "#64717b",
+        "border": "#d6dff0",
+        "accent": "#517acb",
+        "secondary": "#89bacb",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#517acb",
+        "#89bacb",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-olive-terracotta",
+    "summary": "橄榄与陶土 · 大地色报告",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "executive",
+      "font": "serif",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#f6f3e8",
+        "surface": "#fffcf4",
+        "text": "#575746",
+        "muted": "#64717b",
+        "border": "#e4dfca",
+        "accent": "#919967",
+        "secondary": "#be8060",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#919967",
+        "#be8060",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-burgundy-night",
+    "summary": "酒红夜色 · 玫瑰金线",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "deco",
+      "font": "serif",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#2c1a28",
+        "surface": "#422636",
+        "text": "#f5dce7",
+        "muted": "#a9b7c4",
+        "border": "#684052",
+        "accent": "#bc7897",
+        "secondary": "#cfb184",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#bc7897",
+        "#cfb184",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-warm-sand",
+    "summary": "暖砂拼接 · 黑色功能条",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "modular",
+      "font": "sans",
+      "density": "compact",
+      "radius": 12,
+      "colors": {
+        "background": "#f7efe4",
+        "surface": "#fffcf6",
+        "text": "#65533f",
+        "muted": "#64717b",
+        "border": "#e6d8c6",
+        "accent": "#b2946c",
+        "secondary": "#93aca5",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#b2946c",
+        "#93aca5",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-paper-journal",
+    "summary": "彩色便笺 · 分组色纸",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "journal",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 3,
+      "colors": {
+        "background": "#f7f0e4",
+        "surface": "#fff9f0",
+        "text": "#625348",
+        "muted": "#64717b",
+        "border": "#e1d6c2",
+        "accent": "#9c8ab9",
+        "secondary": "#ceac70",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#9c8ab9",
+        "#ceac70",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-soft-porcelain",
+    "summary": "瓷白薄板 · 漫射柔光",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "porcelain",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 18,
+      "colors": {
+        "background": "#f6f8f7",
+        "surface": "#ffffff",
+        "text": "#4d6868",
+        "muted": "#64717b",
+        "border": "#e2e9e7",
+        "accent": "#84adaa",
+        "secondary": "#b3b7c9",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#84adaa",
+        "#b3b7c9",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-misty-green",
+    "summary": "单色雾绿 · 亮色信号",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "signal",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 8,
+      "colors": {
+        "background": "#eef5f1",
+        "surface": "#fbfffc",
+        "text": "#3f6153",
+        "muted": "#64717b",
+        "border": "#d8e5dd",
+        "accent": "#75a88b",
+        "secondary": "#c1ba8e",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#75a88b",
+        "#c1ba8e",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-dark-olive",
+    "summary": "暗橄榄阅读 · 衬线点题",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "executive",
+      "font": "serif",
+      "density": "spacious",
+      "radius": 8,
+      "colors": {
+        "background": "#24291b",
+        "surface": "#353d28",
+        "text": "#e6ebce",
+        "muted": "#a9b7c4",
+        "border": "#4f593d",
+        "accent": "#a4b375",
+        "secondary": "#cbad72",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#a4b375",
+        "#cbad72",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-cinematic",
+    "summary": "暗场主视觉 · 悬浮信息带",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "cinema",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 0,
+      "colors": {
+        "background": "#171c27",
+        "surface": "#252c3a",
+        "text": "#e0e4ed",
+        "muted": "#a9b7c4",
+        "border": "#3e4757",
+        "accent": "#b39773",
+        "secondary": "#669cac",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#b39773",
+        "#669cac",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-natural-terrain",
+    "summary": "等高线纹理 · 森林色阶",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "terrain",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 12,
+      "colors": {
+        "background": "#192c29",
+        "surface": "#273e34",
+        "text": "#d5e7ce",
+        "muted": "#a9b7c4",
+        "border": "#475b42",
+        "accent": "#91b173",
+        "secondary": "#d3ae76",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#91b173",
+        "#d3ae76",
+        "#a6bb85",
+        "#e7ad72",
+        "#77bed3",
+        "#bca7dd"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-pastel-matrix",
+    "summary": "细框矩阵 · 分类粉彩",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "pastel",
+      "font": "sans",
+      "density": "compact",
+      "radius": 14,
+      "colors": {
+        "background": "#f8f2fa",
+        "surface": "#fffbff",
+        "text": "#655578",
+        "muted": "#64717b",
+        "border": "#e5daed",
+        "accent": "#bba2d6",
+        "secondary": "#87bfb7",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#bba2d6",
+        "#87bfb7",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-layered-paper",
+    "summary": "纸层工作台 · 嵌套细框",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "paper",
+      "font": "sans",
+      "density": "balanced",
+      "radius": 2,
+      "colors": {
+        "background": "#f0eee7",
+        "surface": "#fcfbf6",
+        "text": "#5e5b4e",
+        "muted": "#64717b",
+        "border": "#dedbd0",
+        "accent": "#83a5a6",
+        "secondary": "#c4ae7a",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#83a5a6",
+        "#c4ae7a",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-swiss-grid",
+    "summary": "不对称网格 · 编号大字",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "light",
+      "treatment": "swiss",
+      "font": "sans",
+      "density": "spacious",
+      "radius": 0,
+      "colors": {
+        "background": "#fafaf6",
+        "surface": "#ffffff",
+        "text": "#242b30",
+        "muted": "#64717b",
+        "border": "#d9ddd8",
+        "accent": "#bd5f46",
+        "secondary": "#547784",
+        "positive": "#137b67",
+        "negative": "#b83e52"
+      },
+      "palette": [
+        "#bd5f46",
+        "#547784",
+        "#8064b6",
+        "#bd7942",
+        "#4089a0",
+        "#a45f85"
+      ]
+    }
+  },
+  {
+    "key": "visual-theme-pixel-dashboard",
+    "summary": "点阵网格 · 离散仪表",
+    "design": {
+      "contract": "analysis-v1",
+      "appearance": "dark",
+      "treatment": "pixel",
+      "font": "mono",
+      "density": "compact",
+      "radius": 0,
+      "colors": {
+        "background": "#171c32",
+        "surface": "#252c47",
+        "text": "#e0e8fc",
+        "muted": "#a9b7c4",
+        "border": "#465275",
+        "accent": "#86adf3",
+        "secondary": "#c69be0",
+        "positive": "#78cba8",
+        "negative": "#f38b9c"
+      },
+      "palette": [
+        "#86adf3",
+        "#c69be0",
+        "#e5c375",
+        "#76cbb9",
+        "#e69c91",
+        "#97b0cc"
+      ]
+    }
+  }
+]

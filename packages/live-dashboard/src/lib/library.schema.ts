@@ -14,7 +14,7 @@ export type LibraryPage = typeof libraryPages[number]
 export const sourceSummarySchema = z.object({ source: analyticsSourceRefSchema, name: z.string(), providers: z.array(z.object({
   id: z.string(), name: z.string(), operations: z.array(z.object({ name: z.string(), contractVersion: z.number(), readOnly: z.literal(true) }))
 })) })
-export const libraryDataSchema = z.object({ meta: z.object({ canEdit: z.boolean(), sources: z.array(sourceSummarySchema),
+export const libraryDataSchema = z.object({ meta: z.object({ canEdit: z.boolean(), canManageDataSources: z.boolean().optional(), sources: z.array(sourceSummarySchema),
   datasets: z.array(datasetSummarySchema), page: z.number(), hasMore: z.boolean() }) })
 // Host transport may append cursor/search/sort/filter keys even when unsupported.
 // Strip that transport metadata; keep plugin navigation parameters and all mutations strict.

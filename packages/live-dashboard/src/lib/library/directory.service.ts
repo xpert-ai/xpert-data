@@ -32,7 +32,7 @@ export class LibraryDirectoryService {
     const items = page.map(item => {
       const row = rows.find(row => row.logicalId === item.logicalId && row.kind === item.kind)
       const text = item.translations[query.locale]
-      const display = { id: item.key, kind: item.kind, ...(item.kind === 'example-task' ? { builtinKey: item.key } : {}), ...text, categories: item.categories, coverKey: item.coverKey,
+      const display = { id: item.key, kind: item.kind, ...(['example-task', 'analysis-template', 'visual-theme', 'component'].includes(item.kind) ? { builtinKey: item.key } : {}), ...text, categories: item.categories, coverKey: item.coverKey,
         ...('dataMode' in item ? { dataMode: item.dataMode, requirements: item.requirements } : {}) }
       return row ? { ...display, ...this.item(versionItem(row), query.locale), id: item.key } :
         { ...display, state: item.state, releaseId: null, version: null }

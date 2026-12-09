@@ -32,22 +32,22 @@ test('resource directory pages', async t => {
     }
   })
   let ready, scopeReset, mount = 0, canEdit = true, failNext = false, holdNext = false, scopeName = 'Scope A', delayed
-  let currentQuery = {}, locale = 'en', exampleState = 'released', taskFailure = false
+  let currentQuery = {}, locale = 'en', exampleState = 'released', taskFailure = false, failInsert = false, holdTemplate = false, finishTemplate
   const calls = []
   const releaseId = randomUUID()
   const pageResult = input => ({ page: input.page, pageSize: input.pageSize, total: 25, items: [{
     id: releaseId, releaseId: exampleState === 'released' ? releaseId : null, kind: input.kind, title: `${scopeName} · ${input.search || input.kind}`, description: 'Synthetic directory entry',
-    ...(input.kind === 'example-task' && input.audience === 'catalog' ? { builtinKey: 'hotel-operations' } : {}),
+    ...(input.audience === 'catalog' ? input.kind === 'example-task' ? { builtinKey: 'hotel-operations' } : input.kind === 'analysis-template' ? { builtinKey: 'analysis-template-growth-attribution' } : {} : {}),
     state: exampleState, version: '1.0.0', categories: [], features: [], requirements: []
   }] })
   const bridge = {
     startBridge(onInit, _onReceipt, onReset) { ready = onInit; scopeReset = onReset; return () => {} },
-    captureViewScope: () => () => {},
+    captureViewScope: () => { const scope = scopeName; return () => { if (scope !== scopeName) throw Error('REMOTE_VIEW_SCOPE_CHANGED') } },
     async requestHost(type, request) {
       calls.push({ type, ...request })
       if (type === 'requestData') return { meta: { canEdit, sources: [], datasets: [], page: 1, hasMore: false } }
       if (type === 'invokeClientCommand') {
-        if (request.commandKey === 'assistant.composer.insert') return { success: true }
+        if (request.commandKey === 'assistant.composer.insert') { if (failInsert) { failInsert = false; return { success: false, code: 'COMPOSER_UNAVAILABLE' } }; return { success: true } }
         assert.equal(request.commandKey, 'workbench.navigation.open')
         currentQuery = { parameters: request.payload.parameters }; ready(locale, currentQuery)
         return { success: true }
@@ -59,6 +59,14 @@ test('resource directory pages', async t => {
           if (holdNext) { holdNext = false; return new Promise(resolve => { delayed = () => resolve({ success: true, data: value }) }) }
           return { success: true, data: value }
         }
+        case 'resource-open': return { success: true, data: { document: require('./library-v2-fixture.cjs').graph().template } }
+        case 'resource-prepare-builtin-template': {
+          const response = { success: true, data: { text: 'Template', workspaceFiles: [{path:'tasks/template-recipe-v2.json',name:'template-recipe-v2.json',mimeType:'application/json',size:42}], skillNames: ['live-dashboard'] } }
+          if (holdTemplate) { holdTemplate = false; return new Promise(resolve => { finishTemplate = () => resolve(response) }) }
+          return response
+        }
+        case 'resource-prepare-component': return { success: true, data: { text: 'Component', workspaceFiles: [{path:'components/component-recipe.json',name:'component-recipe.json',mimeType:'application/json',size:100},{path:'components/component.js',name:'component.js',mimeType:'text/plain',size:200}], skillNames:['live-dashboard'] } }
+        case 'resource-prepare-theme': return { success: true, data: { text: 'Theme', workspaceFiles: [{path:'themes/theme-recipe.json',name:'theme-recipe.json',mimeType:'application/json',size:100},{path:'themes/theme.css',name:'theme.css',mimeType:'text/css',size:200}], skillNames:['live-dashboard'] } }
         case 'resource-jobs': return { success: true, data: [] }
         case 'resource-prepare-builtin-task':
           if (taskFailure) { taskFailure = false; throw Error('STORAGE_UNAVAILABLE') }
@@ -75,7 +83,7 @@ test('resource directory pages', async t => {
     const code = ts.transpileModule(readFileSync(path, 'utf8'), { compilerOptions: {
       module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, esModuleInterop: true
     } }).outputText
-    vm.runInNewContext(code, { exports, document, console, Error, crypto: { randomUUID }, require: id => {
+    vm.runInNewContext(code, { exports, window: dom.window, document, console, Error, crypto: { randomUUID }, require: id => {
       if (id === 'react') return React
       if (id === '@xpert-ai/plugin-shadcn-ui') return ui
       if (id === './bridge') return bridge
@@ -84,6 +92,7 @@ test('resource directory pages', async t => {
       if (/\.(svg|webp|png)$/.test(id)) return 'data:image/svg+xml,<svg/>'
       if (['./library-catalog','./library-catalog-images','./explore-covers'].includes(id)) return load(id.slice(2) + '.ts')
       if (id === './i18n') return load('i18n.ts')
+      if (id === './library-context') return load('library-context.ts')
       if (id === './library-data') return { DataLibrary: () => React.createElement('div', { 'data-private-data': true }, 'Private Dataset panel') }
       if (id.startsWith('./locales/')) return require(`../src/remote/${id}`)
       if (id === './library-gateway') return load('library-gateway.ts')
@@ -96,7 +105,7 @@ test('resource directory pages', async t => {
   const button = text => [...document.querySelectorAll('button')].find(element => element.textContent === text || element.getAttribute('aria-label') === text)
   const requests = () => calls.filter(call => call.actionKey === 'resource-directory')
   async function reset(page = 'templates', parameters = {}, editable = true) {
-    canEdit = editable; failNext = false; holdNext = false; exampleState = 'released'; scopeName = 'Scope A'; calls.length = 0; currentQuery = { parameters }; locale = 'en'
+    canEdit = editable; failInsert = false; holdTemplate = false; failNext = false; holdNext = false; exampleState = 'released'; scopeName = 'Scope A'; calls.length = 0; currentQuery = { parameters }; locale = 'en'
     await act(async () => root.render(React.createElement(LibraryApp, { page, key: ++mount })))
     await act(async () => ready(locale, currentQuery))
   }
@@ -126,6 +135,80 @@ test('resource directory pages', async t => {
     assert.ok(document.querySelector('input[type=file]'))
     assert.ok(calls.some(call => call.actionKey === 'resource-jobs'))
   })
+  await t.test('themes hand off their exact recipe directly with a floating notice and no details or sending', async () => {
+    await reset(); await tab(messages.libThemes)
+    await click(button(messages.themeUse))
+    const preparation = calls.find(c => c.actionKey === 'resource-prepare-theme')
+    assert.equal(preparation.input.releaseId, releaseId)
+    const insertion = calls.find(c => c.commandKey === 'assistant.composer.insert')
+    assert.match(insertion.payload.text, /visual theme/)
+    assert.deepEqual(insertion.payload.workspaceFiles.map(x=>x.name), ['theme-recipe.json','theme.css'])
+    assert.equal(document.querySelector('[role=dialog]'), null)
+    assert.equal(document.querySelector('.library-notification').parentElement, document.body)
+    assert.equal(calls.filter(c=>c.type==='invokeClientCommand').every(c=>c.commandKey==='assistant.composer.insert'||c.commandKey==='workbench.navigation.open'),true)
+  })
+  await t.test('templates insert directly with no details, retry the same intent, and do not send', async () => {
+    await reset()
+    assert.equal(document.querySelectorAll('[data-catalog-entry] button').length, 1)
+    assert.equal(calls.filter(c => c.actionKey === 'resource-prepare-builtin-template').length, 0)
+    failInsert = true
+    await click(button(messages.templateUse))
+    assert.match(document.querySelector('[role=alert]').textContent, /COMPOSER_UNAVAILABLE/)
+    assert.equal(document.querySelector('[role=dialog]'), null)
+    await click(button(messages.templateUse))
+    const preparations = calls.filter(c => c.actionKey === 'resource-prepare-builtin-template')
+    assert.equal(preparations.length, 2)
+    assert.equal(preparations[0].input.requestId, preparations[1].input.requestId)
+    assert.equal(preparations[0].input.key, 'analysis-template-growth-attribution')
+    assert.equal(preparations[0].input.inputs, undefined)
+    const commands = calls.filter(c => c.type === 'invokeClientCommand')
+    assert.ok(commands.every(c => c.commandKey === 'assistant.composer.insert'))
+    assert.match(commands.at(-1).payload.workspaceFiles[0].name, /template-recipe/)
+    assert.ok(commands.at(-1).payload.text.includes(messages.templateDemoHint))
+    assert.equal(button(messages.exploreInserted).disabled, true)
+    await click(button(messages.exploreInserted))
+    assert.equal(calls.filter(c => c.actionKey === 'resource-prepare-builtin-template').length, 2)
+  })
+  await t.test('imported templates insert their exact input contract for conversational data selection', async () => {
+    await reset('templates', {catalogAudience:'mine'})
+    await click(button(messages.templateUse))
+    assert.equal(document.querySelector('[role=dialog]'), null)
+    assert.equal(calls.filter(c => c.actionKey === 'resource-open').length, 1)
+    const draft = calls.find(c => c.commandKey === 'assistant.composer.insert').payload
+    const context = JSON.parse(draft.text.split('\n\n').at(-1))
+    assert.equal(context.releaseId, releaseId)
+    assert.equal(context.inputSlots[0].key, 'sales')
+    assert.equal(context.inputs, undefined)
+    assert.equal(draft.skillNames[0], 'live-dashboard')
+    assert.equal(calls.filter(c => c.actionKey?.startsWith('resource-prepare')).length, 0)
+  })
+  await t.test('template preparation respects read-only access and drops stale scope results', async () => {
+    await reset('templates', {}, false)
+    assert.equal(button(messages.templateUse).disabled, true)
+    await click(button(messages.templateUse))
+    assert.equal(calls.filter(c => c.actionKey === 'resource-prepare-builtin-template').length, 0)
+    await reset(); holdTemplate = true
+    await click(button(messages.templateUse))
+    await click(button(messages.templateUse))
+    assert.equal(calls.filter(c => c.actionKey === 'resource-prepare-builtin-template').length, 1)
+    await act(async () => { scopeName = 'Scope B'; scopeReset(); ready(locale, {parameters:{}}) })
+    await act(async () => finishTemplate())
+    assert.equal(calls.filter(c => c.commandKey === 'assistant.composer.insert').length, 0)
+    assert.equal(button(messages.templateUse).disabled, false)
+  })
+  await t.test('components insert their implementation directly with a floating notice and no detail dialog', async () => {
+    await reset('templates', {catalogKind:'component'})
+    await click(button(messages.componentUse))
+    assert.equal(document.querySelector('[role=dialog]'), null)
+    assert.equal(calls.filter(c => c.actionKey === 'resource-prepare-component').length, 1)
+    const inserted = calls.find(c => c.commandKey === 'assistant.composer.insert').payload
+    assert.equal(inserted.workspaceFiles[1].name, 'component.js')
+    assert.ok(inserted.text.includes('Scope A'))
+    assert.equal(document.querySelector('.library-notification').parentElement, document.body)
+    assert.ok(calls.filter(c => c.type === 'invokeClientCommand').every(c => c.commandKey === 'assistant.composer.insert'))
+    await reset('templates', {catalogKind:'component'}, false)
+    assert.equal(button(messages.componentUse).disabled, true)
+  })
   await t.test('a failed page can retry without changing its filters', async () => {
     await reset(); failNext = true; await search('Retry')
     assert.match(document.querySelector('[role=alert]').textContent, /DIRECTORY_TEMPORARILY_UNAVAILABLE/)
@@ -148,16 +231,12 @@ test('resource directory pages', async t => {
     await act(async () => delayed())
     assert.doesNotMatch(document.querySelector('[data-catalog-entry]').textContent, /Scope A|Old request/)
   })
-  await t.test('public Dataset filters keep the public-data page and remain accessible in read-only mode', async () => {
+  await t.test('Add Data is private to its scope and denies read-only dataset management', async () => {
     await reset('data', {}, false)
     assert.match(document.body.textContent, new RegExp(messages.draftAccessDenied))
-    await click(button(messages.catalogPublicData))
-    assert.equal(requests().at(-1).input.kind, 'public-dataset')
-    await search('Dataset')
-    assert.equal(currentQuery.parameters.audience, 'public')
-    assert.ok(document.querySelector('[data-catalog-entry]'))
+    assert.equal(button(messages.catalogPublicData), undefined)
+    assert.equal(requests().length, 0)
     assert.equal(document.querySelector('[data-private-data]'), null)
-    assert.equal(button(messages.catalogImport).disabled, true)
   })
   await t.test('examples expose composer preparation while read-only users cannot start tasks', async () => {
     await reset('explore', { section: 'insights' }, false)

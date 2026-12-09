@@ -1,16 +1,18 @@
 import { createSecureUuid } from '@xpert-ai/plugin-sdk/browser'
 import * as React from 'react'
-import { Button, Input, Tabs, TabsList, TabsTrigger, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Search, Upload, RefreshCw } from '@xpert-ai/plugin-shadcn-ui'
+import { createPortal } from 'react-dom'
+import { Button, Input, Tabs, TabsList, TabsTrigger, Select, SelectTrigger, SelectValue, SelectContent, SelectItem, Search, Upload, RefreshCw, Check } from '@xpert-ai/plugin-shadcn-ui'
 import { kindSchema, type ResourceDocumentV2 } from '../lib/library/resource-contract'
 import { directoryQuerySchema, type DirectoryItem } from '../lib/library/directory-contract'
 import { type LibraryData, type libraryQuerySchema } from '../lib/library.schema'
 import type { z } from 'zod/v3'
 import { i18n, type messages } from './i18n'
-import { useResourceTask } from './library-gateway'
+import { useResourceTask, useResourceTemplate, useResourceTheme, useResourceComponent } from './library-gateway'
 import { useDirectory, DirectoryGallery } from './library-directory'
 import { ResourceDetail } from './resource-detail'
 import { ResourceImport } from './resource-import'
 import { catalogCategories, categoryKeys } from './library-catalog'
+import { LibraryContextRevision } from './library-context'
 
 type T = ReturnType<typeof messages>
 export type LibraryParameters = NonNullable<z.output<typeof libraryQuerySchema>['parameters']>
@@ -26,6 +28,19 @@ export function ResourceLibrary({ t, data, initialKind, initialAudience, initial
   const [page, setPage] = React.useState(initial.catalogPage ?? 1), [revision, setRevision] = React.useState(0)
   const [selected, setSelected] = React.useState<DirectoryItem>(), [upload, setUpload] = React.useState(false), [error, setError] = React.useState(''), [busy, setBusy] = React.useState(false)
   const [inserted, setInserted] = React.useState<Set<string>>(new Set()), pending = React.useRef(false), ids = React.useRef(new Map<string,string>())
+  const [notice, setNotice] = React.useState<string>()
+  const contextRevision = React.useContext(LibraryContextRevision), context = React.useRef(contextRevision)
+  context.current = contextRevision
+  React.useEffect(() => {
+    // Preparation belongs to a conversation; browsing state belongs to the project.
+    pending.current = false; ids.current.clear()
+    setInserted(new Set()); setNotice(undefined); setError(''); setBusy(false)
+  }, [contextRevision])
+  React.useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(undefined), 5000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
   const alive = React.useRef(true); React.useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
   const query = directoryQuerySchema.parse({ kind, audience, page, pageSize: 12, search, category, appearance, locale: i18n.getLocale() })
   const listing = useDirectory(query, revision), templates = initialKind === 'analysis-template'
@@ -36,11 +51,18 @@ export function ResourceLibrary({ t, data, initialKind, initialAudience, initial
   }
   async function use(item: DirectoryItem) {
     if ((!item.releaseId && !item.builtinKey) || !data.canEdit || pending.current || inserted.has(item.id)) return
-    pending.current = true; setBusy(true); setError('')
+    pending.current = true; setBusy(true); setError(''); setNotice(undefined)
+    const revision = context.current, current = () => alive.current && context.current === revision
     const id = ids.current.get(item.id) ?? createSecureUuid(); ids.current.set(item.id, id)
-    try { await useResourceTask(item.builtinKey ? { builtinKey: item.builtinKey } : item.releaseId!, id); if (alive.current) setInserted(previous => new Set([...previous, item.id])) }
-    catch (error) { if (alive.current) setError(error instanceof Error ? error.message : t.error) }
-    finally { pending.current = false; if (alive.current) setBusy(false) }
+    try {
+      if (item.kind === 'analysis-template') await useResourceTemplate(item, id, t)
+      else if (item.kind === 'component') await useResourceComponent(item, id, t)
+      else if (item.kind === 'visual-theme') await useResourceTheme(item, id, t)
+      else await useResourceTask(item.builtinKey ? { builtinKey: item.builtinKey } : item.releaseId!, id)
+      if (current()) { setInserted(previous => new Set([...previous, item.id])); setNotice(item.id) }
+    }
+    catch (error) { if (current()) setError(error instanceof Error ? error.message : t.error) }
+    finally { if (current()) { pending.current = false; setBusy(false) } }
   }
   const categories = kind === 'analysis-template' || kind === 'visual-theme' || kind === 'component' ? catalogCategories[kind] : []
   return <section className={embedded ? 'space-y-6' : 'library-page template-page space-y-6'} aria-busy={listing.loading || busy}>
@@ -58,8 +80,10 @@ export function ResourceLibrary({ t, data, initialKind, initialAudience, initial
       </form>
     </div>}
     {(error || listing.error) && <div role="alert" className="flex items-center justify-between gap-3 text-sm text-destructive"><p className="break-words">{error || listing.error}</p><Button variant="outline" onClick={() => { setError(''); setRevision(value => value+1) }}><RefreshCw/>{t.refresh}</Button></div>}
-    {busy && <p role="status" className="text-sm">{t.explorePreparing}</p>}
-    {inserted.size > 0 && <p role="status" className="text-sm">{t.exploreReady}</p>}
+    {(busy || notice) && createPortal(<div role="status" aria-live="polite" aria-atomic="true" className="library-notification fixed right-4 top-4 z-50 flex max-w-[calc(100%-2rem)] items-center gap-2 rounded-lg border border-border bg-popover px-4 py-3 text-sm text-popover-foreground shadow-lg">
+      {busy ? <RefreshCw aria-hidden="true" className="size-4 shrink-0 motion-safe:animate-spin"/> : <Check aria-hidden="true" className="size-4 shrink-0 text-emerald-600 dark:text-emerald-400"/>}
+      <span>{busy ? t.explorePreparing : t.exploreReady}</span>
+    </div>, document.body)}
     {listing.loading ? <p role="status" className="py-8 text-sm text-muted-foreground">{t.libWorking}</p> : listing.page && <>
       {!showcase && <p aria-live="polite" className="text-sm text-muted-foreground">{t.v2ResultCount.replace('{count}', String(listing.page.total))}</p>}
       {!listing.page.items.length ? <div className="space-y-3 py-10 text-center"><h2 className="text-base font-medium">{t.libraryGalleryEmpty}</h2><p className="text-sm text-muted-foreground">{audience === 'public' ? t.catalogPublicEmptyHint : t.v2InstallHint}</p></div> : <DirectoryGallery items={listing.page.items} t={t} busy={busy} canEdit={data.canEdit} inserted={inserted} onOpen={setSelected} onUse={item => void use(item)} showcase={showcase}/>}

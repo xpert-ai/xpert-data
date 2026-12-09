@@ -1,5 +1,29 @@
 # Dashboard visual styles — choose by the analysis task
 
+## Selected library theme
+
+If the conversation includes `theme-recipe.json`, it is an explicit user-selected
+visual theme from the library. Read that file before selecting a default style.
+For `dashboard_instantiate_template`, merge its `releaseId` into the prepared
+template recipe as `themeReleaseId`; keep the original request ID, data mappings
+and other arguments. The six bundled analysis templates at 1.2.0 or newer support
+the `analysis-v1` theme contract. Do not replace a requested analysis template
+with a different business example just to demonstrate a style.
+
+For an existing HTML dashboard, first read its current editing copy. Compatible
+markup declares `<meta name="xpert-theme-contract" content="analysis-v1">` and
+uses `header`, `.toolbar`, `.kpis`, `.kpi`, `.panels`, `.panel`, `.panel-heading`,
+`.table-scroll`, `.heat` and `.details`. Use the attached `theme.css` and set
+`html[data-visual-theme]` to the recipe's treatment. Replace an existing
+`style#xpert-visual-theme` rather than stacking themes. Custom markup needs an
+explicit presentation adaptation; CSS classes are not assumed to match.
+Preserve all scripts, Binding IDs, data queries, controls and calculations.
+Standard renderer themes remain `system`, `slate`, `contrast`; HTML design values
+cannot be assigned to that enum. If no target dashboard or analysis task is given,
+ask which dashboard to style. A theme selection alone is not a request for a demo.
+
+## Authored composition libraries
+
 These are three distinct authoring systems, not one mandatory appearance for every
 dashboard. User direction wins. Preserve a saved dashboard's theme when changing
 data or copy; only change it when the user asks for a redesign.

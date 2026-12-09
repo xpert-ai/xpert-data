@@ -1,0 +1,57 @@
+const { test } = require('node:test')
+const assert = require('node:assert/strict')
+const { randomUUID } = require('node:crypto')
+const { dataViewFixture } = require('./data-view-fixture.cjs')
+const { inspectDataFile } = require('../dist/lib/data-file')
+
+test('CSV parsing handles quoted records, Unicode and leading zero identifiers without guessing business roles', () => {
+  const result = inspectDataFile(Buffer.from('\uFEFF客户,金额,备注\r\n001,12,"first\nsecond"\r\n002,18,"a,""b"""\r\n'), 'sales.csv')
+  assert.equal(result.totalRows, 2)
+  assert.deepEqual(result.rows, [['001','12','first\nsecond'],['002','18','a,"b"']])
+  assert.equal(result.definition.columns[1].logicalType, 'string')
+  assert.equal(result.definition.columns[1].role, 'dimension')
+})
+test('JSON detects scalar types and nullable fields; malformed, nested and oversized data fail before write', () => {
+  const result = inspectDataFile(Buffer.from('[{"region":"East","sales":12,"active":true},{"region":null,"sales":18,"active":false}]'), 'sales.json')
+  assert.deepEqual(result.definition.columns.map(item => [item.logicalType,item.nullable]), [['string',true],['float64',false],['boolean',false]])
+  for (const [file, content] of [['x.csv','a,a\n1,2'],['x.csv','a,b\n1'],['x.csv','a\n"unterminated'],['x.json','[{"a":{"b":1}}]'],['x.json','[{"a":1},{"b":2}]'],['x.json','[{"a":1},{"a":"2"}]'],['x.csv','__proto__\n1'],['x.xlsx','x']]) assert.throws(() => inspectDataFile(Buffer.from(content), file), /DATA_FILE/)
+  assert.throws(() => inspectDataFile(Buffer.alloc(4_000_001), 'x.csv'), /SIZE_LIMIT/)
+})
+test('connection configuration captures host actor and scopes file resolution to the current project', async () => {
+  const f = dataViewFixture(), action = (key, input) => f.provider.executeViewAction(f.context, 'data', key, {input})
+  await action('data-connections', {})
+  assert.equal(f.authoring.scope.actor.userId, f.context.userId)
+  assert.equal(f.authoring.scope.xpertId, f.context.hostId)
+  const ref = await f.authoring.scope.files.resolveRuntimeReference('/workspace/data/sales.csv')
+  assert.equal(ref.filePath, 'data/sales.csv')
+  await assert.rejects(f.authoring.scope.files.resolveRuntimeReference('../secret.csv'), /ASSET_PATH/)
+  await action('data-inspect', {providerId:'file.table',connectionKey:'workspace',input:{path:'data/sales.csv'}})
+  assert.deepEqual(f.authoring.inspections[0].selection, {providerId:'file.table',connectionKey:'workspace'})
+  await assert.rejects(action('data-register', {providerId:'file.table',connectionKey:'workspace',requestId:randomUUID(),name:'Sales',definition:{},actor:{userId:randomUUID()}}), /Unrecognized/)
+  assert.equal(f.authoring.registrations.length, 0)
+})
+test('upload only writes valid project data, register saves through authoring, and denied views cannot upload', async () => {
+  const f = dataViewFixture(), file = {originalname:'sales.json',buffer:Buffer.from('[{"region":"East","sales":12}]')}, input={requestId:randomUUID()}
+  const uploaded = (await f.provider.executeViewFileAction(f.context,'data','data-upload',{input},file)).data
+  assert.equal(uploaded.totalRows,1)
+  assert.equal(f.authoring.writes.length,1)
+  assert.equal(f.authoring.writes[0].catalog,'projects')
+  const saved = (await f.provider.executeViewAction(f.context,'data','data-register',{input:{providerId:'file.table',connectionKey:'workspace',requestId:randomUUID(),name:'Sales',definition:uploaded.definition}})).data
+  assert.ok(f.sources.some(item=>item.source.definitionId===saved.source.definitionId))
+  f.service.access = async () => ({canEdit:false})
+  await assert.rejects(f.provider.executeViewFileAction(f.context,'data','data-upload',{input},file), /DENIED/)
+  assert.equal(f.authoring.writes.length,1)
+})
+test('using a saved dataset previews the exact binding and preserves its filters; revoked sources cannot be used', async () => {
+  const f = dataViewFixture(), saved=await f.library.save(f.context,{definition:f.definition,expectedRevision:0})
+  const draft = await f.dataSources.useDataset(f.context,saved.artifactId)
+  assert.deepEqual(JSON.parse(draft.text).controls,f.definition.controls)
+  assert.equal(JSON.parse(draft.text).revision,1)
+  assert.deepEqual(draft.skillNames,['live-dashboard'])
+  assert.deepEqual(draft.workspaceFiles,[])
+  const source = await f.dataSources.useSource(f.context,{source:f.definition.binding.source,providerId:f.definition.binding.providerId})
+  assert.equal(JSON.parse(source.text).name,'Synthetic sales source')
+  f.calls.denied=true
+  await assert.rejects(f.dataSources.useSource(f.context,{source:f.definition.binding.source,providerId:f.definition.binding.providerId}),/REVOKED/)
+  await assert.rejects(f.dataSources.useDataset(f.context,saved.artifactId),/REVOKED/)
+})

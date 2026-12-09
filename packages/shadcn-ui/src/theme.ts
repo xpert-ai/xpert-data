@@ -57,6 +57,12 @@ export function installShadcnThemeVars(options: InstallShadcnThemeVarsOptions = 
       --font-sans: var(--xui-font-family, Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
     }
 
+    /* Scale rem-based controls and portalled menus together. The host's density
+       token remains authoritative; this only supplies a compact fallback. */
+    :root[data-xui-density='compact'] {
+      font-size: var(--xui-density-root-font-size, 14px);
+    }
+
     .dark,
     [data-theme='dark'] {
       --background: var(--xui-color-background, #09090b);

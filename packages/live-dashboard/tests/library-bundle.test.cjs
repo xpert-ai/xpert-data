@@ -28,6 +28,9 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
         const directory = new LibraryDirectoryService({ actor: async () => ({}), matchOwned: async () => [] })
         directory.list({}, message.input).then(data => send({type:'actionResult',requestId:message.requestId,data:{success:true,data}}))
       }
+      if (message.type === 'executeAction' && message.actionKey === 'resource-prepare-builtin-template') {
+        send({type:'actionResult',requestId:message.requestId,data:{success:true,data:{text:'Template',workspaceFiles:[{path:'tasks/template-recipe-v2.json',name:'template-recipe-v2.json',mimeType:'application/json',size:42}],skillNames:['live-dashboard']}}})
+      }
       if (message.type === 'invokeClientCommand') {
         send({type:'clientCommandResult',requestId:message.requestId,data:{success:true}})
         if(message.commandKey==='workbench.navigation.open') send({type:'init',locale:'zh-Hans', initialQuery:{parameters:message.payload.parameters},theme:{mode:'light'}})
@@ -39,9 +42,12 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
   await settle(() => w.document.querySelector('h1,h2'))
   assert.ok(calls.some(item => item.type === 'requestData'))
   if (page === 'data') {
-    w.document.querySelector('header button').click()
-    await settle(() => w.document.querySelector('[role="dialog"]'))
-    assert.ok(w.document.querySelector('#dataset-name'))
+    assert.ok(w.document.querySelector('.data-create-wizard'))
+    const source = w.document.querySelector('button[aria-label="从数据源创建"]')
+    assert.ok(source)
+    source.click()
+    await settle(() => w.document.body.textContent.includes('接入数据源'))
+    assert.equal(w.document.querySelector('[role="dialog"]'), null)
   }
   if (page === 'explore') {
     assert.ok(w.document.body.textContent.includes('数据与知识'))
@@ -57,11 +63,11 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
     await settle(() => w.document.querySelectorAll('[data-catalog-entry]').length === 6)
     const before=calls.length
     w.document.querySelector('[data-catalog-entry] button').click()
-    await settle(() => w.document.querySelector('[role="dialog"]'))
-    assert.ok(w.document.querySelector('[role="dialog"]').textContent.includes('当前仅提供目录'))
-    assert.equal(calls.slice(before).filter(item=>item.type==='executeAction').length,0)
-    ;[...w.document.querySelectorAll('button')].find(item => item.textContent === '关闭预览').click()
-    await settle(() => !w.document.querySelector('[role="dialog"]'))
+    await settle(() => calls.some(c=>c.commandKey==='assistant.composer.insert'))
+    assert.equal(w.document.querySelector('[role="dialog"]'), null)
+    assert.deepEqual(calls.slice(before).filter(item=>item.type==='executeAction').map(item=>item.actionKey),['resource-prepare-builtin-template'])
+    await settle(() => [...w.document.querySelectorAll('button')].some(button=>button.textContent==='已填入对话' && button.disabled))
+    assert.ok(calls.find(c=>c.commandKey==='assistant.composer.insert').payload.workspaceFiles[0].name==='template-recipe-v2.json')
     const chooseTab = text => [...w.document.querySelectorAll('[role="tab"]')].find(item => item.textContent === text).dispatchEvent(new w.MouseEvent('mousedown',{bubbles:true,button:0}))
     chooseTab('视觉主题')
     await settle(() => calls.some(c=>c.actionKey==='resource-directory'&&c.input.kind==='visual-theme') && w.document.querySelectorAll('[data-catalog-entry]').length===12)
@@ -83,7 +89,8 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
     send({type:'init',locale:'en',initialQuery:{parameters:calls.filter(c=>c.commandKey==='workbench.navigation.open').at(-1).payload.parameters},theme:{mode:'dark'}})
     await settle(()=>calls.filter(c=>c.actionKey==='resource-directory').length>count)
     assert.equal(w.document.querySelector('input').value,'CSV')
-    assert.ok(!calls.some(c=>c.actionKey?.startsWith('catalog-')||c.commandKey==='assistant.composer.insert'))
+    assert.ok(!calls.some(c=>c.actionKey?.startsWith('catalog-')))
+    assert.equal(calls.filter(c=>c.commandKey==='assistant.composer.insert').length,1)
   }
   assert.deepEqual(errors, [])
 })

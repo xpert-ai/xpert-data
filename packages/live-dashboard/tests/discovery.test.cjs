@@ -47,3 +47,25 @@ test('browsing another Project drops the group audience and cannot accept a call
   assert.equal(calls[0].conversationId, undefined)
   await assert.rejects(view.executeViewAction(f.context, 'live-dashboard', 'available-dashboards', { input: { groupId: randomUUID() } }))
 })
+
+test('asset context exposes group sharing only after host audience verification, including empty groups', async () => {
+  const f = setup(), projectId = randomUUID(), calls = []
+  f.context.runtimeScope = { projectId, conversationId: null }
+  f.capabilities['platform.project.access'] = { assertAssistant: async () => ({ projectId, name: 'Project' }), listReadable: async () => [{ projectId, role: 'owner', canManage: true, archived: false }] }
+  let sharedAvailable = false
+  f.capabilities['platform.content.resources'] = { discovery: { list: async (scope, query) => { calls.push({ scope, query }); return { items: [], nextCursor: null, sharedAvailable } } } }
+  const runtime = { require: key => f.capabilities[key.id] }
+  const view = new DashboardViewProvider(f.service, f.sharing, new DashboardProjectsService(runtime))
+  const request = () => view.executeViewAction(f.context, 'live-dashboard', 'asset-context', { input: { sharedAvailable: true, groupId: randomUUID() } })
+  assert.equal((await request()).data.sharedAvailable, false)
+  assert.equal(calls.length, 0, 'New/private Project context is not a group')
+  f.context.runtimeScope.conversationId = randomUUID()
+  assert.equal((await request()).data.sharedAvailable, false, 'Ordinary conversation with a Project is not a group')
+  sharedAvailable = true
+  assert.equal((await request()).data.sharedAvailable, true, 'An authorized empty group still exposes its shared tab')
+  assert.equal(calls.at(-1).scope.conversationId, f.context.runtimeScope.conversationId)
+  assert.equal(calls.at(-1).query.origin, 'shared')
+  assert.equal(calls.at(-1).query.limit, 1)
+  f.capabilities['platform.content.resources'].discovery.list = async () => { throw Error('GROUP_DENIED') }
+  await assert.rejects(request(), /GROUP_DENIED/)
+})

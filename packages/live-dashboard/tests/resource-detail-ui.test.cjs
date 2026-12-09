@@ -8,7 +8,6 @@ const ts = require('typescript')
 const { JSDOM } = createRequire(require.resolve('jest-environment-jsdom'))('jsdom')
 const messages = require('../src/remote/locales/en.json')
 const { graph } = require('./library-v2-fixture.cjs')
-const { fixture } = require('./dataset-fixture.cjs')
 
 test('resource detail dialog', async t => {
   const dom = new JSDOM('<html lang="en"><body><div id="root"></div></body></html>', { url: 'https://view.test', pretendToBeVisual: true })
@@ -38,8 +37,6 @@ test('resource detail dialog', async t => {
   const calls = [], downloads = []
   dom.window.HTMLAnchorElement.prototype.click = function () { downloads.push({ href: this.href, download: this.download }) }
   const draft = { text: 'Synthetic task prompt', workspaceFiles: [{ path: 'tasks/recipe.json', name: 'recipe.json', mimeType: 'application/json', size: 42 }], skillNames: ['live-dashboard'] }
-  const datasetFixture = fixture(), saved = await datasetFixture.library.save(datasetFixture.context, { definition: datasetFixture.definition, expectedRevision: 0 })
-  const dataset = await datasetFixture.library.open(datasetFixture.context, saved.artifactId)
   const bridge = {
     captureViewScope: () => () => {},
     async requestHost(type, request) {
@@ -52,10 +49,9 @@ test('resource detail dialog', async t => {
       let data
       switch (request.actionKey) {
         case 'resource-open': data = detail; break
-        case 'resource-prepare-task': case 'resource-prepare-template': data = draft; break
+        case 'resource-prepare-task': data = draft; break
         case 'resource-publish': data = {}; break
         case 'resource-withdraw': data = { releaseId: item.releaseId }; break
-        case 'dataset-open': data = dataset; break
         default: throw Error(`Unexpected action: ${request.actionKey}`)
       }
       return { success: true, data }
@@ -74,9 +70,10 @@ test('resource detail dialog', async t => {
       if (id === '@xpert-ai/plugin-shadcn-ui') return ui
       if (id === './bridge') return bridge
       if (/\.(svg|webp|png)$/.test(id)) return `https://assets.test/${id.split('/').at(-1)}`
-      if (['./library-catalog-images', './explore-covers'].includes(id)) return load(id.slice(2) + '.ts')
+      if (['./library-catalog', './library-catalog-images', './explore-covers'].includes(id)) return load(id.slice(2) + '.ts')
       if (id === './resource-image' || id === './library-directory') return load(id.slice(2) + '.tsx')
       if (id === './library-gateway') return load('library-gateway.ts')
+      if (id === './library-context') return load('library-context.ts')
       return require(id.startsWith('../lib/') ? id.replace('../lib/', '../dist/lib/') : id)
     } }, { filename: path })
     return exports
@@ -84,25 +81,15 @@ test('resource detail dialog', async t => {
   const { ResourceDetail } = load('resource-detail.tsx')
   const button = text => [...document.querySelectorAll('button')].find(element => element.textContent === text)
   async function click(element) { assert.ok(element); await act(async () => element.click()) }
-  async function reset({ kind = 'example-task', state = 'released', canEdit = true, capabilities = {}, coverKey } = {}) {
+  async function reset({ kind = 'example-task', state = 'released', canEdit = true, capabilities = {}, coverKey, builtinKey, datasets = [] } = {}) {
     const fixture = graph(), document = kind === 'analysis-template' ? fixture.template : fixture.task
     item = { id: randomUUID(), kind, title: document.title, description: document.description, categories: [], features: [], requirements: [], state,
-      releaseId: state === 'released' ? randomUUID() : null, version: state === 'released' ? document.version : null, coverKey }
-    if (kind === 'analysis-template') {
-      const fields = dataset.definition.binding.output.fields
-      document.content.inputSlots[0].fields[0].logicalType = fields.find(field => field.role === 'dimension').logicalType
-      document.content.inputSlots[0].fields[1].logicalType = fields.find(field => field.role === 'measure').logicalType
-    }
+      releaseId: state === 'released' ? randomUUID() : null, version: state === 'released' ? document.version : null, coverKey, builtinKey }
     detail = { document, capabilities: { canExport: true, canPublish: false, canWithdraw: false, reasons: [], ...capabilities },
       execution: { supportsInstantiation: true, canPrepareTask: true, reasons: [] } }
     changed = 0; closed = 0; failInsert = false; calls.length = 0; downloads.length = 0
     await act(async () => root.render(React.createElement(ResourceDetail, { key: ++mount, item, t: messages,
-      data: { canEdit, datasets: [dataset], sources: [], page: 1, hasMore: false }, onClose() { closed++ }, onChanged() { changed++ } })))
-  }
-  async function choose(trigger, label) {
-    assert.ok(trigger)
-    await act(async () => trigger.dispatchEvent(new dom.window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })))
-    await click([...document.querySelectorAll('[role=option]')].find(element => element.textContent === label))
+      data: { canEdit, datasets, sources: [], page: 1, hasMore: false }, onClose() { closed++ }, onChanged() { changed++ } })))
   }
   await t.test('uninstalled entries stay informational and never fetch or prepare content', async () => {
     await reset({ state: 'planned', coverKey: 'analysis-template-growth-attribution.svg' })
@@ -120,7 +107,7 @@ test('resource detail dialog', async t => {
     const commands = calls.filter(call => call.type === 'invokeClientCommand')
     assert.ok(commands.every(call => call.commandKey === 'assistant.composer.insert'))
     assert.deepEqual(JSON.parse(JSON.stringify(commands.at(-1).payload)), draft)
-    assert.equal(button(messages.exploreUse).disabled, true)
+    assert.equal(button(messages.exploreInserted).disabled, true)
   })
   await t.test('read-only callers cannot prepare tasks or publish resources', async () => {
     await reset({ canEdit: false, capabilities: { canPublish: true } })
@@ -143,22 +130,5 @@ test('resource detail dialog', async t => {
     const grant = calls.find(call => call.type === 'requestFileAccess')
     assert.equal(grant.fileKey, `library-v2/${item.releaseId}`); assert.equal(grant.purpose, 'download')
     assert.deepEqual(downloads, [{ href: 'https://download.test/resource.zip', download: 'resource.zip' }])
-  })
-  await t.test('template preparation requires typed mappings and preserves the Dataset revision', async () => {
-    await reset({ kind: 'analysis-template' })
-    assert.equal(button(messages.exploreUse).disabled, true)
-    await choose(document.querySelector('[role=combobox]'), dataset.name)
-    const dimension = dataset.definition.binding.output.fields.find(field => field.role === 'dimension')
-    const measure = dataset.definition.binding.output.fields.find(field => field.role === 'measure')
-    await choose(document.querySelectorAll('[role=combobox]')[1], dimension.label)
-    assert.equal(button(messages.exploreUse).disabled, true)
-    await choose(document.querySelectorAll('[role=combobox]')[2], measure.label)
-    assert.equal(button(messages.exploreUse).disabled, false)
-    await click(button(messages.exploreUse))
-    const request = calls.find(call => call.actionKey === 'resource-prepare-template').input
-    assert.equal(request.releaseId, item.releaseId)
-    assert.deepEqual(JSON.parse(JSON.stringify(request.inputs)), [{ slot: 'sales', mapping: { month: dimension.id, revenue: measure.id },
-      source: { type: 'dataset', artifactId: dataset.artifactId, revision: dataset.revision } }])
-    assert.equal(calls.at(-1).commandKey, 'assistant.composer.insert')
   })
 })

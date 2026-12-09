@@ -1,0 +1,174 @@
+{
+  "visual-theme-clarity-blue": {
+    "source": "9a538bc04257d76b6f09f6838adccee6ea76554459e222a2d76a8288965d2384",
+    "png": "196c7e603dfa502d73678d8d7793f3dae5b6b7950e01f2499ff381eeb5d4cc35"
+  },
+  "visual-theme-tdesign-enterprise": {
+    "source": "9ab0a3ad8c8b28cdae6ebffc371774d908c85f529fe7dce3a490c41f938535b6",
+    "png": "8ac7c9b51064aa6dba86388fc1da7d4fb7b1f6742c6389eb2b0b05b97aee6ce0"
+  },
+  "visual-theme-minimal-modern": {
+    "source": "4d7db794da74228ff5e6a69cfacd085006b63a01ac5045c729e7d6454af7f8d9",
+    "png": "2e1b5689bdac3e9d5a8d683b803fc00ac9d34ad1333730f63ad99fdceed22313"
+  },
+  "visual-theme-dark-tech": {
+    "source": "50c07bd24285d4f95da8068231fdf06f0c15bba8057fdb85b04eb9142237b9ff",
+    "png": "34778a8e8d4b4041c1975cfa8cc4d7b13151e0cf53644229d048efe8308d02cb"
+  },
+  "visual-theme-cyberpunk": {
+    "source": "932b2040b5df7689475d47206509dd69382c594cd62344afdb1773ad91f6b107",
+    "png": "ef3e70eb71175e61b9e9bfc5b6e081b91c99e647815997f82ec349c7702c568e"
+  },
+  "visual-theme-frosted-tech": {
+    "source": "977f211a0c7a04f527dfa92a5ea231789087ebc864eb498cb89d9528828fb257",
+    "png": "1c43e29152f0f3eabcce569696fa3372b2725678033e86ea268e364ed7217067"
+  },
+  "visual-theme-bauhaus": {
+    "source": "ffa767390e40afb0ba6de2dd8b7e8d464d3c48b877dd0294f160a4950d8aae5e",
+    "png": "6a0c88403251e0c6add19c0ac9a265148ae9b07520f80535283f182d79b365fc"
+  },
+  "visual-theme-financial-trading": {
+    "source": "755e8fea6e3052bed8a9af1d941b2f55e80d08917b94d96fbdeda8fab042b2c0",
+    "png": "56a3f892d90bb61d09411858e861b09314ffbd3cf137dbebaa74255dc77a6830"
+  },
+  "visual-theme-premium-business": {
+    "source": "95d71f5881cad3ee37e2f866817364490387a449c9a8173dc5ee9593ad6cfe34",
+    "png": "1282f14d9a670b1deb23bea706e7400b98cda8a4a5dee1a522b7dc2f0cf1eb88"
+  },
+  "visual-theme-terminal-green": {
+    "source": "0f838575df2a3298fe3a897c33f31551d218afba0d7929ec9ee7d003d897334a",
+    "png": "4f0605ad1837db0c11e1e8bd8518204ca22b7c55120b81e3cbfd44cfef8ebfb4"
+  },
+  "visual-theme-art-deco": {
+    "source": "f7b14cda6393bc627fa8cbb70515c532384ccf0a422997bf58c0638765733cb6",
+    "png": "e31bc023ce4214b1802291451a84ecf44290430e026e9219befbe2a96d9c57e6"
+  },
+  "visual-theme-material": {
+    "source": "d3bd2418e51d38f4d23e141e02d0ce7a6ab65dbbf79251a5853ab03112100787",
+    "png": "01def05ed39675551d368e58247b563c6e4971ef28eef0f5235dd3be0f9e2f5e"
+  },
+  "visual-theme-newsprint": {
+    "source": "3b4773d269ac8590ab3c53dd9f757ad4f7b57cfdbe3c625c03c90f0406c871f4",
+    "png": "6a93c9c5b1ddadda0d169ea0f48ce20f2e37ee66dc983fad9afee16140b4464e"
+  },
+  "visual-theme-industrial": {
+    "source": "249339cb3a965cb0f7891536ad66be0bf1dfb637ba0b9277a2fb4a18e7acb1b0",
+    "png": "efcc9d5adc2100493c0919260b1f886fee2c8d0d9d97da8fd49f343cfd329888"
+  },
+  "visual-theme-flat": {
+    "source": "3e0d6b5c2c68c729a639bd8983cd98042174c8aef91827941be01d36fb2dce10",
+    "png": "b99e52fadda36bee6e61a40391377975b6ea82d9dd39737342d81e9017bc9caa"
+  },
+  "visual-theme-clay": {
+    "source": "e28ba6a96910cf97d33abb7c98ed290de10f7c87f7122597b9a14b9807aa15dc",
+    "png": "a145490ab2c05fb094b79436d8cfea0722b3308f31e126c4175d85eedc16c543"
+  },
+  "visual-theme-hand-drawn": {
+    "source": "14819f612aa4689a00e6a5da94e15dd9e7affac4553d0d92927456631e5c302d",
+    "png": "0b9d4719c5fdb28cd22bf4d6e4a66e2c97b9938235ca9663d1e3273f4b7f0268"
+  },
+  "visual-theme-neo-brutalism": {
+    "source": "f23f687db2ebaa8c19c3074f882cc4d0ec9902cab4d4201cc27e66e1a621d458",
+    "png": "70864f9fabaea70cd8a976cf68ebe29610a83dffca6c00814d998bb3f8bfdae1"
+  },
+  "visual-theme-maximalism": {
+    "source": "b865699756eec8373a2e9dd48b053e7f6832cc85295e3597cdbc9d3e4d8d2025",
+    "png": "368d60e7804eca4d102b53e5a2ff479cf5f4fbd23e7a156e95c64568da2fb9e8"
+  },
+  "visual-theme-golden-eye": {
+    "source": "ffdb6e8c0c3c68cf01ea032b0d5421d5926ef1f6f7c19938d8903b3f3f79e493",
+    "png": "19e5b40133caff13554cd583bd750242c833ba74f2faa33e1aa1528f8e8b2b82"
+  },
+  "visual-theme-deep-sea-mist": {
+    "source": "24c950aaedb1456d7ba8bb76fe91b64f9d6b823d0bdfee80b2c8b9ce63115e3d",
+    "png": "c72ceb85a0e522a2acb7f8fc12e096ff5d40ae036cfbc4f813d87abbb4444464"
+  },
+  "visual-theme-sage": {
+    "source": "f4599a7d9c06c4fa6400ee7f893913393bd2ce04274284db52ca6df575d83c28",
+    "png": "30c1d565798b7c7a0408bfde9dd435c40a1753b41f81237b1f1dbf98c986ea68"
+  },
+  "visual-theme-deep-sea-blue": {
+    "source": "24953c4ed31a3c6320c4a499cb78f9a38cc2cadbb9f79629a8686eaeb4bc61d9",
+    "png": "ab5de3688f029d4e0e5678775160c0bf24e54387c829bb7e551e5a932f4f1ff2"
+  },
+  "visual-theme-crimson-black": {
+    "source": "42bbf882aad9585797002aab0b56e4c342967f4fd45ae19d263aea045a7c73cd",
+    "png": "4a17b6f55e56d5381eef3e6f082a10bad73032d275ca5014d0c0a8831f834e5a"
+  },
+  "visual-theme-redline-brief": {
+    "source": "e20f27dabbbfc0bbd37194f608a4158510d00c46430dc49f0fdc694f9976b6a6",
+    "png": "1b9e6e037a9411d2d92ffd942ad29f7ead13d3953c01bc9643edfeb56c888135"
+  },
+  "visual-theme-coral-cream": {
+    "source": "02246209258331c23f05b09ac93e38395d6f2abeb4f892269e11ee9212b13bf1",
+    "png": "4f8a5ef44ca622d52de136a4a2e8259726cf98843c52006568877fbf123e28f1"
+  },
+  "visual-theme-amber-sunset": {
+    "source": "bf6a2489cf90822813637665e43ad11e7d34ea257966c4c24ef727f5f3c5946b",
+    "png": "2084309cd8e208fa55637c4af9328281c1ad4039d0521d01eba51ad30275b3bf"
+  },
+  "visual-theme-midnight-emerald": {
+    "source": "e401398c572a0899d96f307e5bbea2081c795f0d388342f60cb2a1c3f28e1286",
+    "png": "4ff751afa1c1fe5b72ef245a1ca706a7eeb3b97aa15d772a46aab3cf6007f5b0"
+  },
+  "visual-theme-misty-rose": {
+    "source": "91cae7c6acbc42ba5af9daa5a14be709516483b43e3a11bf71a9a6420c75f7c6",
+    "png": "9f5c6c28e75e85f953061ea96dd4790d8d756125f3a1268cb3e9966742bc458c"
+  },
+  "visual-theme-cobalt-diagonal": {
+    "source": "a9a255d38ccaa06bbd9d1f8c118663e08c62d875b23b88b82a5fee9b2cfab5ba",
+    "png": "bcee90a49d67acffb9d8a534771821cc81c3429d2b4685680ba4bea25719693c"
+  },
+  "visual-theme-olive-terracotta": {
+    "source": "e4b5c37477829898a8c3abd29442f054248d250a8201544a291eeb0a8c4f87d2",
+    "png": "a3983446a83740bef418a38f0580d3e4828e363aaa4540318255f6885460fec1"
+  },
+  "visual-theme-burgundy-night": {
+    "source": "4096459dee1f0447515819cca64209e63096eef69ef41feea3001155d1240bdb",
+    "png": "baf9939a7049272397bdea58a9861e01f57a9021d06885cd488e35f3478046ac"
+  },
+  "visual-theme-warm-sand": {
+    "source": "427e45d33c7c2d7fe3f7ad5c08fa3f42493a1698c39e8f3deb8b42aed66ec331",
+    "png": "e44c4cfaa3e77e1ba0e47b061366c7ed664ce952430ee57b631b5f56c09de9e7"
+  },
+  "visual-theme-paper-journal": {
+    "source": "27328bd66541b94a45e39e027f339e26b64eb2cdae969b03f5c4e02e585d852e",
+    "png": "e283dcba4e8d4de6a47dbb3184d7b83aecaa71cecd7fd246a8ee2476655e3482"
+  },
+  "visual-theme-soft-porcelain": {
+    "source": "6b18e49908d370cccb2a3728857769d2a385381423864cb174fc5322dfe8c52d",
+    "png": "fee152314d829cec8215c9ffe6bb187c741b5468be4c4be0c79ba024086e2ca8"
+  },
+  "visual-theme-misty-green": {
+    "source": "cde8ff16d571165cda6ab9b55164e096bbad9f994b03aa3a3434cf3aca721043",
+    "png": "4e9db27c724122091908e8eb5277e3859c3db6c7ca64ef3d500720696f071731"
+  },
+  "visual-theme-dark-olive": {
+    "source": "5365f39bb7bffbca697e3bff888981b6291c7da6a51fd1254d1a464665b9752f",
+    "png": "24c296758820f7b52a8f688674392e3b7140504335fd414571772c92783ad201"
+  },
+  "visual-theme-cinematic": {
+    "source": "47d515c182c9a8c2aa03782ff165ff8f344de464c7f2807714f484be8fc3bc86",
+    "png": "85c818fcf1989ad680da525a9c293eea96897b359988a8d2bd44f5339075077a"
+  },
+  "visual-theme-natural-terrain": {
+    "source": "6531266a846afdee2ecdd59e9d4992fb0cb1977c128c9f4db9340db97a1a6f8a",
+    "png": "7798198070d4f136903298d86085a3a0ff3013e8576a9767c846de35dd86103e"
+  },
+  "visual-theme-pastel-matrix": {
+    "source": "90e10fba09d69c5e00f6725f0f4801834d1db615a980f79d029cdc8bc068f18f",
+    "png": "dda3333b340521c308a840289ae179f7638b5f0935df17f234a4a283b1539476"
+  },
+  "visual-theme-layered-paper": {
+    "source": "5139841fba80008f36ba292805ec4c13e85bd1eec2287e17f0ba05a1f762b6d0",
+    "png": "71489b269bc9470a6c3b4356d4a3a3284dea885f08ef57d51edf3f89029e1918"
+  },
+  "visual-theme-swiss-grid": {
+    "source": "b1c6fd262fbffafd4d4e54201b56466835b078e3ee61ba6b8b6339cad513467d",
+    "png": "ed2f5e7d8b209a2242be7d41458c4e16525b4ea97dda0fcee09e63d48dea55b6"
+  },
+  "visual-theme-pixel-dashboard": {
+    "source": "0dace57cc3b89bda870f82ffe9b55cdbf16fde157a18bdaa67dcfcae7955631b",
+    "png": "92e42f216ebd2719c2f6b48e57b3a4e599cf6d9686834b2108c1c483674aa2ae"
+  }
+}

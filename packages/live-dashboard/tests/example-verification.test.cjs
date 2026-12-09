@@ -96,3 +96,19 @@ test('ordinary dashboards and published examples are not silently treated as the
       async () => { throw Error('must not query') }, () => {}), /DEFINITION_MISMATCH/)
   }
 })
+
+test('editing a template-created draft preserves its immutable origin without submitting it as a change', async () => {
+  const backend = setup()
+  const templateOrigin = { schema: 'xpert.library.instance', version: 1,
+    template: { logicalId: '11111111-1111-4111-8111-111111111111', version: '1.0.0', sha256: 'a'.repeat(64) }, inputs: [], parameters: {} }
+  const first = await backend.service.save(backend.context, { ...structuredClone(fixture), templateOrigin }, null)
+  const tools = createEditingTools(backend.service, backend.context, {}, () => { throw Error('Bindings must remain unchanged') }, () => {})
+  const update = tools.find(tool => tool.name === 'dashboard_update')
+  const args = { editId: first.artifactId, title: 'Template with component', expectedRevision: first.draftRevision, expectedCurrentVersionId: null }
+  const result = JSON.parse(await update.invoke({ ...args, templateOrigin: { ...templateOrigin, parameters: { altered: true } } })), saved = await backend.service.open(backend.context, first.artifactId)
+  assert.equal(result.dashboard.artifactId, first.artifactId)
+  assert.equal(saved.draftRevision, first.draftRevision + 1)
+  assert.deepEqual(saved.manifest.templateOrigin, templateOrigin)
+  assert.deepEqual(saved.manifest.bindings, fixture.bindings)
+  assert.equal(backend.versions.length, 0)
+})

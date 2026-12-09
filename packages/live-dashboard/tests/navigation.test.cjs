@@ -217,16 +217,55 @@ test('picker cache is cleared on scope change and successful mutations, but not 
 })
 
 
-test('returning to a hidden view invalidates picker lists once', t => {
+test('returning to a hidden view preserves cached lists and only restores visibility', t => {
+  const { api, receive, cache } = transport()
+  let resumed = 0
+  t.after(api.startBridge(() => {}, () => {}, undefined, () => { resumed++ }))
+  receive({ type: 'init', scopeRevision: 1 })
+  cache.writePickerCache('list', ['existing'])
+  const revision = cache.pickerCacheRevision()
+  for (let i = 1; i <= 3; i++) {
+    receive({ type: 'visibility', scopeRevision: 1, visible: false })
+    receive({ type: 'visibility', scopeRevision: 1, visible: true })
+    receive({ type: 'visibility', scopeRevision: 1, visible: true })
+    assert.equal(cache.readPickerCache('list')?.value[0], 'existing')
+    assert.equal(cache.pickerCacheRevision(), revision)
+    assert.equal(resumed, i, 'document selection still resumes once per return')
+  }
+})
+
+test('tab switching preserves an in-flight list and reuses its result', async t => {
   const { api, receive, cache } = transport()
   t.after(api.startBridge(() => {}, () => {}))
   receive({ type: 'init', scopeRevision: 1 })
-  cache.writePickerCache('list', ['existing'])
+  let resolve, loads = 0
+  const load = () => { loads++; return new Promise(done => { resolve = done }) }
+  const first = cache.requestPickerPage('list', load)
   receive({ type: 'visibility', scopeRevision: 1, visible: false })
-  assert.ok(cache.readPickerCache('list'))
   receive({ type: 'visibility', scopeRevision: 1, visible: true })
+  const second = cache.requestPickerPage('list', load)
+  assert.equal(second, first)
+  resolve(['loaded'])
+  await Promise.all([first, second])
+  assert.equal(loads, 1)
+  assert.equal(cache.readPickerCache('list')?.value[0], 'loaded')
+})
+
+test('a dashboard mutation receipt invalidates a hidden list without refreshing again on return', t => {
+  const { api, receive, cache } = transport()
+  let created = 0
+  t.after(api.startBridge(() => {}, () => { created++ }))
+  receive({ type: 'init', scopeRevision: 1 })
+  cache.writePickerCache('list', ['old'])
+  receive({ type: 'visibility', scopeRevision: 1, visible: false })
+  const receipt = { type: 'hostEvent', scopeRevision: 1, event: { type: 'assistant.tool.completed', toolName: 'dashboard_update',
+    data: { output: { dashboard: { artifactId: randomUUID(), draftRevision: 2, status: 'draft' } } } } }
+  receive(receipt)
   assert.equal(cache.readPickerCache('list'), undefined)
-  cache.writePickerCache('list', ['current'])
+  assert.equal(created, 1)
+  cache.writePickerCache('list', ['updated'])
+  receive(receipt)
   receive({ type: 'visibility', scopeRevision: 1, visible: true })
-  assert.ok(cache.readPickerCache('list'))
+  assert.equal(cache.readPickerCache('list')?.value[0], 'updated')
+  assert.equal(created, 1)
 })

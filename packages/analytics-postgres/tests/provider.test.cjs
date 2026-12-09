@@ -50,6 +50,9 @@ test('discovery is paged at the adapter and returns comments/keys without guessi
   const detail = await provider.discover(page.items[0].inspectRequest, context)
   assert.equal(detail.items[0].metadata.columns[0].description, 'Paid amount minus refund, CNY')
   assert.equal(detail.items[0].metadata.columns[0].dataType, 'numeric'); assert.equal(closed, 2)
+  assert.deepEqual(detail.items[0].metadata.binding.source, context.source)
+  assert.equal(detail.items[0].metadata.binding.payload.sql, 'SELECT "net_amount" AS "net_amount" FROM "public"."orders"')
+  assert.equal(detail.items[0].metadata.binding.output.fields[0].logicalType, 'decimal')
   await assert.rejects(provider.discover({ kind: 'catalog', userId: 'other' }, context))
 })
 

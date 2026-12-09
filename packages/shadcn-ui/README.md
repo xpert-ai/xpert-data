@@ -30,6 +30,13 @@ arrange controls, but must not restyle their surfaces, focus states or title siz
 The current registry preset is `radix-nova`; the Base UI documentation demonstrates
 a different primitive implementation. Do not mix implementations within a view.
 
+`installShadcnThemeVars({ density: 'compact' })` scales the iframe root using
+`--xui-density-root-font-size` (14px when absent). Buttons, icons and portalled
+menus retain their upstream rem proportions. Explicit `density: 'default'`
+removes that compact root rule. A consuming view chooses its own fallback density;
+Live Dashboard defaults to compact. Use rem for surrounding toolbar spacing so
+it scales with the controls, and preserve host-provided density token values.
+
 An empty Select value means “show the placeholder”. For a selectable root/none
 option, use a nonempty UI value and explicitly map it to the domain's empty/null
 value. Use `Label htmlFor` with the trigger/checkbox id, and handle Checkbox's

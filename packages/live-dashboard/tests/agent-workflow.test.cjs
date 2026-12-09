@@ -12,7 +12,14 @@ function draft() {
 function setup(options, additionalContext = {}) {
   const calls = []; let denied = false
   const saved = { artifactId: randomUUID(), versionId: randomUUID(), versionNumber: 1, manifest: structuredClone(example) }
+  const contentId = randomUUID()
   const service = {
+    async documentNavigation(scope, artifactId) {
+      if (denied) throw new Error('REVOKED')
+      assert.equal(scope.runtimeScope.projectId, 'project')
+      return { viewKey: 'live-dashboard__dashboard', selectionId: artifactId,
+        parameters: { contentId, contentProvider: 'live-dashboard.content', contentTitle: saved.manifest.title, contentEditor: 'live-dashboard.editor' } }
+    },
     async list() { return [{ artifactId: saved.artifactId, versionId: saved.versionId, title: saved.manifest.title }] },
     async open(scope, artifactId, versionId) { if (denied) throw new Error('REVOKED'); if (artifactId !== saved.artifactId || versionId && versionId !== saved.versionId) throw new Error('ACCESS_DENIED'); calls.push(['open', scope, artifactId, versionId]); return structuredClone(saved) },
     async history(scope, artifactId) { await this.open(scope, artifactId); return [{ artifactId, versionId: saved.versionId, versionNumber: 1 }] },
@@ -707,6 +714,11 @@ test('create, HTML create, open and update emit only authorized committed cards 
   await s.invoke('dashboard_update', { editId: opened.editId, expectedRevision: opened.expectedRevision, expectedCurrentVersionId: opened.expectedCurrentVersionId, title: 'Updated card' }, config)
   assert.equal(cards.at(-1).data.title, 'Updated card'); assert.match(cards.at(-1).data.description, /Draft r1/)
   assert.equal(cards.at(-1).id, cards.at(-2).id)
+  for (const card of cards) {
+    assert.equal(card.data.open.viewKey, 'live-dashboard__dashboard')
+    assert.match(card.data.open.parameters.contentId, /^[0-9a-f-]{36}$/)
+    assert.equal(card.data.open.parameters.contentProvider, 'live-dashboard.content')
+  }
   const count = cards.length
   s.revoke()
   await assert.rejects(s.invoke('dashboard_open', { artifactId: s.saved.artifactId }, config), /REVOKED/)

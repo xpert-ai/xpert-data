@@ -54,7 +54,9 @@ export class LibraryTemplateExecutionService {
           html = (await this.resolution.catalog.files.read(actor, asset)).toString('utf8')
         }
         execution.manifest = compileTemplate(resolved.template, inputs, { id: execution.manifestId, title: input.title,
-          theme: resolved.theme?.content.theme ?? 'system', parameters: input.parameters ?? {}, html,
+          theme: resolved.theme?.content.renderer === 'live-dashboard.standard' ? resolved.theme.content.theme : 'system',
+          design: resolved.theme?.content.renderer === 'live-dashboard.html' ? resolved.theme.content.design : undefined,
+          parameters: input.parameters ?? {}, html,
           origin: { schema: 'xpert.library.instance', version: 1, template: reference(resolved.template),
             ...(resolved.task ? { task: reference(resolved.task) } : {}), ...(resolved.theme ? { theme: reference(resolved.theme) } : {}),
             inputs: inputs.map(item => ({ slot: item.input.slot, mapping: item.input.mapping, source: item.origin })), parameters: {} } })

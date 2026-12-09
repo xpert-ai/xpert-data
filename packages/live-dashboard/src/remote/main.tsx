@@ -1,3 +1,5 @@
+import { rendererHtml as renderDocument } from '../lib/renderer-document'
+import { AssetLibraryApp } from './asset-library'
 import { EvidenceApp } from './evidence-app'
 import { openDashboardTab } from './open-dashboard-tab'
 import { LibraryApp } from './library-app'
@@ -169,7 +171,7 @@ function App() {
             ...(target.isDraft ? { draftRevision: target.draftRevision } : {}), ...input } })).data),
         (datasets, failures) => {
           setUnavailableDatasets(failures)
-          setHtml(datasets.length ? rendererHtml(toDataAnalyticsPayload(target.manifest, datasets)) : '')
+          setHtml(datasets.length ? renderDocument(window.__ANALYTICS_RENDERER_HTML__, toDataAnalyticsPayload(target.manifest, datasets)) : '')
           setPartial(datasets.some(dataset => dataset.completeness.truncated))
           setStatus(datasets.map(dataset => dataset.freshness.sourceFetchedAt).sort()[0] ?? '')
         }, onExecution, setBusy, () => cacheSecondsRef.current === 'off' ? 0 : Number(cacheSecondsRef.current) * 1000)
@@ -572,13 +574,5 @@ function Filter({ control, value, onChange, disabled }: { control: DashboardMani
     </Select> : <Input id={control.controlId} className="w-44" disabled={disabled} type={control.type === 'date' ? 'date' : control.type === 'number' ? 'number' : 'text'} value={value === null ? '' : String(value)} onChange={(event) => onChange(event.target.value === '' ? null : control.type === 'number' ? Number(event.target.value) : event.target.value)}/>}
   </div>
 }
-function rendererHtml(payload: unknown) {
-  const json = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c').replace(/>/g, '\\u003e')
-  // The renderer's default fetch shim assumes an HTTP origin. srcDoc is opaque, so provide its
-  // three read-only in-memory endpoints before the unchanged renderer bundle initializes.
-  const setup = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'"><script>window.__DATASCIENCE_ARTIFACT_HOSTING__={mode:'site_creator',readOnly:true,controls:{edit:false,exportHostedLink:false,hostedLink:false}};window.xpertai={toolOutput:${json(payload)},toolResponseMetadata:${json(payload)},availableDisplayModes:['inline','fullscreen'],displayMode:'fullscreen',hostContext:{availableDisplayModes:['inline','fullscreen'],displayMode:'fullscreen'}};
-  window.__datascienceArtifactFetchShimInstalled=true;
-  window.fetch=async function(input,init){const path=new URL(typeof input==='string'?input:input.url,'https://renderer.invalid').pathname;const payload=window.xpertai.toolOutput;const data={'/api/manifest':payload.manifest,'/api/snapshot':payload.snapshot,'/api/package':{manifestPath:'live dashboard',snapshotPath:'live query'}};const ok=(!init||!init.method||init.method==='GET')&&Object.prototype.hasOwnProperty.call(data,path);return new Response(JSON.stringify(ok?data[path]:{error:'Unavailable in live read-only view'}),{status:ok?200:404,headers:{'Content-Type':'application/json'}})};<\/script>`
-  return window.__ANALYTICS_RENDERER_HTML__.replace(/<head(\s[^>]*)?>/i, (head) => `${head}${setup}`)
-}
-createRoot(document.getElementById('root')!).render(<RemoteI18nProvider i18n={i18n}><>{window.__DASHBOARD_PAGE__ === 'evidence' ? <EvidenceApp/> : window.__DASHBOARD_PAGE__ ? <LibraryApp page={window.__DASHBOARD_PAGE__}/> : <App/>}</></RemoteI18nProvider>)
+
+createRoot(document.getElementById('root')!).render(<RemoteI18nProvider i18n={i18n}><>{window.__DASHBOARD_PAGE__ === 'evidence' ? <EvidenceApp/> : window.__DASHBOARD_PAGE__ ? <LibraryApp page={window.__DASHBOARD_PAGE__}/> : !readOnly && !singleDashboard ? <AssetLibraryApp/> : <App/>}</></RemoteI18nProvider>)

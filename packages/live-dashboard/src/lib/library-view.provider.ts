@@ -1,7 +1,9 @@
+import { DashboardDataSourceService } from './data-source.service'
+import { connectionInspectSchema, connectionRegisterSchema, sourceUseSchema, dataUploadSchema } from './data-source.schema'
 import { BadRequestException, ForbiddenException } from '@nestjs/common'
 import { ViewExtensionProvider, type IXpertViewExtensionProvider, type XpertViewFileActionFile } from '@xpert-ai/plugin-sdk'
 import { analyticsDiscoveryRequestSchema, analyticsQueryRequestSchema } from '@xpert-ai/plugin-sdk/analytics'
-import { WORKBENCH_NAVIGATION_OPEN_COMMAND, type XpertExtensionViewManifest, type XpertResolvedViewHostContext, type XpertViewActionRequest, type XpertViewQuery, type XpertViewFileAccessRequest } from '@xpert-ai/contracts'
+import { PermissionsEnum, WORKBENCH_NAVIGATION_OPEN_COMMAND, type XpertExtensionViewManifest, type XpertResolvedViewHostContext, type XpertViewActionRequest, type XpertViewQuery, type XpertViewFileAccessRequest } from '@xpert-ai/contracts'
 import { DashboardService, PLUGIN_NAME } from './dashboard.service'
 import { DashboardDatasetService } from './dataset.service'
 import { DashboardTemplateService } from './template.service'
@@ -18,13 +20,16 @@ import { LibraryTemplateExecutionService } from './library/template-execution.se
 import { LibraryTaskPreparationService } from './library/task-preparation.service'
 import { instantiateSchema, prepareTaskSchema, prepareBuiltinTaskSchema, executionTargetSchema } from './library/execution-contract'
 
+import { LibraryBuiltinComponentsService, prepareComponentSchema } from './library/builtin-components.service'
+import { LibraryBuiltinThemesService, prepareThemeSchema } from './library/builtin-themes.service'
+import { LibraryBuiltinTemplatesService, builtinTemplateKeySchema, prepareBuiltinTemplateSchema } from './library/builtin-templates.service'
 import { LibraryBuiltinTasksService } from './library/builtin-tasks.service'
 import { LibraryDirectoryService } from './library/directory.service'
 import { directoryQuerySchema } from './library/directory-contract'
 
 export const LIBRARY_PROVIDER = 'live-dashboard-library'
 const titles = { explore: { en_US: 'Explore examples', zh_Hans: '探索示例', zh_Hant: '探索範例' }, templates: { en_US: 'Template library', zh_Hans: '模板库', zh_Hant: '範本庫' }, data: { en_US: 'Add data', zh_Hans: '添加数据', zh_Hant: '新增資料' } }
-const actions = ['resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'template-create', 'dashboard-bindings']
+const actions = ['data-connections', 'data-inspect', 'data-register', 'data-use-source', 'data-use-dataset', 'data-upload', 'resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'template-create', 'dashboard-bindings']
 function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages.some(page => page === key)) throw new BadRequestException('DASHBOARD_VIEW_UNSUPPORTED') }
 
 /**
@@ -35,7 +40,7 @@ function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages
 export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider {
   constructor(private readonly dashboards: DashboardService, private readonly library: DashboardDatasetService, private readonly templates: DashboardTemplateService,
     private readonly resources: LibraryCatalogService, private readonly transfers: LibraryTransfersService,
-    private readonly execution: LibraryTemplateExecutionService, private readonly tasks: LibraryTaskPreparationService, private readonly directory: LibraryDirectoryService, private readonly builtinTasks: LibraryBuiltinTasksService) {}
+    private readonly execution: LibraryTemplateExecutionService, private readonly tasks: LibraryTaskPreparationService, private readonly directory: LibraryDirectoryService, private readonly builtinTasks: LibraryBuiltinTasksService, private readonly builtinTemplates: LibraryBuiltinTemplatesService, private readonly builtinThemes: LibraryBuiltinThemesService, private readonly builtinComponents: LibraryBuiltinComponentsService, private readonly dataSources: DashboardDataSourceService) {}
   supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' }
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench','agent.workbench.fixed','agent.workbench.main'].includes(slot)) return []
@@ -45,10 +50,10 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       workbench: { fixed: true, openMode: key === 'explore' && navigationEnabled ? 'auto' : 'on-demand', menu: { enabled: navigationEnabled, label: titles[key], icon: dashboardIcon, order: key === 'explore' ? 34 : 36 + index } },
       view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: key }, dataSource: { mode: 'platform' } },
       dataSource: { mode: 'platform', querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 30 }, cache: { enabled: false } },
-      clientCommands: [{ key: WORKBENCH_NAVIGATION_OPEN_COMMAND }, { key: 'assistant.composer.insert' }],
+      clientCommands: [{ key: WORKBENCH_NAVIGATION_OPEN_COMMAND }, { key: 'assistant.composer.insert' }, ...(key === 'data' ? ['platform.data-source.create', 'platform.data-source.edit', 'platform.data-source.types'].map(key => ({ key, permissions: [PermissionsEnum.DATA_SOURCE_EDIT] })) : [])],
       fileAccess: { purposes: ['download'] },
       actions: [...actions, ...resourceActions].map(key => ({ key, label: { en_US: key, zh_Hans: key }, actionType: 'invoke',
-        ...(resourceFileActions.includes(key) ? { transport: 'file' as const } : {}) })) }))
+        ...((resourceFileActions.includes(key) || key === 'data-upload') ? { transport: 'file' as const } : {}) })) }))
   }
   getRemoteComponentEntry(_context: XpertResolvedViewHostContext, entry: string) { assertPage(entry); return dashboardRemoteEntry(false, entry) }
   async getViewData(context: XpertResolvedViewHostContext, key: string, query: XpertViewQuery) {
@@ -59,12 +64,24 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       return { meta: { canEdit: access.canEdit, sources: [], datasets: datasets.items, page: params.page, hasMore: datasets.hasMore } }
     }
     if (!access.canEdit) return { meta: { canEdit: false, sources: [], datasets: [], page: params.page, hasMore: false } }
-    const [sources, datasets] = await Promise.all([this.dashboards.sources(context), this.library.list(context, params.page, params.pageSize, params.parameters?.search)])
-    return { meta: { canEdit: true, sources, datasets: datasets.items, page: datasets.page, hasMore: datasets.hasMore } }
+    const canManageDataSources = context.permissions?.includes(PermissionsEnum.DATA_SOURCE_EDIT) === true
+    const [sources, datasets, databases] = await Promise.all([this.dashboards.sources(context), this.library.list(context, params.page, params.pageSize, params.parameters?.search),
+      canManageDataSources ? this.dataSources.databases(context) : []])
+    const summaries = sources.map(item => {
+      const database = databases.find(database => item.source.kind === 'data-source' && item.source.dataSourceId === database.id)
+      return database ? { ...item, name: database.name } : item
+    })
+    for (const database of databases) if (!summaries.some(item => item.source.kind === 'data-source' && item.source.dataSourceId === database.id))
+      summaries.push({ source: { kind: 'data-source', dataSourceId: database.id }, name: database.name, providers: [] })
+    return { meta: { canEdit: true, canManageDataSources, sources: summaries, datasets: datasets.items, page: datasets.page, hasMore: datasets.hasMore } }
   }
   async executeViewAction(context: XpertResolvedViewHostContext, key: string, action: string, request: XpertViewActionRequest) {
     assertPage(key)
+    if (action === 'resource-prepare-component') return { success: true, data: await this.builtinComponents.prepare(context, prepareComponentSchema.parse(request.input)), refresh: false }
+    if (action === 'resource-prepare-theme') return { success: true, data: await this.builtinThemes.prepare(context, prepareThemeSchema.parse(request.input)), refresh: false }
     if (action === 'resource-directory') return { success: true, data: await this.directory.list(context, directoryQuerySchema.parse(request.input)), refresh: false }
+    if (action === 'resource-builtin-template') return { success: true, data: await this.builtinTemplates.read(context, builtinTemplateKeySchema.parse(request.input).key), refresh: false }
+    if (action === 'resource-prepare-builtin-template') return { success: true, data: await this.builtinTemplates.prepare(context, prepareBuiltinTemplateSchema.parse(request.input)), refresh: false }
     if (action === 'resource-open') {
       const input = z.object({ releaseId: z.string().uuid() }).strict().parse(request.input)
       const detail = await this.resources.read(context, input.releaseId)
@@ -88,6 +105,11 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
     if (!(await this.dashboards.access(context)).canEdit) throw new ForbiddenException('DASHBOARD_DEFINITION_ACCESS_DENIED')
     let data: unknown
     switch (action) {
+      case 'data-connections': z.object({}).strict().parse(request.input); data = await this.dataSources.connections(context); break
+      case 'data-inspect': data = await this.dataSources.inspect(context, connectionInspectSchema.parse(request.input)); break
+      case 'data-register': data = await this.dataSources.register(context, connectionRegisterSchema.parse(request.input)); break
+      case 'data-use-source': data = await this.dataSources.useSource(context, sourceUseSchema.parse(request.input)); break
+      case 'data-use-dataset': data = await this.dataSources.useDataset(context, datasetTargetSchema.parse(request.input).artifactId); break
       case 'discover': data = await this.dashboards.discover(context, analyticsDiscoveryRequestSchema.parse(request.input)); break
       case 'preview-query': data = await this.dashboards.preview(context, analyticsQueryRequestSchema.parse(request.input)); break
       case 'dataset-open': data = await this.library.open(context, datasetTargetSchema.parse(request.input).artifactId); break
@@ -107,6 +129,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
   async executeViewFileAction(context: XpertResolvedViewHostContext, key: string, action: string,
     request: XpertViewActionRequest, file: XpertViewFileActionFile) {
     assertPage(key)
+    if (action === 'data-upload') return { success: true, data: await this.dataSources.upload(context, dataUploadSchema.parse(request.input).requestId, file), refresh: false }
     if (action === 'resource-import') {
       const input = z.object({ mode: z.enum(['reuse', 'copy']), requestId: z.string().uuid() }).strict().parse(request.input)
       return { success: true, data: await this.transfers.prepare(context, file.buffer, input.mode, input.requestId), refresh: false }

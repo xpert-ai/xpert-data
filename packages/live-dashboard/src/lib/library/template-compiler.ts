@@ -6,18 +6,22 @@ import type { LibraryDatasetBindingService } from './dataset-binding.service'
 import type { TemplateInput } from './execution-contract'
 import { templateOriginSchema } from './origin.schema'
 import { z } from 'zod/v3'
+import { themeStyles, type ThemeDesign } from './theme-design'
 
 export const TEMPLATE_CONTEXT_ID = 'xpert-template-context'
 export type BoundTemplateInput = Awaited<ReturnType<LibraryDatasetBindingService['bind']>> & { input: TemplateInput }
 
 /** Authored HTML consumes inert JSON, never text-replacement expressions or server-side code. */
 function documentContext(html: string, context: { title: string; inputs: Record<string, { bindingId: string; datasetId: string; fields: Record<string, string>; synthetic: boolean }>;
-  parameters: Record<string, string | number | boolean | null> }) {
+  parameters: Record<string, string | number | boolean | null> }, design?: ThemeDesign) {
   const document = parse(html)
   let head: DefaultTreeAdapterMap['element'] | undefined
+  let root: DefaultTreeAdapterMap['element'] | undefined, compatible = false
   const visit = (node: DefaultTreeAdapterMap['node']) => {
     if ('attrs' in node && node.attrs.some(attr => attr.name === 'id' && attr.value === TEMPLATE_CONTEXT_ID)) throw new BadRequestException('LIBRARY_HTML_RESERVED_CONTEXT')
     if ('tagName' in node && node.tagName === 'head') head = node
+    if ('tagName' in node && node.tagName === 'html') root = node
+    if ('tagName' in node && node.tagName === 'meta' && node.attrs.some(a => a.name === 'name' && a.value === 'xpert-theme-contract') && node.attrs.some(a => a.name === 'content' && a.value === 'analysis-v1')) compatible = true
     if ('childNodes' in node) node.childNodes.forEach(visit)
   }
   visit(document)
@@ -25,6 +29,13 @@ function documentContext(html: string, context: { title: string; inputs: Record<
   const data = JSON.stringify({ schema: 'xpert.library.template-context', version: 1, ...context }).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029')
   const script = parseFragment(`<script type="application/json" id="${TEMPLATE_CONTEXT_ID}">${data}</script>`).childNodes[0]
   script.parentNode = head; head.childNodes.unshift(script)
+  if (design) {
+    if (!compatible || !root) throw new BadRequestException('LIBRARY_THEME_INCOMPATIBLE')
+    root.attrs = root.attrs.filter(a => a.name !== 'data-visual-theme')
+    root.attrs.push({ name: 'data-visual-theme', value: design.treatment })
+    const style = parseFragment(`<style id="xpert-visual-theme">${themeStyles(design)}</style>`).childNodes[0]
+    style.parentNode = head; head.childNodes.push(style)
+  }
   return serialize(document)
 }
 export function templateParameters(template: AnalysisTemplate, supplied: Record<string, string | number | boolean | null>) {
@@ -45,7 +56,7 @@ export function templateParameters(template: AnalysisTemplate, supplied: Record<
 }
 export function compileTemplate(template: AnalysisTemplate, inputs: BoundTemplateInput[], options: { id: string; title: string;
   theme: 'system' | 'slate' | 'contrast'; parameters: Record<string, string | number | boolean | null>;
-  origin: z.infer<typeof templateOriginSchema>; html?: string }): DashboardManifest {
+  origin: z.infer<typeof templateOriginSchema>; html?: string; design?: ThemeDesign }): DashboardManifest {
   const parameters = templateParameters(template, options.parameters)
   const field = (slot: string, role: string) => {
     const input = inputs.find(item => item.input.slot === slot), id = input?.input.mapping[role]
@@ -53,6 +64,7 @@ export function compileTemplate(template: AnalysisTemplate, inputs: BoundTemplat
     return id
   }
   const presentation = template.content.presentation
+  if (options.design && presentation.type !== 'html') throw new BadRequestException('LIBRARY_THEME_INCOMPATIBLE')
   const manifest = { schema: 'xpert.live-dashboard', id: options.id, title: options.title, visualTheme: options.theme,
     templateOrigin: { ...options.origin, parameters }, bindings: inputs.map(item => item.binding),
     controls: inputs.flatMap(item => item.binding.parameters.map(parameter => ({ controlId: parameter.controlId, type: parameter.type,
@@ -63,6 +75,6 @@ export function compileTemplate(template: AnalysisTemplate, inputs: BoundTemplat
       datasetId: table.slot, fields: table.fields.map(role => field(table.slot, role)) })) : [],
     ...(presentation.type === 'html' ? { presentation: { type: 'html', html: documentContext(options.html ?? '', { title: options.title,
       inputs: Object.fromEntries(inputs.map(item => [item.input.slot, { bindingId: item.binding.id, datasetId: item.binding.output.datasetId,
-        fields: item.input.mapping, synthetic: item.synthetic }])), parameters }) } } : {}) }
+        fields: item.input.mapping, synthetic: item.synthetic }])), parameters }, options.design) } } : {}) }
   return dashboardSchema.parse(manifest)
 }

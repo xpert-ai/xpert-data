@@ -1,3 +1,5 @@
+import { DashboardThumbnailService } from './thumbnail.service'
+import { thumbnailInputSchema } from './thumbnail.schema'
 import { createHash } from 'node:crypto'
 import { DashboardSaveRequests, saveRequestSchema, waitSaveRequestSchema } from './save-requests'
 import { DashboardProjectsService, projectSearchSchema } from './projects.service'
@@ -5,7 +7,7 @@ import { dashboardSearchSchema } from './projects.schema'
 import { BadRequestException, ForbiddenException, Optional } from '@nestjs/common'
 import { z } from 'zod/v3'
 import type { XpertExtensionViewManifest, XpertResolvedViewHostContext, XpertViewActionRequest, XpertViewQuery, XpertViewFileAccessRequest } from '@xpert-ai/contracts'
-import { ARTIFACT_PRESENTATION_OPEN_COMMAND, ASSISTANT_COMPOSER_INSERT_COMMAND, ASSISTANT_CHAT_SEND_MESSAGE_COMMAND, ASSISTANT_CONTEXT_SET_COMMAND, WORKBENCH_NAVIGATION_OPEN_COMMAND } from '@xpert-ai/contracts'
+import { WORKBENCH_FILE_OPEN_COMMAND, ARTIFACT_PRESENTATION_OPEN_COMMAND, ASSISTANT_COMPOSER_INSERT_COMMAND, ASSISTANT_CHAT_SEND_MESSAGE_COMMAND, ASSISTANT_CONTEXT_SET_COMMAND, WORKBENCH_NAVIGATION_OPEN_COMMAND } from '@xpert-ai/contracts'
 import { ViewExtensionProvider, type IXpertViewExtensionProvider, type XpertViewFileActionFile } from '@xpert-ai/plugin-sdk'
 import { DashboardService, PLUGIN_NAME } from './dashboard.service'
 import { dashboardRemoteEntry } from './remote-entry'
@@ -19,6 +21,8 @@ import { dashboardIcon } from './dashboard-icon'
 import { publicDashboardManifest } from './dashboard-sources'
 import { DashboardArchiveService, importInputSchema, importBrowseSchema } from './archive.service'
 import { dashboardDiscoveryQuerySchema } from './dashboard-discovery.schema'
+import { AssetLibraryService } from './asset-library.service'
+import { assetFilesQuerySchema, assetFolderInputSchema, assetFileInputSchema, assetUploadInputSchema } from './asset-library.schema'
 
 export const DOCUMENT_VIEW_KEY = 'dashboard'
 export const VIEW_KEY = 'live-dashboard'
@@ -28,19 +32,19 @@ const text = (en_US: string, zh_Hans: string) => ({ en_US, zh_Hans })
 
 @ViewExtensionProvider(VIEW_PROVIDER)
 export class DashboardViewProvider implements IXpertViewExtensionProvider {
-  constructor(private readonly service: DashboardService, private readonly sharing: DashboardSharingService, private readonly projects: DashboardProjectsService, private readonly archives: DashboardArchiveService, @Optional() private readonly saves?: DashboardSaveRequests) {}
+  constructor(private readonly service: DashboardService, private readonly sharing: DashboardSharingService, private readonly projects: DashboardProjectsService, private readonly archives: DashboardArchiveService, @Optional() private readonly saves?: DashboardSaveRequests, @Optional() private readonly assets?: AssetLibraryService, @Optional() private readonly thumbnails?: DashboardThumbnailService) {}
   supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' }
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench', 'agent.workbench.fixed', 'agent.workbench.main'].includes(slot)) return []
     const navigationEnabled = context.capabilities?.features?.includes(FEATURE) === true
-    const collection: XpertExtensionViewManifest = { key: VIEW_KEY, title: text('My dashboards', '我的看板'), hostType: context.hostType, slot, order: 35,
+    const collection: XpertExtensionViewManifest = { key: VIEW_KEY, title: text('Asset library', '资产库'), hostType: context.hostType, slot, order: 35,
       icon: dashboardIcon, refreshable: true, activation: { projectResource: true, requiredFeatures: [FEATURE] },
       source: { provider: VIEW_PROVIDER, plugin: PLUGIN_NAME },
-      workbench: { projectType: DASHBOARD_PROJECT_TYPE, fixed: true, openMode: 'on-demand', menu: { enabled: navigationEnabled, label: text('My dashboards', '我的看板'), icon: dashboardIcon, order: 35 } },
+      workbench: { projectType: DASHBOARD_PROJECT_TYPE, fixed: true, openMode: 'on-demand', menu: { enabled: navigationEnabled, label: text('Asset library', '资产库'), icon: dashboardIcon, order: 35 } },
       view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: VIEW_KEY }, dataSource: { mode: 'platform' } },
       dataSource: { mode: 'platform', querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 50 }, cache: { enabled: false } },
-      fileAccess: { purposes: ['download'] },
-      clientCommands: [{ key: 'workbench.resource.open', label: text('Open authorized resource', '打开授权资源') }, { key: 'artifact.use-grants.manage', label: text('Manage group authorization', '管理群聊授权') }, { key: 'workbench.content.close' }, { key: 'workbench.content.status' }, { key: 'workbench.content.resolve' }, { key: ASSISTANT_CONTEXT_SET_COMMAND, label: text('Select dashboard for Assistant', '设置助理当前看板') },
+      fileAccess: { purposes: ['download', 'preview'] },
+      clientCommands: [{ key: WORKBENCH_FILE_OPEN_COMMAND }, { key: 'workbench.resource.open', label: text('Open authorized resource', '打开授权资源') }, { key: 'artifact.use-grants.manage', label: text('Manage group authorization', '管理群聊授权') }, { key: 'workbench.content.close' }, { key: 'workbench.content.status' }, { key: 'workbench.content.resolve' }, { key: ASSISTANT_CONTEXT_SET_COMMAND, label: text('Select dashboard for Assistant', '设置助理当前看板') },
         { key: 'artifact.token-shares.manage', label: text('Manage token sharing', '管理 Token 分享') },
         { key: ASSISTANT_COMPOSER_INSERT_COMMAND, label: text('Continue with your data', '继续使用自己的数据') },
         { key: ASSISTANT_CHAT_SEND_MESSAGE_COMMAND, label: text('Create with Assistant', '交给助理制作') },
@@ -49,6 +53,8 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
       hostEvents: { subscriptions: [{ key: 'dashboard-created', event: 'assistant.tool.completed',
         filter: { toolNames: DASHBOARD_MUTATION_TOOLS }, action: { type: 'forward', debounceMs: 0 } }] },
       actions: [
+        ...['asset-context', 'asset-files', 'asset-folder', 'dashboard-thumbnail'].map(key => ({ key, label: text('Asset library', '资产库'), actionType: 'invoke' as const })),
+        { key: 'asset-upload', label: text('Upload file', '上传文件'), actionType: 'invoke', transport: 'file' },
         ...groupGrantAction.options.map(key => ({ key, label: text('Group authorization', '群聊授权'), actionType: 'invoke' as const })),
         { key: 'import-preview', label: text('Import dashboard file', '导入看板文件'), actionType: 'invoke', transport: 'file' },
         ...['import-commit', 'import-discard', 'import-browse', 'save-wait', 'save-status'].map(key => ({ key, label: text('Import dashboard', '导入看板'), actionType: 'invoke' as const })),
@@ -98,6 +104,23 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
   }
   async executeViewAction(context: XpertResolvedViewHostContext, viewKey: string, action: string, request: XpertViewActionRequest) {
     assertView(viewKey)
+    if (action === 'dashboard-thumbnail' && this.thumbnails) return { success: true, data: await this.thumbnails.request(context, thumbnailInputSchema.parse(request.input)), refresh: false }
+    if (action === 'asset-context') {
+      const [currentProject, access] = await Promise.all([this.projects.current(context), this.service.access(context)])
+      // A Project is not a group. Only host discovery can verify the conversation's
+      // group runtime and current membership; never infer it from client parameters.
+      const sharedAvailable = !!(currentProject && context.runtimeScope?.conversationId &&
+        (await this.service.availableResources(context, { origin: 'shared', limit: 1 })).sharedAvailable)
+      return { success: true, data: { currentProject, access, sharedAvailable }, refresh: false }
+    }
+    if (action.startsWith('asset-')) {
+      if (!this.assets) throw new BadRequestException('DASHBOARD_ACTION_UNSUPPORTED')
+      const data = action === 'asset-files' ? await this.assets.list(context, assetFilesQuerySchema.parse(request.input))
+        : action === 'asset-folder' ? await this.assets.folder(context, assetFolderInputSchema.parse(request.input))
+        : undefined
+      if (!data) throw new BadRequestException('DASHBOARD_ACTION_UNSUPPORTED')
+      return { success: true, data, refresh: false }
+    }
     const grantAction = groupGrantAction.safeParse(action)
     if (grantAction.success) return { success: true, data: await this.sharing.group(context, grantAction.data, request.input), refresh: false }
     if (action === 'save-wait' && this.saves) {
@@ -171,11 +194,13 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
   }
   async executeViewFileAction(context: XpertResolvedViewHostContext, viewKey: string, action: string, _request: XpertViewActionRequest, file: XpertViewFileActionFile) {
     assertView(viewKey)
+    if (action === 'asset-upload' && this.assets) return { success: true, data: await this.assets.upload(context, assetUploadInputSchema.parse(_request.input).path, file), refresh: false }
     if (action !== 'import-preview') throw new BadRequestException('DASHBOARD_ACTION_UNSUPPORTED')
     return { success: true, data: await this.archives.prepare(context, file.buffer), refresh: false }
   }
   async resolveViewFile(context: XpertResolvedViewHostContext, viewKey: string, request: XpertViewFileAccessRequest) {
     assertView(viewKey)
+    if (request.fileKey.startsWith('asset/') && this.assets) return this.assets.open(context, assetFileInputSchema.parse({ path: request.fileKey.slice(6) }).path)
     if (request.purpose !== 'download') throw new ForbiddenException('DASHBOARD_ACTION_UNSUPPORTED')
     return this.archives.exportFile(context, request.fileKey)
   }

@@ -1,5 +1,6 @@
 import { z } from 'zod/v3'
 import { analyticsFieldSchema } from '@xpert-ai/plugin-sdk/analytics'
+import { themeDesignSchema } from './theme-design'
 
 /** @beta Portable library contracts may change incompatibly until the resource format stabilizes. */
 export const LIBRARY_NAMESPACE = 'live_dashboard'
@@ -55,10 +56,16 @@ export const resourceV2Schema = z.discriminatedUnion('kind', [
       defaultValue: valueSchema, allowedValues: z.array(valueSchema).max(200).optional() }).strict()).max(24),
     metrics: z.array(z.object({ key: keySchema, label: z.string().max(160), unit: z.string().max(40), definition: z.string().max(2000) }).strict()).max(40),
     presentation, requirements }).strict() }),
-  header.extend({ kind: z.literal('visual-theme'), content: z.object({ renderer: z.literal('live-dashboard.standard'),
-    theme: z.enum(['system', 'slate', 'contrast']) }).strict() }),
-  header.extend({ kind: z.literal('component'), content: z.object({ renderer: z.enum(['bar', 'line', 'area', 'pie', 'scatter', 'details']),
-    rendererVersion: z.literal(1), title: z.string().max(160), fields: z.array(fieldRole).max(80) }).strict() }),
+  header.extend({ kind: z.literal('visual-theme'), content: z.discriminatedUnion('renderer', [
+    z.object({ renderer: z.literal('live-dashboard.standard'), theme: z.enum(['system', 'slate', 'contrast']) }).strict(),
+    z.object({ renderer: z.literal('live-dashboard.html'), design: themeDesignSchema }).strict()
+  ]) }),
+  header.extend({ kind: z.literal('component'), content: z.union([
+    z.object({ renderer: z.enum(['bar', 'line', 'area', 'pie', 'scatter', 'details']), rendererVersion: z.literal(1), title: z.string().max(160), fields: z.array(fieldRole).max(80) }).strict(),
+    z.object({ renderer: z.literal('live-dashboard.html'), rendererVersion: z.literal(1), componentKey: keySchema,
+      title: z.string().max(160), fields: z.array(fieldRole).max(80), libraries: z.array(z.literal('echarts')).max(1),
+      files: z.object({ script: keySchema, style: keySchema, config: keySchema, guide: keySchema }).strict(), usage: z.string().min(1).max(4000) }).strict()
+  ]) }),
   header.extend({ kind: z.literal('public-dataset'), content: z.object({ dataAssetId: keySchema, format: z.enum(['csv', 'json']),
     readerOptions: z.object({ encoding: z.literal('utf-8'), delimiter: z.enum([',', ';', '\t']).optional(), rowsPath: z.array(keySchema).max(8).optional() }).strict(),
     columns: z.array(z.object({ key: keySchema, label: z.string().min(1).max(160), logicalType: analyticsFieldSchema.shape.logicalType,
@@ -97,6 +104,17 @@ export const resourceV2Schema = z.discriminatedUnion('kind', [
     if (file?.mimeType !== (content.format === 'json' ? 'application/json' : 'text/csv')) issue('Dataset MIME mismatch')
     if (content.format === 'json' && content.readerOptions.delimiter || content.format === 'csv' && content.readerOptions.rowsPath) issue('Invalid reader options')
     unique(content.columns.map(c => c.key), 'dataset field')
+  }
+  if (document.kind === 'component') {
+    unique(document.content.fields.map(f => f.role), 'component field role')
+    if (document.content.renderer === 'live-dashboard.html') {
+      const c = document.content
+      unique(Object.values(c.files), 'component file')
+      for (const [key, id] of Object.entries(c.files)) {
+        const file = asset(id, 'supporting')
+        if (file?.mimeType !== (key === 'config' ? 'application/json' : 'text/plain')) issue('Component source MIME mismatch')
+      }
+    }
   }
   if (document.kind === 'analysis-template') {
     const c = document.content

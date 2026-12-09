@@ -4,6 +4,8 @@ System plugin `@xpert-ai/plugin-analytics-postgres`; provider `postgres.sql`, op
 
 Uses the platform DataSource runtime and PostgreSQL database plugin for current-user connections, read-only SQL enforcement, cancellation and paging. It introduces no independent credential path.
 
+Table inspection also returns `metadata.binding`, a canonical row query for preview and dataset creation. It quotes inspected identifiers, preserves exact decimal/int64 values, exposes timezone-free timestamps and complex types as text, and declares grain only from a primary key. Numeric columns are not assumed to be business measures. Saved queries contain no preview LIMIT; current-user execution and platform limits still apply.
+
 ```json
 {"sql":"SELECT region, SUM(amount)::double precision AS amount FROM sales WHERE region = $1 GROUP BY region","parameterOrder":["region"]}
 ```

@@ -10,7 +10,7 @@ test('bounded directory validates filters and selects only one page before relea
   const lookedUp=[],directory=new LibraryDirectoryService({actor:async()=>({}),matchOwned:async(_,ids)=>{lookedUp.push(ids);return []}})
   const result=await directory.list({}, {kind:'visual-theme',page:2,pageSize:12,locale:'zh-Hant'})
   assert.equal(result.total,43);assert.equal(result.items.length,12);assert.equal(lookedUp[0].length,12)
-  assert.ok(result.items.every(item=>item.state==='planned'&&item.releaseId===null))
+  assert.ok(result.items.every(item=>item.state==='not-installed'&&item.releaseId===null&&item.builtinKey))
   assert.equal((await directory.list({}, {kind:'component',category:'charts',pageSize:50})).total,20)
   assert.equal(directoryQuerySchema.safeParse({kind:'example-task',pageSize:51}).success,false)
   assert.equal(directoryQuerySchema.safeParse({kind:'example-task',search:'a'.repeat(101)}).success,false)

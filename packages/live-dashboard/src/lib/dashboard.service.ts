@@ -4,7 +4,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Inject, Inj
 import { createHash } from 'node:crypto'
 import type { AnalyticsValue, AnalyticsDiscoveryRequest, AnalyticsQueryRequest, XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import {
-  ContentResourcesRuntimeCapability, ArtifactContentRuntimeCapability, ProjectAccessRuntimeCapability, AnalyticsRuntimeCapability, ArtifactDraftsRuntimeCapability, ArtifactsRuntimeCapability, WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN,
+  ContentEditorsRuntimeCapability, ContentResourcesRuntimeCapability, ArtifactContentRuntimeCapability, ProjectAccessRuntimeCapability, AnalyticsRuntimeCapability, ArtifactDraftsRuntimeCapability, ArtifactsRuntimeCapability, WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN,
   type RuntimeCapabilityRegistry, type ArtifactRecord, type ArtifactVersionRecord, type ArtifactDraftRecord
 } from '@xpert-ai/plugin-sdk'
 import { dashboardSchema, dashboardChangesSchema, type DashboardManifest, type DashboardChanges } from './dashboard.schema'
@@ -46,6 +46,15 @@ export class DashboardService {
   async list(context: XpertResolvedViewHostContext) {
     return (await this.listPage(context)).items
   }
+  async documentNavigation(context: XpertResolvedViewHostContext, artifactId: string) {
+    const id = projectId(context)
+    if (!id) throw new ForbiddenException('DASHBOARD_PROJECT_REQUIRED')
+    return this.runtime.require(ContentEditorsRuntimeCapability).resolve({
+      actor: actor(context), projectId: id,
+      ...(context.hostType === 'agent' ? { assistantId: context.hostId } : {}),
+      source: { providerKey: 'live-dashboard.content', resourceId: artifactId }
+    })
+  }
   /** Unified discovery is host-owned. The domain only filters its semantic type and adds authoring affordances. */
   async availableResources(context: XpertResolvedViewHostContext, query: ConversationResourceQuery) {
     const access = await this.access(context)
@@ -55,7 +64,7 @@ export class DashboardService {
       actor: { tenantId: context.tenantId, organizationId: context.organizationId, userId: context.userId },
       projectId: id, ...(context.hostType === 'agent' ? { assistantId: context.hostId } : {}),
       conversationId: context.runtimeScope?.conversationId
-    }, { ...query, typeId: DASHBOARD_CONTENT_TYPE, limit: 20 })
+    }, { ...query, typeId: DASHBOARD_CONTENT_TYPE, limit: Math.min(query.limit ?? 20, 20) })
     return { ...page, canEdit: access.canEdit, mode: access.canReadDraft ? 'draft' as const : 'published' as const,
       items: await Promise.all(page.items.map(async item => {
         if (item.resource.kind !== 'project-content') return item

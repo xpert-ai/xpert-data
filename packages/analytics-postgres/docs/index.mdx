@@ -22,6 +22,14 @@ Send `{}` or `{ "kind": "catalog" }` to list the first 20 objects. Use `search`,
 and `location` to refine the catalog. Follow `nextRequest` and each item's
 `inspectRequest` instead of guessing object identities.
 
+Inspecting a table or view returns a complete `metadata.binding` alongside columns and
+keys. Consumers can preview it or use it to create a dataset without asking users to
+write SQL. The query quotes identifiers from the inspected object, keeps decimal and
+int64 precision, and casts unsupported scalar representations to text. Only an actual
+primary key defines row grain; numeric type alone does not imply a measure. Review
+field roles before analysis. The reusable query contains no preview LIMIT: execution
+remains read-only, current-user authorized and bounded by platform policy.
+
 ```json
 {
   "kind": "catalog",

@@ -1,0 +1,150 @@
+{
+  "component-detail-table": {
+    "source": "83c9a47517e36f71f22f89c9d947a5b07e956d8c895b0ddb0176a702d2b04c54",
+    "png": "3ea6b14c564fa7759da4c2e51d40cdd8843ee0c44949fbc75d28f6f2e80d3471"
+  },
+  "component-date-range": {
+    "source": "961905064a07f7bdd07428aecc049a200467fbcb42bb87dbbeb5cff9681f694a",
+    "png": "a25312b89df3f155d832eafc0cbcf28f41e187275c9517dbf438bf7c5fd9920d"
+  },
+  "component-metric-card": {
+    "source": "804e16ea5cd441a9a222bcd3e9ad676f4f458fd69039f1af9786cf57e1c3f8e4",
+    "png": "2b6bf20a46e5200c1bd06db404cb3562b7e8a81fe9d5abc7ca602be255d6f5e4"
+  },
+  "component-option-filter": {
+    "source": "f29490e5f48096afb8893970648355bff9c34261a777894c534bbc81eddb9a41",
+    "png": "1340272c9738e25d1184ce80c4a96b3ebf131c928638018eb0c35a913ecf86e7"
+  },
+  "component-trend-comparison": {
+    "source": "627574474c5b48d264c6a01c9e6787db3fe9ba1d1858adea1a7cb7b07c8d5461",
+    "png": "81709e5ec34394114f46f948be46757eef5893fab3cadb87b8043c7461639f53"
+  },
+  "component-content-panel": {
+    "source": "7e20a7cd706974a942106d251a5d574f663c1425f59a87f143a8a8a1273f3bcc",
+    "png": "5aaaac8afb3f4787324579de8e88b8d2d57f656d8ba08091c207e482b17e74f4"
+  },
+  "component-combo-chart": {
+    "source": "856c3a11730153ae232f7e26403eb30e66ea5a96daa32828a81e9faf7daa3f8a",
+    "png": "6d5caf6deb68fb71d42b0b35ad3fb1c12830bd832ec01f0fbdd266c479ecc2b4"
+  },
+  "component-percent-stacked": {
+    "source": "5ee7ba1e750dfeeba27d018a0a8a96027360f1577b16cf2fe480e576dd0b3ddb",
+    "png": "74ce61d8ac620df4d6079eddc5fe9cfef1cd1c392036336f88ff05d718d033b8"
+  },
+  "component-waterfall": {
+    "source": "88b2c137fa9353c8fe8ec0e55e60d7dbd9b69ad5c7e5dfee14e2382d20e8ac16",
+    "png": "38c1c40a031edd2bc93754ba9efc5da7bf22f024c9cf2bffa68f0bca7d1809f6"
+  },
+  "component-pareto": {
+    "source": "8f6ce224f6dde86b6f7d25d69cf725bc3d013f0c80dfb5f0f79eb214f67b3adc",
+    "png": "7f23ca2cda22c771b92f64035f1e3065e1044a4426ecd945424cf29514cefca1"
+  },
+  "component-histogram": {
+    "source": "fc2f4027960856d1aaf260c061eb1557ede05077f767ca194720de5adb0af742",
+    "png": "762f81fc8322113481b4772c0d3d97bf32602151f704826a6eb871299bfb5f1b"
+  },
+  "component-box-plot": {
+    "source": "cc09e175776988f8a450d46cf1143e3945c0b0f3e6c918f34fa96e2dee8d8107",
+    "png": "e9b0da18e18755fff743f760d567f5136adc8f14f34c071c2cc28516bdb4b7a9"
+  },
+  "component-small-multiples": {
+    "source": "bfe873e7b4f29ba8a6ba5c87ad310a06933c99ea217eb266ab27a5758212202a",
+    "png": "d5771d7adf4e1e63962ec8dba44e35fe28bd6a01365e90256cc68d8d028d4400"
+  },
+  "component-treemap": {
+    "source": "e4cb40c8815411cdd55ff169dd398a660b93c3b99466e5c307e42fca9141c9b4",
+    "png": "78bcf9702de8400611139ae0846fa9660cf803ee8c16f8c7c14c5096a9e7f783"
+  },
+  "component-sunburst": {
+    "source": "599be517ca3445c21caaf4440e37c9d312dc5d3d591edfed250b10517bf11d0e",
+    "png": "74f6217204d7362d917996ea2c19a097c83444a40416073a0c14758bc500262e"
+  },
+  "component-sankey": {
+    "source": "6c08fe72f57f179a47a59ac101c7b00380df9e8540f3d2218691ad37e09644bf",
+    "png": "81174b1770fbfe66a5104d968f8f82cc1dc4901a7b1db16682b38407f198cae9"
+  },
+  "component-calendar-heatmap": {
+    "source": "bb5db87ceea3308395df1058b723780e5e679df8e2bf62c0cefe5752a28f0d56",
+    "png": "3663134a804944548a38c06b21ca9138679aaf0bb8a083ce4ad514548838cfab"
+  },
+  "component-bullet": {
+    "source": "5e56198305ed6d477818f9c9c758770f32c96bb0436c4aef54d235d71bde88c0",
+    "png": "300529f29095bc15bac1a007aba3706e8e508175f119052473e80a8c7255a418"
+  },
+  "component-dumbbell": {
+    "source": "caea451e014fc1e63818a4fbdf950e88c9febdeb10fe4330fb673baec58503a4",
+    "png": "24d714465ee250260aa9d2e640b8cc2bb2ea28536297528a0d44fbce496ff68c"
+  },
+  "component-multi-series": {
+    "source": "fc32d1aabd863edf424bebf71958c6a72473fc9e518b1c0a3b290a688fcef5c5",
+    "png": "d3654127421c932f0377046140c81e669d82d0184b939ebcf58c11bc6807078d"
+  },
+  "component-donut": {
+    "source": "67b282fa507027b22907fc446316596d731921d244116b42d93ae8bdeae44eee",
+    "png": "48058ab492e61656f6e6ccd13b2beca23335d6892d3853bde0c04acafa9d983d"
+  },
+  "component-scatter-bubble": {
+    "source": "5f81e02d7fa0f133c0a9b9f9296ac3e14d1fd14f274f1a5328dd2249730601d9",
+    "png": "89b29f1f7813c7542f2576e4ee55d4423b5d640bf3ca6459315bd7169e92fbcd"
+  },
+  "component-matrix-heatmap": {
+    "source": "04c6d2d72daa603e352a75ad9fa86297b5146eccc63ecb4cfddfae586ba2f42b",
+    "png": "bddbbb7bdcfb8aa8bb02d1006a1b31d43f9b638cb5cd0d03ea7a79ff23662bfb"
+  },
+  "component-funnel": {
+    "source": "22d0f3cb3991d448f971ee85ca687e22b2e5625908c7e779d02671df9ca53f02",
+    "png": "632fd0b87c439ae274fc00466870cb18f1f79a8413edac0ac7ed04c6956e48a7"
+  },
+  "component-radar": {
+    "source": "b236b5896fa26dca656774fef4ea261865ee43ecefc6110d52aa0909bcd33fb1",
+    "png": "1d0a45af56be6739ab7059d3685b5abf16020673ffe68a3d8c2811a687022790"
+  },
+  "component-metric-group": {
+    "source": "322d17fb1184d62bc91e6425251588ea5452749ddec4c5053efe8e92057a8530",
+    "png": "66d50deae961532a109d8421eba6d4566abeff5d86e2810cb1edfd2bdce29398"
+  },
+  "component-pivot-table": {
+    "source": "0c62fab5d1d18c139a16e25a3416efddcd887e383fc7b61e0aa76f95934ee546",
+    "png": "549031a60119e0f70b32489d07ed8a4740827cf8d7af2b26f29b3bcc1d6c0b62"
+  },
+  "component-ranking": {
+    "source": "9dad6ee49983a5df4e3896d523117cbb357cde34fb5125d42027fd0332e2b9e1",
+    "png": "ca69fe763f10dc04626a93ad128e144ad9636971038fdf16f7afa06dcec64c01"
+  },
+  "component-target-progress": {
+    "source": "c90b1a23d97316ff0de0dc2baf67c34decad136f911d5652ac1d02f691aa3cd2",
+    "png": "40bd10c5b4eb88159b1da4ea0568b84a9a255c639894279a3b8f0f98dd2220c9"
+  },
+  "component-event-timeline": {
+    "source": "8f8bc17c4af137b50265ebded1e7a42070e2dcb4cf0bdd071f6874f3de22fa22",
+    "png": "f7951f3b04c5640ecb85806782ad937a1d13acf8e786cb500a229f3aa5e3239a"
+  },
+  "component-keyword-filter": {
+    "source": "0b62dbddea3c23783ee91f288ffb5766b41849667698c59fbfca2afa59e6447a",
+    "png": "cd5ef15f03009953390526249fe4d5eafdfe43f59a533d4e6a7f6245b52b2d41"
+  },
+  "component-number-range": {
+    "source": "8569354c1a42050a66cb212674c000d7b4b4085fce690eeccd089e772ff47afc",
+    "png": "c15a884dc377dc4e71dcd94148d8a135e19855116345a99f1dd5ed06f9f9ec19"
+  },
+  "component-segmented-filter": {
+    "source": "05547cd98999d9cec0a29b325084b0855eea2158fa5b47bf1541eac46f4c1b17",
+    "png": "1ca86973c5fef57ca9c43a3b04960482b2883fd4a5861d382b4a7fab1573b40b"
+  },
+  "component-toggle-filter": {
+    "source": "8da54c58beff670a3adef207bed3697eab05e72dfc0f97b61c1eec3f1f94a627",
+    "png": "da963fd3552d3f8139dc5d2398eb90b4113667530118e84a16fce930732ec50e"
+  },
+  "component-tabbed-panel": {
+    "source": "0b3f61ad5cdc37880e0874adc7f717852eb1a8862e2fa4bc31ce7fe262fe6edd",
+    "png": "38a1271a67ef55c9256d7770fedb5cb0b8ade320de57c09a3c03ba272e45a4bd"
+  },
+  "component-collapsible-panel": {
+    "source": "db0122b5f93b22bf3cc2eb928daa019464d8efabe9bc7c8217ab44ce957114c5",
+    "png": "10ce104bb88e137e75b3ecff8fb449e7ec1563d23eb20a918ebaa8144940ce02"
+  },
+  "component-analysis-note": {
+    "source": "d95b4b2e561816f3015fb1b3684d9d96989d0e6b48dee094ddf8d029c0a02abb",
+    "png": "082f1659a165d6212a2495f62acbd4fb88aeee59f07cff7186b56671417c9cac"
+  }
+}

@@ -156,7 +156,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       if (previous) {
         const receipt = await this.service.save(scope, previous.manifest, previous.receipt.baseVersionId, previous.receipt.draftRevision)
         created.set(key, { manifest: previous.manifest, receipt })
-        const resourceCard = await emitDashboardCard(scope, { ...receipt, state: 'draft', revision: receipt.draftRevision }, config)
+        const resourceCard = await emitDashboardCard(scope, { ...receipt, state: 'draft', revision: receipt.draftRevision }, config, this.service)
         return JSON.stringify({ dashboard: receipt, resourceCard })
       }
       const sameTitle = [...created.values()].find(item => item.manifest.title === manifest.title)
@@ -164,7 +164,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       if (this.saveRequests && bindings.length > 8) return JSON.stringify(await this.saveRequests.submit(scope, manifest, null, 0, `${runId}/${key}`, sourceFile))
       const result = await this.service.save(scope, manifest, null)
       created.set(key, { manifest, receipt: result })
-      const resourceCard = await emitDashboardCard(scope, { ...result, state: 'draft', revision: result.draftRevision }, config)
+      const resourceCard = await emitDashboardCard(scope, { ...result, state: 'draft', revision: result.draftRevision }, config, this.service)
       return JSON.stringify({ dashboard: result, resourceCard })
     }
     const evidence = dashboardSaveEvidence(() => {
@@ -179,7 +179,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       else activeRequests.delete(result.requestId)
       if (!result.dashboard || delivered.has(result.requestId)) return JSON.stringify(result)
       delivered.add(result.requestId)
-      const resourceCard = await emitDashboardCard(scope, { ...result.dashboard, state: 'draft', revision: result.dashboard.draftRevision }, config)
+      const resourceCard = await emitDashboardCard(scope, { ...result.dashboard, state: 'draft', revision: result.dashboard.draftRevision }, config, this.service)
       return JSON.stringify({ ...result, resourceCard })
     }
     let observing = false, waits = 0
@@ -262,7 +262,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       ...(this.libraryExecution ? [tool(async (input, config) => {
         const result = await this.libraryExecution!.instantiate(scope, input, options.allowedFinalProviders)
         if ('dashboard' in result && result.dashboard) {
-          const resourceCard = await emitDashboardCard(scope, { ...result.dashboard, state: 'draft', revision: result.dashboard.draftRevision }, config)
+          const resourceCard = await emitDashboardCard(scope, { ...result.dashboard, state: 'draft', revision: result.dashboard.draftRevision }, config, this.service)
           return JSON.stringify({ ...result, resourceCard })
         }
         if ('requestId' in result && !result.terminal) {

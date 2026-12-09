@@ -37,6 +37,7 @@ async function setup(t, stage = 'edited', html = false) {
   previous.set('IS_REACT_ACT_ENVIRONMENT', Object.getOwnPropertyDescriptor(globalThis, 'IS_REACT_ACT_ENVIRONMENT'))
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   dom.window.__ANALYTICS_RENDERER_HTML__ = ''
+  dom.window.__DASHBOARD_SINGLE__ = true
   const intervals = new Map()
   let intervalId = 0
   dom.window.setInterval = callback => { intervals.set(++intervalId, callback); return intervalId }
@@ -87,6 +88,7 @@ async function setup(t, stage = 'edited', html = false) {
         if (key === './example-onboarding') return { ExampleOnboarding: () => null }
         if (key === './open-dashboard-tab') return load('open-dashboard-tab.ts')
         if (key === './library-app') return { LibraryApp: () => null }
+        if (key === './asset-library') return { AssetLibraryApp: () => null }
         if (key === './picker-cache') return load('picker-cache.ts')
         if (key === './bridge') return load('bridge.ts')
         if (key === '@xpert-ai/plugin-shadcn-ui/theme') return { installShadcnThemeVars() {} }
@@ -124,9 +126,9 @@ async function setup(t, stage = 'edited', html = false) {
     open: async parameters => {
       await startOpen(parameters)
       assert.equal(document.querySelector('[role=alert]')?.textContent, undefined)
-      assert.ok(document.querySelector('[data-testid=title]').textContent)
+      assert.ok(document.querySelector('header h1').textContent)
     },
-    title: () => document.querySelector('[data-testid=title]').textContent,
+    title: () => document.querySelector('header h1').textContent,
     selectedVersion: () => document.querySelector('[data-testid=history]').dataset.version,
     tick: async () => { assert.equal(intervals.size, 1); await act(async () => [...intervals.values()][0]()); await flush() },
     notify: async (artifactId = id) => { await act(async () => receive({ type: 'hostEvent', event: { type: 'assistant.tool.completed', toolName: 'dashboard_update',
@@ -400,7 +402,7 @@ test('refresh and Assistant receipts respect document transitions', async t => {
     await h.notify(); await h.resetScope()
     const queryCount = h.queries.length, selectionCount = h.selections.length
     await h.release()
-    assert.equal(h.title(), '')
+    assert.equal(h.title(), 'Live dashboards')
     assert.equal(h.selectedVersion(), undefined)
     assert.equal(h.queries.length, queryCount)
     assert.equal(h.selections.length, selectionCount)

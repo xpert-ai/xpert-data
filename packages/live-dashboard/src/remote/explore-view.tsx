@@ -26,7 +26,7 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, onQue
         <Entry className="explore-entry-schedule" kicker={t.exploreScheduleKicker} title={t.exploreSchedule} description={t.exploreScheduleHint} status={t.exploreComingSoon} art={scheduleArt} onClick={() => setReserved('schedule')}/>
         <Entry className="explore-entry-extensions" kicker={t.exploreExtensionsKicker} title={t.exploreExtensions} description={t.exploreExtensionsHint} art={extensionsArt} onClick={() => setReserved('extensions')}/>
       </div>
-      <div className="mt-6 flex flex-wrap gap-3"><Button variant="ghost" onClick={() => go('resources')}><Folder/>{t.exploreManage}</Button><Button variant="ghost" onClick={() => run(() => openLibrary('data', { audience: 'public' }))}>{t.exploreBrowse}<ChevronRight/></Button></div>
+      <div className="mt-6 flex flex-wrap gap-3"><Button variant="ghost" onClick={() => go('resources')}><Folder/>{t.exploreManage}</Button></div>
     </> : <>
       <Button variant="outline" className="rounded-full" onClick={() => go('home')}><ArrowLeft/>{t.exploreBack}</Button>
       {section === 'insights' ? <header className="explore-insights-header my-10 flex items-center justify-between gap-8">

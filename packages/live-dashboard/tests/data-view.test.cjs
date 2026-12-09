@@ -41,9 +41,29 @@ test('read-only access returns no definitions and cannot execute View actions', 
   f.service.access = async () => ({ canEdit: false })
   assert.deepEqual((await f.provider.getViewData(f.context, 'data', {})).meta,
     { canEdit: false, sources: [], datasets: [], page: 1, hasMore: false })
-  for (const action of ['discover', 'dataset-save', 'dashboard-bindings']) {
+  for (const action of ['discover', 'dataset-save', 'dashboard-bindings', 'data-connections', 'data-register', 'data-use-source', 'data-use-dataset']) {
     await assert.rejects(f.provider.executeViewAction(f.context, 'data', action, { input: {} }), /DENIED/)
   }
   assert.equal(f.discoveries.length, 0)
   assert.equal(f.artifacts.size, 0)
+})
+
+
+test('database management is declared with edit permission and lists only safe connection summaries', async () => {
+  const { PermissionsEnum } = require('@xpert-ai/contracts')
+  const { DataSourceRuntimeCapability } = require('@xpert-ai/plugin-sdk')
+  const f = dataViewFixture(), id = randomUUID(), calls = []
+  f.capabilities[DataSourceRuntimeCapability.id] = { list: async actor => { calls.push(actor); return [{ id, name: 'Managed Postgres', options: { password: 'never-returned' } }] } }
+  const manifest = f.provider.getViewManifests(f.context, 'agent.workbench').find(view => view.key === 'data')
+  for (const key of ['platform.data-source.create','platform.data-source.edit','platform.data-source.types']) assert.deepEqual(manifest.clientCommands.find(command => command.key === key).permissions, [PermissionsEnum.DATA_SOURCE_EDIT])
+  const denied = await f.provider.getViewData(f.context, 'data', {})
+  assert.equal(denied.meta.canManageDataSources, false)
+  assert.equal(calls.length, 0)
+  const context = { ...f.context, permissions: [PermissionsEnum.DATA_SOURCE_VIEW,PermissionsEnum.DATA_SOURCE_EDIT] }
+  const result = await f.provider.getViewData(context, 'data', {})
+  assert.equal(result.meta.canManageDataSources, true)
+  assert.deepEqual(calls[0], {tenantId:context.tenantId,organizationId:context.organizationId,userId:context.userId})
+  assert.deepEqual(result.meta.sources.find(item=>item.source.dataSourceId===id), {source:{kind:'data-source',dataSourceId:id},name:'Managed Postgres',providers:[]})
+  assert.ok(!JSON.stringify(result).includes('never-returned'))
+  assert.equal((await f.dataSources.databases({...context,permissions:[PermissionsEnum.DATA_SOURCE_VIEW]})).length,0)
 })

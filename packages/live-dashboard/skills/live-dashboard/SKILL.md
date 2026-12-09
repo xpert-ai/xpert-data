@@ -63,6 +63,10 @@ Use the installed SKILL.md path shown in the skill catalog with `read_skill_file
 
 Read [data-validation.md](references/data-validation.md) when creating a dashboard or changing its data/Binding. Read [html-runtime.md](references/html-runtime.md) and its lifecycle example when authoring or changing HTML/JavaScript. Style-only edits preserve the saved Bindings and do not need to reconstruct upstream queries.
 
+## Reusable components
+
+When a component is selected from the library, read its attached recipe and [component integration guide](references/components.md). Use the supplied implementation with the current dashboard and real mapped fields, preserving its theme and existing content.
+
 ## Reusable visual themes
 
 Read the [style selection guide](themes/README.md) before choosing a visual system.

@@ -1,3 +1,6 @@
+import { DashboardThumbnailService } from './thumbnail.service'
+import { DashboardDataSourceService } from './data-source.service'
+import { AssetLibraryService } from './asset-library.service'
 import { AnalysisEvidenceTransfers } from './evidence/evidence-transfers'
 import { AnalysisEvidenceView, AnalysisEvidenceEditor } from './evidence/evidence-view.provider'
 import { AnalysisEvidenceRecord } from './evidence/evidence.entity'
@@ -32,7 +35,10 @@ import { LibraryExecutionResolution } from './library/execution-resolution'
 import { LibraryDatasetBindingService } from './library/dataset-binding.service'
 import { LibraryTemplateExecutionService } from './library/template-execution.service'
 import { LibraryTaskPreparationService } from './library/task-preparation.service'
+import { LibraryBuiltinComponentsService } from './library/builtin-components.service'
+import { LibraryBuiltinThemesService } from './library/builtin-themes.service'
+import { LibraryBuiltinTemplatesService } from './library/builtin-templates.service'
 import { LibraryBuiltinTasksService } from './library/builtin-tasks.service'
 import { LibraryDirectoryService } from './library/directory.service'
-@XpertServerPlugin({ imports: [TypeOrmModule.forFeature([...LIBRARY_V2_ENTITIES, AnalysisEvidenceRecord])], entities: [...LIBRARY_V2_ENTITIES, AnalysisEvidenceRecord], controllers: [DashboardProviderOptionsController], providers: [LibraryBuiltinTasksService, AnalysisEvidenceTransfers, AnalysisEvidenceView, AnalysisEvidenceEditor, AnalysisEvidenceService, AnalysisEvidenceArtifactType, AnalysisEvidenceContent, LibraryDirectoryService, LibraryExecutionResolution, LibraryDatasetBindingService, LibraryTemplateExecutionService, LibraryTaskPreparationService, LibraryCatalogService, LibraryFilesService, LibraryTransfersService, LibraryFileArtifactType, DashboardLibraryViewProvider, DashboardDatasetService, DashboardTemplateService, DashboardDatasetArtifactType, DashboardSaveRequests, DashboardArchiveService, DashboardProjectsService, DashboardMonitor, DashboardMonitorMiddleware, DashboardArtifactType, DashboardCapability, DashboardContentProvider, DashboardContentEditor, DashboardService, DashboardViewProvider, DashboardMiddleware, HtmlDashboardValidation, DashboardPresentationProvider, DashboardSharingService] })
+@XpertServerPlugin({ imports: [TypeOrmModule.forFeature([...LIBRARY_V2_ENTITIES, AnalysisEvidenceRecord])], entities: [...LIBRARY_V2_ENTITIES, AnalysisEvidenceRecord], controllers: [DashboardProviderOptionsController], providers: [DashboardThumbnailService, DashboardDataSourceService, LibraryBuiltinComponentsService, LibraryBuiltinThemesService, AssetLibraryService, LibraryBuiltinTemplatesService, LibraryBuiltinTasksService, AnalysisEvidenceTransfers, AnalysisEvidenceView, AnalysisEvidenceEditor, AnalysisEvidenceService, AnalysisEvidenceArtifactType, AnalysisEvidenceContent, LibraryDirectoryService, LibraryExecutionResolution, LibraryDatasetBindingService, LibraryTemplateExecutionService, LibraryTaskPreparationService, LibraryCatalogService, LibraryFilesService, LibraryTransfersService, LibraryFileArtifactType, DashboardLibraryViewProvider, DashboardDatasetService, DashboardTemplateService, DashboardDatasetArtifactType, DashboardSaveRequests, DashboardArchiveService, DashboardProjectsService, DashboardMonitor, DashboardMonitorMiddleware, DashboardArtifactType, DashboardCapability, DashboardContentProvider, DashboardContentEditor, DashboardService, DashboardViewProvider, DashboardMiddleware, HtmlDashboardValidation, DashboardPresentationProvider, DashboardSharingService] })
 export class LiveDashboardPlugin {}
