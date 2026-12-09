@@ -8,11 +8,14 @@ Start with **regional-sales**, a standard dashboard backed by four synthetic CSV
 
 ## Instructions for Coding Agents
 
-1. Look for an existing Xpert Platform, including a configured but stopped installation, and reuse it. Ask which instance to use if ambiguous. Preserve existing data/configuration and read applicable `AGENTS.md` instructions.
-2. Follow [Reuse an existing platform](#reuse-an-existing-platform); only [start a new platform](#start-a-local-platform) when none exists or a separate instance is requested. Investigate an unavailable or incompatible instance before replacing it.
-3. Install the latest compatible published plugins, verify their loaded versions, and reuse working accounts, models, sandbox and App setup. Complete only missing setup; use the platform UI for credentials.
-4. Create the bundled `regional-sales` standard dashboard and perform the [example checks](#create-and-check-the-example). Save a labeled demo draft without publishing.
-5. Report the platform URL, whether it was reused or created, installed plugin versions and actual verification results. For unfinished steps, give the specific blocker and next action.
+- **Start with read-only checks.** Read the applicable `AGENTS.md` and identify existing Xpert Platform instances, including configured instances that are stopped. Check which services and data they share. Before changing an organization or project resource, identify its destination from the user’s instructions and the information the current account can access.
+- **Carry authorized work through verification.** Once the target and scope are clear, make routine setup decisions, resolve recoverable errors, and verify the result without asking for confirmation at each step. Preserve existing data and configuration.
+- **Group decisions that need the user.** If the checks leave a choice only the user can make, ask about all known outstanding decisions in one message and explain the options and their effects. Examples include choosing between two plausible destinations for a draft or stopping a service outside the agreed scope. Continue authorized work that is independent of the answer.
+
+1. Follow [Reuse an existing platform](#reuse-an-existing-platform); only [start a new platform](#start-a-local-platform) when none exists or a separate instance is requested. Investigate an unavailable or incompatible instance before replacing it.
+2. Install the latest compatible published plugins, verify their loaded versions, and reuse working accounts, models, sandbox and App setup. Complete only missing setup; use the platform UI for credentials.
+3. Create the bundled `regional-sales` standard dashboard and perform the [example checks](#create-and-check-the-example). Save a labeled demo draft without publishing.
+4. Report the platform URL, whether it was reused or created, installed plugin versions and actual verification results. For unfinished steps, give the specific blocker and next action.
 
 ## Reuse an existing platform
 
