@@ -29,12 +29,12 @@
 需要新建本地平台时，准备 Node.js 22.14+ 和已启动的 Docker，然后在仓库根目录运行（无需安装源码依赖）：
 
 ```sh
-node tools/quickstart.mjs start
+node tools/quickstart.mjs start --build-browser
 ```
 
-打开 **http://localhost:8800**，创建管理员，再按[新手步骤](docs/getting-started.zh-CN.md)检查插件更新、配置模型，在 Explore 初始化实时看板应用。区域销售标准示例：全部区域 **50,000 元**、East **12,000 元**、West **18,000 元**。
+打开 **http://localhost:8800**，创建管理员，再按[新手步骤](docs/getting-started.zh-CN.md)检查插件更新、配置模型，在 Explore 初始化实时看板应用。从**探索示例 → 分析与洞察**启动**酒店经营分析**，用随附的 720 条合成预订记录创建 HTML 看板。
 
-[完整新手步骤与排错](docs/getting-started.zh-CN.md)包含工具准备、模型配置、复制即用的指令、筛选与刷新验收。标准示例无需业务数据库或 HTML Browser Runtime。首次下载需要时间；可显式指定原生 ARM 镜像，本机源码构建沙箱使用 `start --build-sandbox`。
+[完整新手步骤与排错](docs/getting-started.zh-CN.md)包含工具准备、模型配置、示例卡片的启动方式、筛选与刷新验收。任务自带数据集和 HTML 模板。首次下载需要时间；可显式指定原生 ARM 镜像，本机源码构建沙箱使用 `start --build-sandbox`。
 
 ## 可以做什么
 
@@ -116,7 +116,7 @@ AI 创作需要已配置且支持工具调用的模型。可以复用平台中�
 
 **体验前需要业务数据库或 Data Xpert 吗？**
 
-不需要。第一个示例使用随附的四行 CSV 数据，之后再通过[所需适配器](docs/analytics-providers.md)接入自己的文件、数据库或 Data Xpert 资源。
+不需要。第一个示例使用随附的 720 条合成预订记录，之后再通过[所需适配器](docs/analytics-providers.md)接入自己的文件、数据库或 Data Xpert 资源。
 
 **必须使用 Codex 等 Coding Agent 吗？**
 
@@ -124,7 +124,7 @@ AI 创作需要已配置且支持工具调用的模型。可以复用平台中�
 
 **先选标准看板还是 HTML 看板？**
 
-先体验区域销售标准示例，无需 Browser Runtime。HTML 看板支持自定义布局，需要兼容的[浏览器运行时](docs/deployment.md#local-html-browser-runtime)。
+先体验「探索示例」中的酒店经营分析 HTML 模板。HTML 看板支持自定义布局，需要兼容的[浏览器运行时](docs/deployment.md#local-html-browser-runtime)。
 
 **“实时”代表看板一直自动更新吗？**
 

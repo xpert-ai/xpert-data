@@ -29,12 +29,12 @@ Already have Xpert Platform running or configured? [Reuse it and install or upda
 For a new local platform, with Node.js 22.14+ and Docker running, use this from the repository root (no source dependency installation required):
 
 ```sh
-node tools/quickstart.mjs start
+node tools/quickstart.mjs start --build-browser
 ```
 
-Open **http://localhost:8800**, create an administrator, then follow the [walkthrough](docs/getting-started.md) to check plugin updates, configure a model and initialize Live Dashboard in Explore. The regional sales standard example totals **CNY 50,000** across all regions, **CNY 12,000** for East and **CNY 18,000** for West.
+Open **http://localhost:8800**, create an administrator, then follow the [walkthrough](docs/getting-started.md) to check plugin updates, configure a model and initialize Live Dashboard in Explore. Start **Hotel operations** in **Explore examples → Analysis & insights** to create an HTML dashboard from 720 bundled synthetic bookings.
 
-The [beginner walkthrough](docs/getting-started.md) includes prerequisites, model setup, a copyable prompt, expected results and troubleshooting. This example needs no business database or HTML Browser Runtime. Initial downloads take time; native ARM images can be selected explicitly. A local sandbox source build is available with `start --build-sandbox`.
+The [beginner walkthrough](docs/getting-started.md) includes prerequisites, model setup, the example task, expected results and troubleshooting. The task supplies its dataset and HTML template. Initial downloads take time; native ARM images can be selected explicitly. A local sandbox source build is available with `start --build-sandbox`.
 
 ## What you can build
 
@@ -128,7 +128,7 @@ AI authoring needs a configured model that supports tool calling. Reuse an autho
 
 **Do I need a business database or Data Xpert to try it?**
 
-No. The first example uses four bundled CSV rows. Connect your own files, databases or Data Xpert resources later through the [providers you need](docs/analytics-providers.md).
+No. The first example uses 720 bundled synthetic bookings. Connect your own files, databases or Data Xpert resources later through the [providers you need](docs/analytics-providers.md).
 
 **Do I have to use Codex or another coding agent?**
 
@@ -136,7 +136,7 @@ No. The README prompt is a setup shortcut; you can follow the [manual walkthroug
 
 **Should I start with a standard or HTML dashboard?**
 
-Start with the standard regional-sales example; it needs no Browser Runtime. HTML dashboards offer custom layouts and require a compatible [Browser Runtime](docs/deployment.md#local-html-browser-runtime).
+Start with the Hotel operations HTML template in Explore examples. HTML dashboards offer custom layouts and require a compatible [Browser Runtime](docs/deployment.md#local-html-browser-runtime).
 
 **Does “live” mean the dashboard updates continuously?**
 

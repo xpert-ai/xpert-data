@@ -4,7 +4,7 @@ In the authoring Assistant, click **Open views** to open **Explore examples**, t
 
 [简体中文：从零开始](getting-started.zh-CN.md) · [Deployment](deployment.md) · [Development](development.md)
 
-Start with **regional-sales**, a standard dashboard backed by four synthetic CSV rows. It needs no business database, ontology service or HTML Browser Runtime. AI authoring still requires a model with tool calling and a configured sandbox.
+Use **Hotel operations** (酒店经营分析, `hotel-operations`) in **Explore examples → Analysis & insights** for the first demo. The task includes an HTML dashboard template and 720 synthetic hotel bookings from 2024. It shows booking trends, cancellations and estimated room charges. The data ships with the plugin and requires no user upload or business database.
 
 ## Instructions for Coding Agents
 
@@ -14,7 +14,7 @@ Start with **regional-sales**, a standard dashboard backed by four synthetic CSV
 
 1. Follow [Reuse an existing platform](#reuse-an-existing-platform); only [start a new platform](#start-a-local-platform) when none exists or a separate instance is requested. Investigate an unavailable or incompatible instance before replacing it.
 2. Install the latest compatible published plugins, verify their loaded versions, and reuse working accounts, models, sandbox and App setup. Complete only missing setup; use the platform UI for credentials.
-3. Create the bundled `regional-sales` standard dashboard and perform the [example checks](#create-and-check-the-example). Save a labeled demo draft without publishing.
+3. Start the **Hotel operations** task from its Explore card and send the prepared request with its attachments. The demo request authorizes use of the bundled data. Open the saved HTML draft, [demonstrate the filters and refresh](#create-and-check-the-example), and leave it unpublished.
 4. Report the platform URL, whether it was reused or created, installed plugin versions and actual verification results. For unfinished steps, give the specific blocker and next action.
 
 ## Reuse an existing platform
@@ -32,7 +32,7 @@ Check current installations, resolve each package's latest published stable vers
 
 Use the host's supported system-plugin installation/update flow as a Super Admin in the Default tenant. Install missing packages or update older versions, preserve configuration, and skip already-current packages. Follow required activation/restart steps and confirm the versions actually loaded. Let the Coding Agent research the commands and APIs appropriate to that deployment.
 
-Continue with [assistant setup](#configure-the-assistant), reusing existing models, sandbox, application and project. Update application resources/templates when needed while preserving customizations. Install other [data providers](analytics-providers.md) only as required.
+Check that the host has a healthy Linux Browser Runtime binding for HTML validation. A native macOS API needs a compatible Linux runtime provider. See [HTML runtime setup](deployment.md#local-html-browser-runtime). Continue with [assistant setup](#configure-the-assistant), reusing existing models, sandbox, application and project. Update application resources/templates when needed while preserving customizations. Install other [data providers](analytics-providers.md) only as required.
 
 ## Start a local platform
 
@@ -42,16 +42,16 @@ Use this path when no platform is already configured, or when a separate evaluat
 git clone https://github.com/xpert-ai/xpert-data.git
 cd xpert-data
 node tools/quickstart.mjs doctor
-node tools/quickstart.mjs start
+node tools/quickstart.mjs start --build-browser
 ```
 
-No pnpm install or source build is needed. This starts released images/plugins, not locally edited source. Initial image downloads and plugin installation can take several minutes. Default released API/Web images are amd64. Set `XPERT_DATA_API_IMAGE`, `XPERT_DATA_WEB_IMAGE` and `XPERT_DATA_NSJAIL_IMAGE` before first start to use other published images. Set `XPERT_DATA_API_PLATFORM=linux/arm64` and `XPERT_DATA_WEB_PLATFORM=linux/arm64` for native ARM64 API/Web images. NsJail follows the Docker architecture and is checked before services change. For an explicit local developer build, run `node tools/quickstart.mjs start --build-sandbox`; this builds pinned official source and reuses the result while preserving secrets and data. NsJail uses privileged Docker mode. Use this setup only for local evaluation on a trusted machine.
+Quickstart uses released platform images and plugins. The flag builds the development Browser Runtime into the Linux API image for HTML validation. Initial image downloads and plugin installation can take several minutes. Default released API/Web images are amd64. Set `XPERT_DATA_API_IMAGE`, `XPERT_DATA_WEB_IMAGE` and `XPERT_DATA_NSJAIL_IMAGE` before first start to use other published images. Set `XPERT_DATA_API_PLATFORM=linux/arm64` and `XPERT_DATA_WEB_PLATFORM=linux/arm64` for native ARM64 API/Web images. NsJail follows the Docker architecture and is checked before services change. For an explicit local developer build, run `node tools/quickstart.mjs start --build-sandbox`; this builds pinned official source and reuses the result while preserving secrets and data. NsJail uses privileged Docker mode. Use this setup only for local evaluation on a trusted machine.
 
 Quickstart starts pinned versions and does not upgrade plugins automatically. Once ready, follow the same [plugin update steps](#install-or-update-the-required-plugins), keeping the corresponding `PLUGINS` entries in `.quickstart/.env` aligned while preserving other configuration.
 
 Open the **application guide URL** printed after startup succeeds. Updated Xpert builds preserve the App destination through account creation, select a sole available organization or ask you to choose, then continue application setup. On older platform builds, select your organization in the sidebar and reopen the same guide URL. Random service secrets are stored in ignored `.quickstart/.env`; data uses the `openxpertdata-local` Compose project's named volumes. Database/Redis ports are not exposed. Repeated starts preserve configuration and data.
 
-Before the first start, use `XPERT_DATA_WEB_PORT=8900 XPERT_DATA_API_PORT=8901 node tools/quickstart.mjs start` to avoid occupied ports. On PowerShell, set these via `$env:XPERT_DATA_WEB_PORT="8900"` and `$env:XPERT_DATA_API_PORT="8901"`. Existing `.quickstart/.env` takes precedence; when changing ports, also update its `API_BASE_URL` and `CLIENT_BASE_URL`.
+Before the first start, use `XPERT_DATA_WEB_PORT=8900 XPERT_DATA_API_PORT=8901 node tools/quickstart.mjs start --build-browser` to avoid occupied ports. On PowerShell, set these via `$env:XPERT_DATA_WEB_PORT="8900"` and `$env:XPERT_DATA_API_PORT="8901"`. Existing `.quickstart/.env` takes precedence; when changing ports, also update its `API_BASE_URL` and `CLIENT_BASE_URL`.
 
 ```sh
 node tools/quickstart.mjs status
@@ -64,40 +64,32 @@ node tools/quickstart.mjs start
 
 1. Reuse an authorized model that supports tool calling and verify it works. If none is configured, add one inline in application setup (use platform model settings on older builds). Quickstart includes the OpenAI Compatible provider; install another provider only if needed. Enter new credentials in the platform UI.
 2. Open **Explore → Live Dashboard**. Reuse completed setup; for a missing installation, choose **Initialize**, select the model and complete setup. No embedding model or knowledge base is required.
-3. Open **Live Dashboard Assistant** and select an existing suitable project, or create “My first dashboard” when needed. If the composer says a new project will be created on send, send the example prompt below directly. Resolve missing resource or sandbox checks before authoring; retain the host's configured sandbox provider and verify tool execution and workspace file access.
+3. Open **Live Dashboard Assistant** and select an existing suitable project, or create “My first dashboard” when needed. If the composer says a new project will be created on send, use the project picker to establish the project for the Explore task. Resolve missing resource or sandbox checks before authoring; retain the host's configured sandbox provider and verify tool execution and workspace file access.
 
 The start command writes a temporary file from the API and reads it through an actual sandbox command, verifying the connection and shared volume before reporting success. Native plugin loading and Assistant initialization/publication are separate steps. API/Web health does not verify model execution or application acceptance.
 
 ## Create and check the example
 
-The welcome screen offers the self-contained regional sales demo and a real-data entry. Sales overview and production quality are HTML examples that require Browser Runtime. Superstore additionally requires an authorized published Data Xpert SuperstoreOrders model. These prerequisites are not included in the one-click starter environment; read the corresponding recipe before using those examples.
-
-Send:
-
-> Read the complete regional-sales recipe in the live-dashboard skill. Create a new regional sales dashboard in the current Project using its bundled demo file and standard chart definition. Verify region filters, sales amounts and detail rows; do not substitute another example or unrelated existing project data. Execute real queries and two filter checks, then save a labeled demo draft without publishing.
-
-You can also choose the regional sales starter on the assistant welcome screen and send the filled prompt, or use **Start with a working example → Try demo** in the workbench. These use the same recipe prompt.
-
-Open the draft resource card. After deploying this plugin candidate or its subsequent release, new regional-sales drafts show **Verify saved example**. This executes all/East/West/refresh queries and reopens the exact draft revision; a mismatch or changed revision prevents success. Reopening the page requires a fresh check. **Continue with my data** inserts an editable prompt without starting another run. Existing 0.9.0 drafts can use the manual checks below. Also inspect the rendered chart and detail rows:
+1. In the authoring Assistant, select **Open views → Explore examples → Analysis & insights**. On **酒店经营分析** (Hotel operations), choose **Start this task**. Its catalog key is `hotel-operations`.
+2. Send the request the card places in the composer, keeping the attached dataset and `task-recipe-v2.json`. The recipe binds the bundled booking data to the HTML template. Sending the card's prepared request preserves that binding.
+3. Wait for the draft save to succeed, then open its dashboard card. Show the rendered booking KPIs, monthly trend, channel breakdown and booking details. Exercise the controls in the saved dashboard:
 
 | Action | Expected result |
 | --- | --- |
-| All regions | Four detail rows, CNY **50,000** total |
-| East | CNY **12,000**, chart and details agree |
-| West | CNY **18,000**, chart and details agree |
-| Refresh | West remains selected; CNY **18,000** |
-| Return to all | CNY **50,000** |
-| Close and reopen | The same dashboard remains in the same project |
+| Show all bookings | 720 bookings, 561 retained, 22.1% cancellation rate |
+| Select **City Hotel** | 360 bookings, 281 retained |
+| Also select **Direct** in the channel filter | 120 bookings, 94 retained, EUR 57,085 in estimated room charges |
+| Refresh | Both filters stay selected and the figures still match |
+| Clear both filters | The original 720 bookings return |
+| Close and reopen the saved draft | The same HTML dashboard opens in the same project and remains unpublished |
 
-Ask the assistant to rename the current dashboard while preserving its data and filter. Verify it updates the same dashboard. Publish through the UI after reviewing the draft. These are synthetic data, not business results. See the [recipe and expected values](../packages/live-dashboard/skills/live-dashboard/examples/regional-sales/README.md).
-
-`sales-overview` is a separate **HTML** example and requires Browser Runtime. Once the standard example works, connect your own authorized CSV/JSON/XLSX or follow [provider configuration](analytics-providers.md).
-
-For HTML examples in the Quickstart evaluation stack, run `node tools/quickstart.mjs start --build-browser`. It builds and checks the browser dependencies, then persists the API image and explicit development mode. On an existing platform, use its Browser Runtime configuration instead. The Quickstart option uses the platform's development-only Local Browser Runtime; production needs an isolated Runtime Provider. See [local HTML setup](deployment.md#local-html-browser-runtime).
+Leave the draft open for the user and report the values observed. Totals include every matching booking. The detail table displays up to 100 rows. The room-charge metric estimates charges on retained reservations in this synthetic dataset. See the [bundled dataset and template](../packages/live-dashboard/scripts/hotel-package.cjs).
 
 ## Troubleshooting
 
 For the Quickstart stack, run `doctor` for Docker prerequisites, `status` for API/Web reachability and `logs` for recent service errors. For a reused platform, use its existing health checks and service logs. On download failure, check networking/proxy settings; retrying Docker downloads reuses downloaded layers. On timeout, distinguish downloads, plugin installation and schema initialization before retrying.
+
+If the save fails at the HTML stage with `DASHBOARD_HTML_VALIDATION_UNAVAILABLE`, verify the Browser Runtime binding before retrying. Keep the prepared task and its bundled data.
 
 If Explore has no Live Dashboard entry, verify both plugins loaded and host compatibility. Missing models need provider setup. File/tool failures need a healthy sandbox and a fresh conversation after repair. Missing sources may indicate the wrong organization/project or missing access; do not broaden permissions to hide query failures.
 
