@@ -1,5 +1,46 @@
 # @xpert-ai/plugin-live-dashboard
 
+## 0.10.0
+
+### Minor Changes
+
+- 6cfb7c1: Add guided dataset setup with CSV/JSON preview, source inspection, query reuse, and permission-aware platform database connection forms. Include six analysis templates, 43 visual themes, and 37 reusable components with previews and composer handoff.
+
+  Provide PostgreSQL dataset bindings from inspected table metadata, with quoted identifiers, explicit fields, primary-key grain, and preserved numeric types.
+
+### Patch Changes
+
+- 086b9a3: Reuse scoped project and dashboard picker results across popover openings, deduplicate in-flight requests, and keep results until a relevant change. Invalidate cached lists on context changes, returning to the view, explicit refresh, and successful dashboard mutations.
+- 6cfb7c1: Redesign the asset library around a compact grouped list with aligned metadata, collapsible sections and accessible row actions. Default to the list layout, remove repeated card titles and placeholder covers, and preserve folder navigation, search, grid layout and scoped document opening across responsive and dark themes.
+- 6cfb7c1: Show shared group assets only for a host-verified group conversation and normalize stale shared-page links when outside a group. Unify asset header button height, radius, icon size and spacing using theme density.
+- 6cfb7c1: Compact the asset library header using theme-scaled spacing and add lazy static dashboard thumbnails to grid cards. Generate authorized, version-pinned previews in the managed Browser Runtime, cache images per actor, and preserve them across Workbench tab switches.
+- 6cfb7c1: Default dashboard views to compact density and follow the host density root-size token across header spacing, actions and portalled menus. Preserve explicitly selected standard density.
+- 6cfb7c1: Open dashboard resource cards directly in their resolved document tabs, preserving catalog identity, title and historical version selection. Remove the asset library's legacy card redirect so opening a dashboard no longer creates an extra asset library tab.
+- 92c14e1: Guide first-time users from the regional sales starter to a saved draft. Keep recipe provenance and live data checks in the plugin, verify all/East/West/refresh results against the same draft revision, and offer an editable next request for their own data. Document the generic platform handoff and explicit native sandbox image/build options.
+
+  Limit welcome shortcuts to the self-contained regional sales demo and a real-data entry. Label HTML and Superstore example prerequisites explicitly.
+
+  Use the existing Explore examples view as the default entry for the authoring Assistant and expose dashboard, template and data navigation. Preserve existing document keys and keep contextual editors available without adding app navigation to unrelated Assistants.
+
+  Shorten the Assistant greeting and Explore descriptions, strengthen themed navigation-card surfaces and focus feedback, and identify scheduled tasks as coming soon. Animate each card's illustration layers and arrow on hover or keyboard focus, while respecting reduced-motion preferences.
+
+  Make the entire Explore card a stable click target and keep its arrow decorative, without a separate button background.
+
+  Simplify the Analysis & insights showcase to a hero and example gallery. Keep private/public resource management in its existing entry, remove hidden showcase filters, and reveal contextual task shortcuts on hover or keyboard focus. Preserve setup requirements, import, pagination and read-only permissions.
+
+  Let built-in Explore tasks start without a manual ZIP import. Package each task with its dependency graph, import it privately on explicit Start, reuse exact versions, and prepare the existing composer draft with scoped files. Preserve conflict checks, external requirements and user-controlled sending.
+
+  Honor the published Assistant file policy when preparing a task before a project exists, while retaining current-project file scope and host authorization.
+
+  Allow example provenance to survive ordinary edits and be cleared explicitly when switching to real data. Pull an uncached API image for the requested platform before preparing the local Browser Runtime, while reusing cached images and preserving architecture checks.
+
+- 4adade1: Add explicit data-definition sharing consent to the dashboard share dialog, with scoped dependency review, stale-consent protection and clear partial-success handling. Requires a host exposing the optional analytics definition sharing capability; older hosts retain private-dependency checks.
+- 35a49de: Build against the published SDK while detecting the optional definition-sharing extension at runtime. Keep private dependencies blocked on older or incomplete hosts, preserve explicit consent and authorization checks on capable hosts, and document the compatibility boundary.
+- 9a028ab: Connect WebTools to the dashboard author template and guide public-data examples through retrieval, source verification, project dataset registration and query-backed draft creation. Version updated web tasks without overwriting previously imported examples, and allow supported dimensions to complete with explicit data gaps.
+- 6cfb7c1: Preserve Add Data, Explore and template library state when only the conversation changes within the same Project or Assistant. Continue invalidating old requests, resume interrupted list and detail reads after reconnection, reset conversation-specific preparation status, and reset views on Project changes or unknown context invalidations.
+- 88ce1ea: Report unavailable HTML validation infrastructure as a nonretryable environment failure, preserving the requested HTML output instead of suggesting page rewrites or a standard-dashboard fallback.
+- 6cfb7c1: Preserve cached asset lists and pending reads when returning to a Workbench tab. Refresh lists on explicit refresh, mutations and context changes instead of every visibility change.
+
 ## 0.9.1
 
 ### Patch Changes
