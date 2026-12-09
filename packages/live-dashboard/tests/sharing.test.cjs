@@ -257,3 +257,36 @@ test('older hosts and definitions the current user cannot share remain blocked',
   await assert.rejects(f.sharing.share(f.owner, { artifactId: f.artifactId, versionMode: 'latest' }))
   assert.equal(f.links.length, 0)
 })
+
+test('absent and incomplete definition sharing extensions keep private dependencies blocked', async () => {
+  for (const sharing of [undefined, null, false, {}, { inspect: async () => [] },
+    { authorizeOrganization: async () => {} }, { inspect: true, authorizeOrganization: async () => {} },
+    { inspect: async () => [], authorizeOrganization: true }]) {
+    const f = privateDefinitions()
+    f.capabilities['platform.analytics.definitions'] = { sharing }
+    const state = await f.sharing.inspect(f.owner, f.artifactId)
+    assert.equal(state.dataSharing, null)
+    assert.ok(state.issues.some(issue => issue.code === 'ANALYTICS_DEFINITION_PRIVATE'))
+    await assert.rejects(f.sharing.share(f.owner, { artifactId: f.artifactId, versionMode: 'latest' }))
+    assert.equal(f.grants.length, 0)
+    assert.equal(f.links.length, 0)
+  }
+})
+
+test('definition sharing extension preserves method receivers and rechecks capability availability', async () => {
+  const { definitionSharing } = require('../dist/lib/definition-sharing-compat')
+  const state = { definitionId: randomUUID(), name: 'Owned', revision: 'a'.repeat(64), visibility: 'private', canShare: true }
+  const api = {
+    state,
+    async inspect() { return [this.state] },
+    async authorizeOrganization() { this.state.visibility = 'organization' }
+  }
+  const authoring = { sharing: api }, runtime = { get: () => authoring }
+  const capability = definitionSharing(runtime)
+  assert.equal(capability, api)
+  assert.deepEqual(await capability.inspect(), [state])
+  await capability.authorizeOrganization()
+  assert.equal(state.visibility, 'organization')
+  delete authoring.sharing
+  assert.equal(definitionSharing(runtime), undefined)
+})

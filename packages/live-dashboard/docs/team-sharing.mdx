@@ -49,8 +49,10 @@ description: 分享已发布版本，保持数据访问权限、草稿和编辑�
 
 插件 Workbench actions：`share-status`、`share`、`revoke-share`。仅通过受权 View Host 调用，服务再次检查 Artifact 创建者和 host。团队分享使用 `shareKey: team-readonly`、`organization_all`、禁下载和严格 HTML 规则，URL 由平台生成。
 
-`share-status.dataSharing` 返回当前正式版本的去重依赖及确认修订值。`share` 的可选 `dataConsent: {confirmed: true, revision}` 只确认服务端生成的清单，不接受客户端指定其他定义 ID。插件调用公开 SDK `AnalyticsDefinitionAuthoringApi.sharing`，平台对整批定义校验当前用户、组织、所有权和修订后，在短事务内更新可见范围，不创建额外定义版本。旧平台没有该可选能力时仍按原有规则阻断私有依赖。
+`share-status.dataSharing` 返回当前正式版本的去重依赖及确认修订值。`share` 的可选 `dataConsent: {confirmed: true, revision}` 只确认服务端生成的清单，不接受客户端指定其他定义 ID。平台通过 `platform.analytics.definitions` 的可选 `sharing` 扩展提供授权，对整批定义校验当前用户、组织、所有权和修订后，在短事务内更新可见范围，不创建额外定义版本。旧平台没有该可选能力时仍按原有规则阻断私有依赖。
 
-定义授权与链接创建属于不同操作：后者失败不会回滚已经明确同意的定义权限，窗口会报告已完成的授权并允许核对、重试。链接仍使用稳定的分享键，重试不会重复创建不同分享记录。发布插件前需先发布含该 SDK 类型的版本；本地联调可以用从平台构建并打包的 SDK 候选包进行类型检查，不能把本机路径写入公开依赖。
+定义授权与链接创建属于不同操作：后者失败不会回滚已经明确同意的定义权限，窗口会报告已完成的授权并允许核对、重试。链接仍使用稳定的分享键，重试不会重复创建不同分享记录。
+
+公开 SDK 3.40–3.42 尚未声明此扩展。插件使用独立的局部类型适配，并在每次使用时检查宿主同时提供 `inspect` 和 `authorizeOrganization` 方法，因此可以继续基于公开 SDK 3.40.0 构建。不会修改 SDK 全局声明、模拟授权成功或跳过类型检查。旧平台或能力不完整时，不提供一键定义授权，私有依赖继续阻断分享；原有已授权来源的分享不受影响。最低 SDK 正式包含该接口后可移除适配。发布验证必须使用公开依赖和冻结的 lockfile，不能依赖本地 SDK 候选声明。
 
 本期没有聊天消息嵌入、匿名访问、团队编辑或 Workspace 私有依赖自动共享。

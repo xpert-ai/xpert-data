@@ -245,6 +245,8 @@ The Share action publishes a link to an already published dashboard: follow the 
 
 See [team sharing and standalone pages](docs/team-sharing.mdx) and [local acceptance](docs/team-sharing-acceptance.mdx). This feature needs a host exposing the Artifact Presentation registry, API and page; it cannot be installed on an older SDK alone.
 
+Optional organization authorization for private analytics definitions is detected at runtime. A local compatibility adapter keeps the plugin buildable with published SDK 3.40.0 without modifying SDK declarations. Hosts must provide both `sharing.inspect` and `sharing.authorizeOrganization`; otherwise private dependencies remain blocked and existing authorized-source sharing is unchanged.
+
 Chat messages use the platform resource-card protocol after a successful create, update or open. The card opens the exact dashboard in Workbench; no dashboard renderer or queries are embedded in messages. See [chat resource cards](docs/chat-resource-cards.mdx).
 
 ### Delete a saved dashboard

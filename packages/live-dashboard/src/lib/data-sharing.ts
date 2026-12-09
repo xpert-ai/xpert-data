@@ -1,15 +1,13 @@
 import { createHash } from 'node:crypto'
 import type { XpertResolvedViewHostContext } from '@xpert-ai/contracts'
-import { AnalyticsDefinitionAuthoringCapability, type RuntimeCapabilityRegistry } from '@xpert-ai/plugin-sdk'
+import type { RuntimeCapabilityRegistry } from '@xpert-ai/plugin-sdk'
 import type { DashboardManifest } from './dashboard.schema'
+import { definitionSharing } from './definition-sharing-compat'
+export { definitionSharing } from './definition-sharing-compat'
 
 export type DataSharingPlan = { revision: string; definitions: Array<{
   definitionId: string; revision: string; name: string; bindingIds: string[]
 }> }
-
-export function definitionSharing(runtime: RuntimeCapabilityRegistry) {
-  return runtime.get(AnalyticsDefinitionAuthoringCapability)?.sharing
-}
 
 export function sharingActor(context: XpertResolvedViewHostContext) {
   return { tenantId: context.tenantId!, organizationId: context.organizationId!, userId: context.userId! }
