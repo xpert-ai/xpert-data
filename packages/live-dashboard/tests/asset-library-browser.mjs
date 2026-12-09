@@ -12,12 +12,15 @@ const files = [...['dashboards', 'data', 'live-dashboard-examples', 'sessions', 
 const dashboards = ['极端天气预警态势分析看板', '增长归因分析 · Demo', '增长归因分析 · Demo', '区域销售 · 演示数据'].map((title, index) => ({ artifactId: index ? `33333333-3333-4333-8333-33333333333${index}` : artifactId, title, isDraft: true, draftRevision: 1, canDelete: true, updatedAt: `2026-12-0${index === 3 ? 7 : 8}T12:00:00Z` }))
 const calls = [], commands = []
 let previewImage = ''
+let delayAssetNavigation = false
 const previewCalls = new Map()
+// Like ChatKit's local openView, reflect collection navigation when received.
+// RPC acknowledgements may arrive out of order and must not replay old queries.
 const shell = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{margin:0}iframe{border:0;width:100%;height:100dvh;display:block}</style></head><body><iframe id="view" title="Asset library" src="/view" sandbox="allow-scripts allow-forms"></iframe><script>
 const frame=document.querySelector('iframe');let revision=1,query={},theme={mode:'light',tokens:{'color.primary':'#7434ed','color.primaryForeground':'#ffffff'}},locale='zh-Hans';
 const send=m=>frame.contentWindow.postMessage({channel:'xpertai.remote_component',protocolVersion:1,instanceId:'assets',scopeRevision:revision,...m},'*');
 const init=()=>send({type:'init',initialQuery:query,theme,locale}); window.qa={visible(value){frame.hidden=!value;send({type:'visibility',visible:value})},init(next){query=next.query??query;theme=next.theme??theme;locale=next.locale??locale;init()},reset(){revision++;send({type:'hostEvent',event:{type:'view.context.changed',data:{revision}}})}};
-addEventListener('message',async event=>{if(event.source!==frame.contentWindow)return;const m=event.data;if(m.type==='ready'){init();return}if(!['requestData','executeAction','executeFileAction','requestFileAccess','invokeClientCommand'].includes(m.type))return;try{const r=await fetch('/rpc',{method:'POST',body:JSON.stringify(m)}),data=await r.json();if(!r.ok)throw Error(data.message);if(m.commandKey==='workbench.navigation.open'&&m.payload.viewKey==='live-dashboard__live-dashboard'&&!m.payload.projectId){query={parameters:m.payload.parameters??{}};init()}send({type:'actionResult',requestId:m.requestId,data})}catch(e){send({type:'error',requestId:m.requestId,message:e.message})}});
+addEventListener('message',async event=>{if(event.source!==frame.contentWindow)return;const m=event.data;if(m.type==='ready'){init();return}if(!['requestData','executeAction','executeFileAction','requestFileAccess','invokeClientCommand'].includes(m.type))return;if(m.commandKey==='workbench.navigation.open'&&m.payload.viewKey==='live-dashboard__live-dashboard'&&!m.payload.projectId){query={parameters:m.payload.parameters??{}};init()}try{const r=await fetch('/rpc',{method:'POST',body:JSON.stringify(m)}),data=await r.json();if(!r.ok)throw Error(data.message);send({type:'actionResult',requestId:m.requestId,data})}catch(e){send({type:'error',requestId:m.requestId,message:e.message})}});
 </script></body></html>`
 const server = createServer(async (req, res) => {
   try {
@@ -30,6 +33,8 @@ const server = createServer(async (req, res) => {
       data = { fileName: message.fileKey.split('/').at(-1), url: 'https://example.test/scoped-preview', mimeType: 'text/csv' }
     } else if (message.type === 'invokeClientCommand') {
       commands.push(message)
+      if (delayAssetNavigation && message.payload?.parameters?.assetSection === 'assets')
+        await new Promise(resolve => setTimeout(resolve, 100))
       data = message.commandKey === 'workbench.content.resolve' ? { success: true, navigation: { target: 'workbench.view', viewKey: 'live-dashboard__dashboard', selectionId: message.payload.resourceId, parameters: { contentId: '44444444-4444-4444-8444-444444444444' } } } : { success: true }
     } else {
       const input = message.input ?? {}
@@ -203,10 +208,17 @@ try {
   await view.getByRole('textbox', { name: '搜索资产名称' }).fill('')
   await view.getByRole('button', { name: '极端天气预警态势分析看板', exact: true }).waitFor()
   const scopes = view.getByRole('navigation', { name: '资产范围' })
+  // Blurring search persists the old query while the click opens Projects.
+  // Deliberately acknowledge that old navigation last, then verify Projects stays open.
+  delayAssetNavigation = true
+  const searchPersisted = page.waitForResponse(response => response.request().postDataJSON()?.payload?.parameters?.assetSection === 'assets')
   await scopes.getByRole('button', { name: '所有项目', exact: true }).click()
-  const projectOpened = page.waitForResponse(response => response.request().postDataJSON()?.payload?.target === 'assistant.project')
-  await view.locator('.asset-kind-project').getByRole('button', { name: 'Live Dashboard 项目', exact: true }).click()
-  await projectOpened
+  await searchPersisted
+  delayAssetNavigation = false
+  await Promise.all([
+    page.waitForResponse(response => response.request().postDataJSON()?.payload?.target === 'assistant.project'),
+    view.locator('.asset-kind-project').getByRole('button', { name: 'Live Dashboard 项目', exact: true }).click()
+  ])
   assert.ok(commands.some(item => item.payload?.target === 'assistant.project' && item.payload.projectId === projectId))
   // A retained shared URL in a private conversation returns to Project assets.
   const sharedReads=()=>calls.filter(call=>call.actionKey==='available-dashboards'&&call.input?.origin==='shared').length
