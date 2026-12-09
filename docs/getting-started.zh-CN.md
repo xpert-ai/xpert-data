@@ -8,21 +8,34 @@
 
 ## 给 Coding Agent 的执行说明
 
-收到搭建 OpenXpertData 的请求后，请按下文实际执行安装和验收：
+1. 先查找并复用已有 Xpert Platform，包括已配置但尚未启动的实例；目标不明确时请用户选择。保留配置和数据，遵循适用的 `AGENTS.md`。
+2. 按[复用现有平台](#复用现有平台)执行；仅在没有已有平台或明确要求独立环境时[新建平台](#2-启动本地平台)。已有实例不可达或不兼容时先排查，不直接另建。
+3. 安装最新兼容的已发布插件并核对实际加载版本，复用可用的账号、模型、沙箱和应用配置，仅补齐缺失项。凭据通过平台界面配置。
+4. 创建自带的 `regional-sales` 标准看板，完成[示例验收](#5-核对已保存结果)，保留演示标识并保存为草稿，不发布。
+5. 返回平台地址、复用或新建情况、插件版本及实际验收结果；未完成项说明具体阻塞和下一步。
 
-1. 克隆 [xpert-ai/xpert-data](https://github.com/xpert-ai/xpert-data) 或复用已有目录，先阅读仓库的 `AGENTS.md`。保留已有配置与数据，不停止无关服务。
-2. 检查 Node.js 22.14+、Docker 与 Compose v2、可用端口和 CPU 架构。先运行 `node tools/quickstart.mjs doctor`，再运行 `node tools/quickstart.mjs start`。NsJail 使用与 Docker 架构一致的原生镜像；没有可用镜像时，按文档使用 `start --build-sandbox` 本地构建。
-3. 验证 API、Web、沙箱执行和共享文件，完成账号与组织、模型配置以及实时看板应用初始化。需要模型凭据时，告诉用户在本机哪里填写，不要让用户把 API Key 发到聊天中。
-4. 通过实时看板助理运行自带的 `regional-sales` 标准示例，核对实际查询和已保存草稿：全部区域合计 **50,000 元**，East **12,000 元**，West **18,000 元**。验证筛选、刷新和重新打开，保留演示标识，保存为草稿，不发布。
-5. 最后给出访问地址、登录或初始化方式、验收结果，以及启动、状态检查、日志和停止命令。遇到阻塞时说明具体错误和下一步需要的操作，明确哪些检查已完成、哪些尚未完成。
+## 复用现有平台
+
+使用已有部署和 Web/API 地址，停止的服务通过原部署方式启动。无需另建平台、编译本仓库或在本机安装 Docker。`quickstart.mjs` 只管理自己的 `openxpertdata-local` 环境。
+
+### 安装或升级所需插件
+
+第一个示例需要：
+
+- `@xpert-ai/plugin-live-dashboard`
+- `@xpert-ai/plugin-analytics-files`
+
+检查已有安装，分别查询各包最新的已发布稳定版本，并验证实际宿主兼容性。各包版本可以不同，仅满足 SDK 版本范围不能证明兼容；记录选定的明确版本，使用较早版本时说明原因。
+
+由 Default 租户的超级管理员通过宿主支持的系统插件流程安装或更新。补齐缺失包、升级旧版本，保留配置，已是目标版本时跳过。按需完成激活或重启并核对实际加载版本，具体命令与 API 由 Coding Agent 根据部署方式调研。
+
+随后[准备助理](#3-初始化实时看板应用)，复用已有模型、沙箱、应用和项目；需要时更新资源或模板，保留用户定制。其他[数据适配器](analytics-providers.md)按需安装。
 
 ## 1. 准备
 
-需要 Git、Node.js 22.14+ 和已启动的 Docker Desktop（Linux 可使用 Docker Engine + Compose v2）。镜像、插件首次下载需要联网；AI 创作还需要一个支持工具调用的模型及其 API Key，请在平台页面配置。
+以下准备仅适用于没有已配置平台，或明确需要单独体验环境的情况。需要 Git、Node.js 22.14+ 和已启动的 Docker Desktop（Linux 可使用 Docker Engine + Compose v2）。镜像、插件首次下载需要联网；AI 创作还需要一个支持工具调用的模型及其 API Key，请在平台页面配置。
 
 本地体验运行 PostgreSQL、Redis、Xpert API、Web 和 NsJail。NsJail 在 Docker 内使用 privileged 模式；仅用于可信电脑上的本地体验。默认 API/Web 发布镜像为 amd64。原生 ARM64 镜像可通过下述变量指定；沙箱必须匹配 Docker 架构，启动器会在启动服务前检查，默认不触发源码构建。完整平台和沙箱镜像较大，首次启动耗时取决于网络和电脑性能，不承诺固定分钟数。
-
-已经有兼容 Xpert 平台？直接跳到第 3 步，先安装 `@xpert-ai/plugin-live-dashboard@0.9.0` 和 `@xpert-ai/plugin-analytics-files@0.9.0`。
 
 ## 2. 启动本地平台
 
@@ -38,6 +51,8 @@ node tools/quickstart.mjs start
 开发者需要在本机构建沙箱时，显式运行 `node tools/quickstart.mjs start --build-sandbox`。它从固定官方源码构建并复用本地原生镜像，保留现有密钥和数据；首次构建可能较慢。
 
 **不需要先安装 pnpm 依赖或编译本仓库。** 启动器使用公开镜像和已发布插件，仓库源码修改不会自动部署到此环境。
+
+Quickstart 启动固定版本，不会自动升级插件。就绪后按相同的[插件更新步骤](#安装或升级所需插件)继续，并同步 `.quickstart/.env` 中对应的 `PLUGINS` 版本项，保留其他配置。
 
 启动器生成随机密钥，保存在 Git 忽略的 `.quickstart/.env` 中；默认 Web 地址为 **http://localhost:8800**，API 为 `http://localhost:8801`。数据库和 Redis 不映射宿主机端口，数据存入独立 Compose 项目 `openxpertdata-local` 的命名卷。再次运行保留配置和数据。
 
@@ -62,12 +77,12 @@ node tools/quickstart.mjs start   # 再次启动
 
 ## 3. 初始化实时看板应用
 
-1. 在应用引导的“连接模型”中配置可用模型（旧平台使用模型设置页）。启动配置包含 OpenAI Compatible Provider；使用其他 Provider 时先安装对应模型插件。填写自己的服务地址、模型名和 API Key，完成连接验证。
-2. 打开 **Explore / 探索 → 实时看板 → 初始化**，选择刚配置的主模型。无需嵌入模型和知识库。
-3. 进入 **实时看板助手 / Live Dashboard Assistant**，选择或新建实时看板项目，例如“我的第一个看板”。输入框显示“新项目 · 发送后自动创建”时，可以直接发送下一步的示例请求。
-4. 确认项目与创作沙箱可用。初始化提示缺少插件或能力时，先解决该提示，再发送制作请求。
+1. 优先复用已授权且支持工具调用的模型，并验证可用。尚未配置时，在应用引导的“连接模型”中添加（旧平台使用模型设置页）。Quickstart 包含 OpenAI Compatible Provider，按需补充其他 Provider；新凭据在平台页面填写。
+2. 打开 **Explore / 探索 → 实时看板**，复用已完成的配置；应用尚未安装时选择 **初始化**，设置主模型并完成准备。无需嵌入模型和知识库。
+3. 进入 **实时看板助手 / Live Dashboard Assistant**，优先选择已有合适项目，需要时新建“我的第一个看板”。输入框显示“新项目 · 发送后自动创建”时，可以直接发送下一步的示例请求。
+4. 确认项目、助理资源和创作沙箱可用。保留宿主已配置的沙箱 Provider，验证工具执行和工作区文件访问。初始化提示缺失资源或能力时，先解决该提示，再发送制作请求。
 
-原生插件加载、应用初始化和助理发布是不同步骤；安装包后仍需完成应用引导。现有平台由管理员在 Default 租户安装 system 插件，普通用户需要项目创作权限。
+原生插件加载、应用初始化和助理发布是不同步骤；安装包后仍需核对应用准备状态。现有平台由 Default 租户的超级管理员安装或更新 system 插件，普通用户需要项目创作权限。
 
 ## 4. 复制这句话开始
 
@@ -100,6 +115,8 @@ node tools/quickstart.mjs start   # 再次启动
 
 ## 卡住时先看这里
 
+Quickstart 的 `doctor`、`status`、`logs` 命令只用于该体验环境；复用平台时，使用原部署的健康检查和服务日志。
+
 | 现象 | 下一步 |
 | --- | --- |
 | 找不到 node | 安装 Node.js 22.14+，重开终端 |
@@ -111,7 +128,7 @@ node tools/quickstart.mjs start   # 再次启动
 | 没有可选模型 | 完成模型 Provider 配置和验证；无需嵌入模型 |
 | 模型反复报工具参数错误 | 确认已读取完整配方；更换能稳定完成多步工具调用的模型。连接成功不等于示例通过 |
 | 助理无法读文件或执行工具 | 检查 NsJail 与助理沙箱配置，修复后使用新的对话 |
-| 提示 HTML / Browser Runtime 错误 | 标准示例不依赖浏览器；本地运行 HTML 示例可执行 `node tools/quickstart.mjs start --build-browser`。该选项构建浏览器依赖镜像并持久启用开发用 Browser Runtime，生产环境需配置隔离运行时。详见[部署说明](deployment.md#local-html-browser-runtime)。 |
+| 提示 HTML / Browser Runtime 错误 | 标准示例不依赖浏览器；已有平台使用其 Browser Runtime 配置。仅在 Quickstart 体验环境运行 HTML 示例时使用 `node tools/quickstart.mjs start --build-browser`，该选项构建依赖镜像并启用开发运行时；生产环境需隔离运行时。详见[部署说明](deployment.md#local-html-browser-runtime)。 |
 | 看不到文件或项目 | 核对当前组织、项目与访问权限，不要通过扩大权限掩盖查询失败 |
 
 反馈问题时附上操作步骤、系统架构、镜像版本和已去除敏感值的错误日志。不要公开 `.quickstart/.env`、模型密钥或用户数据。

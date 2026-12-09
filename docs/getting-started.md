@@ -8,17 +8,32 @@ Start with **regional-sales**, a standard dashboard backed by four synthetic CSV
 
 ## Instructions for Coding Agents
 
-When asked to set up OpenXpertData, carry out the installation and verification below:
+1. Look for an existing Xpert Platform, including a configured but stopped installation, and reuse it. Ask which instance to use if ambiguous. Preserve existing data/configuration and read applicable `AGENTS.md` instructions.
+2. Follow [Reuse an existing platform](#reuse-an-existing-platform); only [start a new platform](#start-a-local-platform) when none exists or a separate instance is requested. Investigate an unavailable or incompatible instance before replacing it.
+3. Install the latest compatible published plugins, verify their loaded versions, and reuse working accounts, models, sandbox and App setup. Complete only missing setup; use the platform UI for credentials.
+4. Create the bundled `regional-sales` standard dashboard and perform the [example checks](#create-and-check-the-example). Save a labeled demo draft without publishing.
+5. Report the platform URL, whether it was reused or created, installed plugin versions and actual verification results. For unfinished steps, give the specific blocker and next action.
 
-1. Clone [xpert-ai/xpert-data](https://github.com/xpert-ai/xpert-data) or reuse an existing checkout, then read its `AGENTS.md`. Preserve existing configuration and data, and leave unrelated services running.
-2. Check Node.js 22.14+, Docker with Compose v2, available ports and CPU architecture. Run `node tools/quickstart.mjs doctor`, then `node tools/quickstart.mjs start`. Use a native NsJail image matching Docker's architecture; if unavailable, use the documented `start --build-sandbox` option.
-3. Verify the API, Web, sandbox execution and shared files. Complete account/organization setup, model configuration and Live Dashboard initialization. When credentials are needed, show the user where to enter them locally; do not ask for API keys in chat.
-4. Use the Live Dashboard Assistant to create the bundled `regional-sales` standard example. Verify actual queries and the saved draft: all regions total **CNY 50,000**, East **CNY 12,000**, West **CNY 18,000**. Check filtering, refresh and reopening; keep the demo label and leave the draft unpublished.
-5. Return the access URL, login/setup instructions, verification results, and commands to start, check status, view logs and stop the environment. If blocked, report the exact error and next action needed, distinguishing completed checks from unfinished steps.
+## Reuse an existing platform
+
+Use the existing deployment and Web/API address; start stopped services through their original deployment procedure. No second platform, repository build or local Docker installation is required. `quickstart.mjs` manages only its own `openxpertdata-local` stack.
+
+### Install or update the required plugins
+
+The first example needs:
+
+- `@xpert-ai/plugin-live-dashboard`
+- `@xpert-ai/plugin-analytics-files`
+
+Check current installations, resolve each package's latest published stable version, and verify compatibility with the actual host. Versions may differ between packages; SDK version ranges alone do not prove compatibility. Record the selected exact versions and explain any older-version choice.
+
+Use the host's supported system-plugin installation/update flow as a Super Admin in the Default tenant. Install missing packages or update older versions, preserve configuration, and skip already-current packages. Follow required activation/restart steps and confirm the versions actually loaded. Let the Coding Agent research the commands and APIs appropriate to that deployment.
+
+Continue with [assistant setup](#configure-the-assistant), reusing existing models, sandbox, application and project. Update application resources/templates when needed while preserving customizations. Install other [data providers](analytics-providers.md) only as required.
 
 ## Start a local platform
 
-Install Git, Node.js 22.14+ and Docker Desktop (or Docker Engine with Compose v2). Start Docker, then run:
+Use this path when no platform is already configured, or when a separate evaluation instance was explicitly requested. Install Git, Node.js 22.14+ and Docker Desktop (or Docker Engine with Compose v2). Start Docker, then run:
 
 ```sh
 git clone https://github.com/xpert-ai/xpert-data.git
@@ -28,6 +43,8 @@ node tools/quickstart.mjs start
 ```
 
 No pnpm install or source build is needed. This starts released images/plugins, not locally edited source. Initial image downloads and plugin installation can take several minutes. Default released API/Web images are amd64. Set `XPERT_DATA_API_IMAGE`, `XPERT_DATA_WEB_IMAGE` and `XPERT_DATA_NSJAIL_IMAGE` before first start to use other published images. Set `XPERT_DATA_API_PLATFORM=linux/arm64` and `XPERT_DATA_WEB_PLATFORM=linux/arm64` for native ARM64 API/Web images. NsJail follows the Docker architecture and is checked before services change. For an explicit local developer build, run `node tools/quickstart.mjs start --build-sandbox`; this builds pinned official source and reuses the result while preserving secrets and data. NsJail uses privileged Docker mode. Use this setup only for local evaluation on a trusted machine.
+
+Quickstart starts pinned versions and does not upgrade plugins automatically. Once ready, follow the same [plugin update steps](#install-or-update-the-required-plugins), keeping the corresponding `PLUGINS` entries in `.quickstart/.env` aligned while preserving other configuration.
 
 Open the **application guide URL** printed after startup succeeds. Updated Xpert builds preserve the App destination through account creation, select a sole available organization or ask you to choose, then continue application setup. On older platform builds, select your organization in the sidebar and reopen the same guide URL. Random service secrets are stored in ignored `.quickstart/.env`; data uses the `openxpertdata-local` Compose project's named volumes. Database/Redis ports are not exposed. Repeated starts preserve configuration and data.
 
@@ -40,13 +57,11 @@ node tools/quickstart.mjs stop  # preserve data
 node tools/quickstart.mjs start
 ```
 
-Already have a compatible platform? Install `@xpert-ai/plugin-live-dashboard@0.9.0` and `@xpert-ai/plugin-analytics-files@0.9.0` through its administrator flow in the Default tenant, then continue below. See [deployment](deployment.md) for runtime compatibility; SDK availability alone does not prove host compatibility.
-
 ## Configure the assistant
 
-1. Configure a working model inline in application setup (use platform model settings on older builds). The local configuration includes the OpenAI Compatible provider; install another provider plugin if needed. Enter your service URL, model name and API key in the platform UI and verify the connection.
-2. Open **Explore → Live Dashboard → Initialize**, select the model and complete setup. No embedding model or knowledge base is required.
-3. Open **Live Dashboard Assistant** and create/select a dashboard project, such as “My first dashboard”. If the composer says a new project will be created on send, send the example prompt below directly. Resolve missing plugin or sandbox checks before authoring.
+1. Reuse an authorized model that supports tool calling and verify it works. If none is configured, add one inline in application setup (use platform model settings on older builds). Quickstart includes the OpenAI Compatible provider; install another provider only if needed. Enter new credentials in the platform UI.
+2. Open **Explore → Live Dashboard**. Reuse completed setup; for a missing installation, choose **Initialize**, select the model and complete setup. No embedding model or knowledge base is required.
+3. Open **Live Dashboard Assistant** and select an existing suitable project, or create “My first dashboard” when needed. If the composer says a new project will be created on send, send the example prompt below directly. Resolve missing resource or sandbox checks before authoring; retain the host's configured sandbox provider and verify tool execution and workspace file access.
 
 The start command writes a temporary file from the API and reads it through an actual sandbox command, verifying the connection and shared volume before reporting success. Native plugin loading and Assistant initialization/publication are separate steps. API/Web health does not verify model execution or application acceptance.
 
@@ -75,11 +90,11 @@ Ask the assistant to rename the current dashboard while preserving its data and 
 
 `sales-overview` is a separate **HTML** example and requires Browser Runtime. Once the standard example works, connect your own authorized CSV/JSON/XLSX or follow [provider configuration](analytics-providers.md).
 
-For HTML examples in this local evaluation environment, run `node tools/quickstart.mjs start --build-browser`. It builds and checks the browser dependencies, then persists the API image and explicit development mode. This uses the platform's development-only Local Browser Runtime; production needs an isolated Runtime Provider. See [local HTML setup](deployment.md#local-html-browser-runtime).
+For HTML examples in the Quickstart evaluation stack, run `node tools/quickstart.mjs start --build-browser`. It builds and checks the browser dependencies, then persists the API image and explicit development mode. On an existing platform, use its Browser Runtime configuration instead. The Quickstart option uses the platform's development-only Local Browser Runtime; production needs an isolated Runtime Provider. See [local HTML setup](deployment.md#local-html-browser-runtime).
 
 ## Troubleshooting
 
-Run `doctor` for Docker prerequisites, `status` for API/Web reachability and `logs` for recent service errors. On download failure, check Docker networking/proxy settings; retrying reuses downloaded layers. On timeout, distinguish downloads, plugin installation and schema initialization before retrying.
+For the Quickstart stack, run `doctor` for Docker prerequisites, `status` for API/Web reachability and `logs` for recent service errors. For a reused platform, use its existing health checks and service logs. On download failure, check networking/proxy settings; retrying Docker downloads reuses downloaded layers. On timeout, distinguish downloads, plugin installation and schema initialization before retrying.
 
 If Explore has no Live Dashboard entry, verify both plugins loaded and host compatibility. Missing models need provider setup. File/tool failures need a healthy sandbox and a fresh conversation after repair. Missing sources may indicate the wrong organization/project or missing access; do not broaden permissions to hide query failures.
 

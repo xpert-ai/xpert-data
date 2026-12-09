@@ -4,7 +4,7 @@
 
 **Claude Data 与腾讯灯塔 AI 的开源替代，连接数据、业务语义与团队协作。**
 
-[English](README.md) · [快速开始](docs/getting-started.zh-CN.md) · [架构与代码导读](docs/architecture.md) · [开发指南](docs/development.md) · [参与贡献](CONTRIBUTING.md) · [品牌素材](assets/branding/README.zh-CN.md)
+[English](README.md) · [快速开始](docs/getting-started.zh-CN.md) · [FAQ](#faq) · [社区交流](#社区交流) · [架构与代码导读](docs/architecture.md) · [开发指南](docs/development.md) · [参与贡献](CONTRIBUTING.md) · [品牌素材](assets/branding/README.zh-CN.md)
 
 在 **Xpert Platform** 上通过 AI 助手创建和持续修改有真实数据支撑的交互式看板。连接已授权的数据、预览真实查询结果、保存工作草稿，人工确认发布后即可筛选、刷新和分享。
 
@@ -13,7 +13,7 @@
 将下面这句话复制给 **Codex、Claude Code 等具备终端执行能力的 Coding Agent**：
 
 ```text
-请按照 https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.zh-CN.md 在本机搭建 OpenXpertData，完成初始化并跑通第一个看板示例。
+请按照 https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.zh-CN.md 配置 OpenXpertData，优先复用已有 Xpert Platform，安装最新兼容插件并跑通第一个看板示例。
 ```
 
 希望自己执行命令？继续阅读[体验第一个看板](#体验第一个看板)或[完整新手步骤](docs/getting-started.zh-CN.md)。
@@ -24,13 +24,15 @@
 
 ## 体验第一个看板
 
-准备 Node.js 22.14+ 和已启动的 Docker，然后在仓库根目录运行（无需安装源码依赖）：
+已经运行或配置过 Xpert Platform？[复用现有平台，安装或升级所需插件](docs/getting-started.zh-CN.md#复用现有平台)。
+
+需要新建本地平台时，准备 Node.js 22.14+ 和已启动的 Docker，然后在仓库根目录运行（无需安装源码依赖）：
 
 ```sh
 node tools/quickstart.mjs start
 ```
 
-打开 **http://localhost:8800**，创建管理员、配置模型，在 Explore 初始化实时看板应用。从[区域销售标准示例](docs/getting-started.zh-CN.md)开始：全部区域 **50,000 元**、East **12,000 元**、West **18,000 元**。
+打开 **http://localhost:8800**，创建管理员，再按[新手步骤](docs/getting-started.zh-CN.md)检查插件更新、配置模型，在 Explore 初始化实时看板应用。区域销售标准示例：全部区域 **50,000 元**、East **12,000 元**、West **18,000 元**。
 
 [完整新手步骤与排错](docs/getting-started.zh-CN.md)包含工具准备、模型配置、复制即用的指令、筛选与刷新验收。标准示例无需业务数据库或 HTML Browser Runtime。首次下载需要时间；可显式指定原生 ARM 镜像，本机源码构建沙箱使用 `start --build-sandbox`。
 
@@ -63,7 +65,7 @@ OpenXpertData 与 **Claude Data**、**腾讯灯塔 AI** 面向相同的对话式
 - **让本体系统连接业务语义与分析。** 通过 [Data Xpert 本体适配器](packages/analytics-data-xpert/README.md)发现已发布资源、调用授权的只读 Action，让看板复用业务对象与指标定义。业务语义的建模与发布见[本体工作室](https://docs.xpertai.cn/zh-Hans/data/ontology/ontology-studio)，发布后的对象与图谱探索见[本体空间](https://docs.xpertai.cn/zh-Hans/data/ontology/ontology-workspace)。
 - **与 Xpert 应用生态组合。** 将看板工具与其他 [Xpert 应用](https://github.com/xpert-ai/xpert/blob/develop/README_zh.md#官方应用)、[插件](https://github.com/xpert-ai/xpert-plugins)组合到 Assistant 和项目中，让数据查询、分析结果和支撑文档进入同一团队工作流程，并沿用平台的权限边界。
 
-从兼容的 [Xpert 宿主](docs/getting-started.md)开始，按需安装应用与 Provider。标准 renderer 仍有[可编辑源码缺口](packages/dashboard-renderer/README.md#source-availability)，当前范围详见[兼容范围与限制](#兼容范围与当前限制)。
+从兼容的 [Xpert 宿主](docs/getting-started.zh-CN.md)开始，按需安装应用与 Provider。宿主要求见[部署指南](docs/deployment.md#compatibility)。
 
 ## 代码在哪里
 
@@ -102,18 +104,53 @@ corepack pnpm pack:plugins
 
 浏览器测试见[开发指南](docs/development.md)，实际平台安装与验收见[部署指南](docs/deployment.md)。模拟环境和历史记录不能证明当前实例已经部署成功。
 
-## 兼容范围与当前限制
+## FAQ
 
-- Live Dashboard 固定使用公开 SDK/Contracts **3.40.0** 构建；宿主还必须实现对应运行时能力，安装 SDK 不等于升级服务端。
-- Token 分享支持因 Provider 而异；账户分享沿用浏览者的数据权限。
-- 资源库与内容包格式处于 Beta。
-- **渲染器源码缺口**：原仓库仅提供标准渲染器的压缩产物，没有原始可编辑组件源码和构建工程。本仓库保留原字节并记录来源，不宣称已恢复源码。看板应用、Provider 和 UI 的可编辑代码已包含。详见[渲染器说明](packages/dashboard-renderer/README.md)。
+**已经有 Xpert Platform，还需要再装一套吗？**
+
+不需要。[复用现有平台](docs/getting-started.zh-CN.md#复用现有平台)，安装或升级到最新兼容的 Live Dashboard 和 Files 发布版，沿用已有模型、沙箱和项目。
+
+**需要模型 API Key 吗？**
+
+AI 创作需要已配置且支持工具调用的模型。可以复用平台中已授权的模型，或配置自己的 Provider 及所需凭据；项目不包含模型调用费用。
+
+**体验前需要业务数据库或 Data Xpert 吗？**
+
+不需要。第一个示例使用随附的四行 CSV 数据，之后再通过[所需适配器](docs/analytics-providers.md)接入自己的文件、数据库或 Data Xpert 资源。
+
+**必须使用 Codex 等 Coding Agent 吗？**
+
+不必。README 提示词只是安装捷径，也可以按[手动步骤](docs/getting-started.zh-CN.md)操作；配置完成后，在 Xpert 的实时看板助理中创作和修改看板。
+
+**先选标准看板还是 HTML 看板？**
+
+先体验区域销售标准示例，无需 Browser Runtime。HTML 看板支持自定义布局，需要兼容的[浏览器运行时](docs/deployment.md#local-html-browser-runtime)。
+
+**“实时”代表看板一直自动更新吗？**
+
+这里指筛选或刷新时查询当前已授权的数据源，默认不会持续推送数据或自动刷新。
+
+**可以把 Quickstart 环境直接开放到公网吗？**
+
+Quickstart 用于可信的本地体验。公网部署需要配置 HTTPS、访问控制、备份和隔离执行环境，见[部署说明](docs/deployment.md)；漏洞请按[安全政策](SECURITY.md)反馈。
+
+## 社区交流
+
+微信扫描下方二维码，先添加 XpertAI 客服号，再由客服邀请加入社区交流群。
+
+<img src="assets/wechat_xpertai.jpg" alt="XpertAI 微信客服二维码" width="240" />
 
 ## 参与发展
 
-贡献入口见 [CONTRIBUTING.md](CONTRIBUTING.md)。本仓库 [Issues](https://github.com/xpert-ai/xpert-data/issues) 聚焦看板、Provider、模板和文档；通用平台问题进入 [Xpert Issues](https://github.com/xpert-ai/xpert/issues)。
+欢迎提交 Issue 和 PR，分享使用场景、反馈问题，或改进看板、数据适配器和文档。贡献入口见 [CONTRIBUTING.md](CONTRIBUTING.md)。本仓库 [Issues](https://github.com/xpert-ai/xpert-data/issues) 聚焦看板、Provider、模板和文档；通用平台问题进入 [Xpert Issues](https://github.com/xpert-ai/xpert/issues)。
 
 后续优先事项：恢复 renderer 原始源码和构建工程、维护宿主兼容范围、扩展可复现的数据适配示例。来源见[迁移记录](docs/migration.md)，漏洞报告见 [SECURITY.md](SECURITY.md)。
+
+如果 OpenXpertData 对你有帮助，欢迎点个 Star，让更多人发现它。
+
+<a href="https://star-history.com/#xpert-ai/xpert-data&Date">
+  <img src="https://api.star-history.com/svg?repos=xpert-ai/xpert-data&type=Date" alt="OpenXpertData Star 增长历史" width="600" />
+</a>
 
 ## 许可证
 

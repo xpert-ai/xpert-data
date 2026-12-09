@@ -4,7 +4,7 @@
 
 **An open-source alternative to Claude Data and Tencent Beacon AI, connecting data, business semantics and team collaboration.**
 
-[简体中文](README.zh-CN.md) · [Quick start](docs/getting-started.md) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Brand assets](assets/branding/README.md)
+[简体中文](README.zh-CN.md) · [Quick start](docs/getting-started.md) · [FAQ](#faq) · [Community](#community) · [Architecture](docs/architecture.md) · [Development](docs/development.md) · [Contributing](CONTRIBUTING.md) · [Brand assets](assets/branding/README.md)
 
 Create and continuously edit interactive, data-backed dashboards with an AI assistant on **Xpert Platform**. Connect authorized data, preview real results, save a working draft, then publish a version people can filter, refresh and share.
 
@@ -13,7 +13,7 @@ Create and continuously edit interactive, data-backed dashboards with an AI assi
 Copy this sentence into **Codex, Claude Code, or another Coding Agent with terminal access**:
 
 ```text
-Set up OpenXpertData on this computer following https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.md, complete initialization, and verify the first dashboard example.
+Set up OpenXpertData following https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.md, reusing an existing Xpert Platform when available, installing the latest compatible plugins, and verifying the first dashboard example.
 ```
 
 Prefer to run the commands yourself? Follow [Try your first dashboard](#try-your-first-dashboard) or the [full walkthrough](docs/getting-started.md).
@@ -24,13 +24,15 @@ This is the focused home for Live Dashboard, seven analytics providers, UI compo
 
 ## Try your first dashboard
 
-With Node.js 22.14+ and Docker running, use this from the repository root (no source dependency installation required):
+Already have Xpert Platform running or configured? [Reuse it and install or update the required plugins](docs/getting-started.md#reuse-an-existing-platform).
+
+For a new local platform, with Node.js 22.14+ and Docker running, use this from the repository root (no source dependency installation required):
 
 ```sh
 node tools/quickstart.mjs start
 ```
 
-Open **http://localhost:8800**, create an administrator, configure a model and initialize Live Dashboard in Explore. Start with the [regional sales standard example](docs/getting-started.md): all regions **CNY 50,000**, East **CNY 12,000**, West **CNY 18,000**.
+Open **http://localhost:8800**, create an administrator, then follow the [walkthrough](docs/getting-started.md) to check plugin updates, configure a model and initialize Live Dashboard in Explore. The regional sales standard example totals **CNY 50,000** across all regions, **CNY 12,000** for East and **CNY 18,000** for West.
 
 The [beginner walkthrough](docs/getting-started.md) includes prerequisites, model setup, a copyable prompt, expected results and troubleshooting. This example needs no business database or HTML Browser Runtime. Initial downloads take time; native ARM images can be selected explicitly. A local sandbox source build is available with `start --build-sandbox`.
 
@@ -63,7 +65,7 @@ OpenXpertData shares the conversational analytics goal of **Claude Data** and **
 - **Connect business semantics to analysis.** Use the [Data Xpert ontology provider](packages/analytics-data-xpert/README.md) to discover published resources and invoke authorized read-only Actions, reusing business objects and metric definitions. Explore how those definitions are modeled and published in [Ontology Studio](https://docs.xpertai.cn/en/data/ontology/ontology-studio).
 - **Compose with the wider Xpert ecosystem.** Combine dashboard tools with other [Xpert applications](https://github.com/xpert-ai/xpert#official-apps) and [plugins](https://github.com/xpert-ai/xpert-plugins) in Assistants and projects. Keep source data, analysis and supporting documents in the same team workflow, with the platform's existing permission boundaries.
 
-Start with a compatible [Xpert host](docs/getting-started.md) and install the applications/providers you need. The standard renderer still has an [editable-source gap](packages/dashboard-renderer/README.md#source-availability); see [compatibility and limits](#compatibility-and-limits) for the current scope.
+Start with a compatible [Xpert host](docs/getting-started.md) and install the applications/providers you need. Host requirements are covered in the [deployment guide](docs/deployment.md#compatibility).
 
 ## Repository map
 
@@ -114,18 +116,53 @@ corepack pnpm pack:plugins
 
 See [development](docs/development.md) for browser tests and [deployment](docs/deployment.md) for actual host acceptance. Mocks and historical records do not establish current deployment success.
 
-## Compatibility and limits
+## FAQ
 
-- Live Dashboard pins public SDK/Contracts **3.40.0** for development. A compatible host must implement the required capabilities; installing an SDK does not upgrade a server.
-- Token sharing is provider-specific. Account sharing retains the viewer's source permissions.
-- The resource library and content package format are beta.
-- **Renderer source gap:** upstream supplied compressed browser assets without the original editable widget sources/build project. We preserve those bytes and provenance, and do not claim to have recovered that source. Application, provider and UI sources are included. See [renderer source status](packages/dashboard-renderer/README.md).
+**I already have Xpert Platform. Do I need another installation?**
+
+No. [Reuse your platform](docs/getting-started.md#reuse-an-existing-platform), install or update the Live Dashboard and Files plugins to the latest compatible published versions, and keep your existing models, sandbox and projects.
+
+**Do I need a model API key?**
+
+AI authoring needs a configured model that supports tool calling. Reuse an authorized model on your platform, or configure your own provider and its required credentials. Model usage is not included.
+
+**Do I need a business database or Data Xpert to try it?**
+
+No. The first example uses four bundled CSV rows. Connect your own files, databases or Data Xpert resources later through the [providers you need](docs/analytics-providers.md).
+
+**Do I have to use Codex or another coding agent?**
+
+No. The README prompt is a setup shortcut; you can follow the [manual walkthrough](docs/getting-started.md). Once configured, create and edit dashboards with the Live Dashboard Assistant in Xpert.
+
+**Should I start with a standard or HTML dashboard?**
+
+Start with the standard regional-sales example; it needs no Browser Runtime. HTML dashboards offer custom layouts and require a compatible [Browser Runtime](docs/deployment.md#local-html-browser-runtime).
+
+**Does “live” mean the dashboard updates continuously?**
+
+It means filtering or refreshing queries the current authorized data source. Continuous streaming and automatic refresh are not enabled by default.
+
+**Can I expose the Quickstart environment on the internet?**
+
+Quickstart is for trusted local evaluation. For a public deployment, configure HTTPS, access control, backups and isolated execution runtimes; see [deployment](docs/deployment.md). Report vulnerabilities through the [security policy](SECURITY.md).
+
+## Community
+
+Scan the QR code with WeChat to add the XpertAI support account, then ask to be invited to the community group.
+
+<img src="assets/wechat_xpertai.jpg" alt="XpertAI WeChat support account QR code" width="240" />
 
 ## Contribute
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md). Use this repository's [Issues](https://github.com/xpert-ai/xpert-data/issues) for Live Dashboard work; generic platform problems belong in [Xpert](https://github.com/xpert-ai/xpert/issues).
+Issues and PRs are welcome: share a use case, report a bug, or improve dashboards, providers and documentation. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Use this repository's [Issues](https://github.com/xpert-ai/xpert-data/issues) for Live Dashboard work; generic platform problems belong in [Xpert](https://github.com/xpert-ai/xpert/issues).
 
 Next priorities: recover the original renderer source/build, maintain documented host compatibility, and expand reproducible provider examples. See [migration provenance](docs/migration.md) and [security reporting](SECURITY.md).
+
+If OpenXpertData is useful to you, a star helps others discover it.
+
+<a href="https://star-history.com/#xpert-ai/xpert-data&Date">
+  <img src="https://api.star-history.com/svg?repos=xpert-ai/xpert-data&type=Date" alt="OpenXpertData Star History" width="600" />
+</a>
 
 ## License
 

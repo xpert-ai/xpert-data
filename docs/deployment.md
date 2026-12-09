@@ -1,10 +1,16 @@
 # Deployment and acceptance
 
-Eight native plugins retain their npm names and system level; install them with tenant scope in the platform's Default tenant. Assistant initialization/publication is separate from native installation.
+Eight native plugins retain their npm names and system level. Install or update them through the Super Admin system-plugin flow in the platform's Default tenant; the host assigns their system scope. Assistant initialization/publication is separate from native installation.
+
+## Existing platform: released packages
+
+Prefer an existing Xpert instance. Follow [Reuse an existing platform](getting-started.md#reuse-an-existing-platform) or [复用现有平台](getting-started.zh-CN.md#复用现有平台) to select the latest compatible published packages, update them through the host, verify activation and reuse App setup. Keep deployment-managed package pins aligned; a source build or second platform is unnecessary.
 
 ## Local first-use environment
 
 For a new user, follow the [English](getting-started.md) or [Chinese walkthrough](getting-started.zh-CN.md). `node tools/quickstart.mjs start` uses `docker/compose.yml`, pinned public platform/runner image digests, Live Dashboard/Files 0.9.0 and OpenAI Compatible 0.0.10. It does not build local plugin changes. The selected API image contains SDK/Contracts 3.41.0; application compatibility must still be checked through the walkthrough.
+
+The launcher manages only `openxpertdata-local` and preserves `.quickstart/.env` on later starts. After startup, follow the [plugin update procedure](getting-started.md#install-or-update-the-required-plugins); its pinned baseline is not an automatic latest-release policy.
 
 The local stack has independent named volumes and loopback-only Web/API ports (8800/8801 by default), with no host database/Redis ports. The API uses Docker volume mode, sharing `/sandbox` with the runner for persistent projects and workspace skills. The gateway accepts uploads up to 50 MB. `.quickstart/.env` is generated once with random secrets and restrictive file permissions. `stop` preserves data. The runner is privileged, and cgroup limits are disabled for Docker Desktop compatibility; this is a local evaluation configuration, not a production isolation profile. Never point this stack at production data.
 
@@ -14,7 +20,13 @@ Image updates require checking both schema initialization and application behavi
 
 Live Dashboard, Files, PostgreSQL and MySQL develop against SDK/Contracts 3.40.0. Other providers retain their declared ranges. The host must implement consumed capabilities; HTML requires Browser Runtime, scripts require compute runtime. SQL drivers remain external. Do not patch platform source for this repository migration.
 
+- Token sharing is provider-specific; account sharing retains the viewer's source permissions.
+- The resource library and content package format are beta.
+- The standard renderer preserves upstream browser bundles; original editable widget sources are not included. See [renderer source availability](../packages/dashboard-renderer/README.md#source-availability).
+
 ## Package and install
+
+Use this path when validating source changes. For published npm packages on an existing host, use the [released-package workflow](#existing-platform-released-packages) above.
 
 ```sh
 corepack pnpm test
