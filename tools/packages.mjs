@@ -14,7 +14,7 @@ export async function plugins() {
   return result
 }
 export function run(command, args, cwd = root) {
-  const result = spawnSync(command, args, { cwd, stdio: 'inherit', env: { ...process.env, NX_DAEMON: 'false' } })
+  const result = spawnSync(command, args, { cwd, stdio: 'inherit', env: process.env })
   if (result.error) throw result.error
   if (result.status !== 0) throw new Error(`${command} failed with exit ${result.status}`)
 }

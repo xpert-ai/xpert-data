@@ -4,7 +4,7 @@ import { root } from './packages.mjs'
 
 async function walk(directory) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
-    if (['node_modules', 'dist', '.git', '.nx', 'artifacts'].includes(entry.name)) continue
+    if (['node_modules', 'dist', '.git', 'artifacts'].includes(entry.name)) continue
     const file = join(directory, entry.name)
     if (entry.isDirectory()) await walk(file)
     else if (entry.name === 'docs.json') {

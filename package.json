@@ -13,9 +13,9 @@
     "url": "https://github.com/xpert-ai/xpert-data.git"
   },
   "scripts": {
-    "build": "nx run-many -t build --parallel=1",
-    "test": "nx run-many -t test --parallel=1",
-    "typecheck": "nx run-many -t typecheck --parallel=1",
+    "build": "corepack pnpm -r --workspace-concurrency=1 run build",
+    "test": "corepack pnpm -r --workspace-concurrency=1 run test",
+    "typecheck": "corepack pnpm -r --workspace-concurrency=1 run typecheck",
     "verify": "node tools/verify.mjs",
     "pack:plugins": "node tools/pack.mjs",
     "test:browser": "node tools/browser.mjs",
@@ -26,7 +26,6 @@
     "test:archive": "node tools/verify-archives.mjs"
   },
   "devDependencies": {
-    "nx": "21.6.3",
     "@changesets/cli": "2.31.1",
     "typescript": "5.9.2",
     "@types/node": "20.19.9",

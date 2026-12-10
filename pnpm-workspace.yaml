@@ -8,5 +8,4 @@ minimumReleaseAgeExclude:
 allowBuilds:
   '@nestjs/core': true
   esbuild: true
-  nx: true
   unrs-resolver: true

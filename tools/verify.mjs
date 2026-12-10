@@ -2,7 +2,7 @@ import { plugins, root, run } from './packages.mjs'
 import { readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 
-run('corepack', ['pnpm', 'exec', 'nx', 'run', 'plugin-dev-harness:build'])
+run('corepack', ['pnpm', '--filter', 'plugin-dev-harness', 'run', 'build'])
 for (const { directory, manifest } of await plugins()) {
   run(process.execPath, ['tools/check-plugin-metadata.mjs', '--package', relative(root, directory)])
   run(process.execPath, ['tools/plugin-dev-harness/dist/index.js', '--workspace', directory, '--plugin', manifest.name])

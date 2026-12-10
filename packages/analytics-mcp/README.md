@@ -36,8 +36,8 @@ Disabling the platform tool must reject the same saved Binding; this tests platf
 authorization revocation, not OAuth revocation at the public service.
 
 ```sh
-# Run from the xpertai workspace, using the published SDK pinned in the lockfile.
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-mcp:test
+# Run from the xpert-data repository root, using the published SDK pinned in the lockfile.
+corepack pnpm --filter @xpert-ai/plugin-analytics-mcp run test
 ```
 
 No dashboard renderer changes are required. Saving, filtering, refreshing and reopening

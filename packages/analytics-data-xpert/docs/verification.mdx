@@ -17,11 +17,11 @@ fetch time and `fromCache: false` after the normal authorization and read-only A
 
 ## Local verification
 
-From the xpertai workspace:
+From the xpert-data repository root:
 
 ```sh
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-data-xpert:test
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-data-xpert:typecheck
+corepack pnpm --filter @xpert-ai/plugin-analytics-data-xpert run test
+corepack pnpm --filter @xpert-ai/plugin-analytics-data-xpert run typecheck
 ```
 
 Tests start a disposable local HTTP fixture and use synthetic Actor Tokens. They verify:

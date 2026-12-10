@@ -1,10 +1,10 @@
 # plugin-dev-harness
 
-Minimal NestJS container for plugin loading/lifecycle validation across multiple plugin workspaces in `xpert-plugins`.
+Minimal NestJS container for plugin loading/lifecycle validation in `xpert-data` and other plugin workspaces.
 
 ## What It Does
 
-- Loads a plugin package from a target workspace (`xpertai`, `community`, or any custom folder).
+- Loads a plugin package from a target workspace.
 - Validates plugin shape (`meta` + `register`).
 - Reads optional config JSON and validates it via plugin schema when available.
 - Boots a minimal NestJS `ApplicationContext`.
@@ -24,7 +24,7 @@ node dist/index.js --workspace <path> --plugin <package> [--config <file>] [--ve
 Required:
 
 - `--workspace`: plugin workspace root (must contain `package.json`)
-- `--plugin`: plugin package name (for example `@xpert-ai/plugin-lark`)
+- `--plugin`: plugin package name (for example `@xpert-ai/plugin-live-dashboard`)
 
 Optional:
 
@@ -35,17 +35,13 @@ Optional:
 ## Quick Start
 
 ```bash
-pnpm -C plugin-dev-harness install
-pnpm -C plugin-dev-harness build
-pnpm -C xpertai exec nx build @xpert-ai/plugin-lark
-node plugin-dev-harness/dist/index.js --workspace ./xpertai --plugin @xpert-ai/plugin-lark
+corepack pnpm install --frozen-lockfile
+corepack pnpm --filter plugin-dev-harness run build
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run build
+node tools/plugin-dev-harness/dist/index.js --workspace . --plugin @xpert-ai/plugin-live-dashboard
 ```
 
-If your local Node is v22+, run with Node 20 for better package compatibility:
-
-```bash
-npx -y node@20 plugin-dev-harness/dist/index.js --workspace ./xpertai --plugin @xpert-ai/plugin-lark
-```
+Run these commands from the `xpert-data` root with the Node version required by the root `package.json`.
 
 ## Notes
 
@@ -80,8 +76,8 @@ acceptance; provider-specific outcomes are recorded in `agent-plugins/README.md`
 
 ## Troubleshooting
 
-- `ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL Command "xpertai" not found`
-  Use `pnpm -C xpertai exec nx build ...` (include `exec`).
+- A focused command finds no package
+  Run it from the repository root and use the full package name with `corepack pnpm --filter <package> run build`.
 - `Cannot find module '@metad/store'` while loading lark plugin
   Use `@metad/store` `3.6.7` in `xpertai/integrations/lark/package.json` (the published `3.7.5` package is missing runtime build output).
 - `Cannot access 'STATE_VARIABLE_HUMAN' before initialization` on Node 22

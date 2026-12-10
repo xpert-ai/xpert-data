@@ -7,7 +7,7 @@
 需要包含 Analytics Runtime、Sandbox Job invocation、`compute/node-python/v1` 的平台版本，以及满足 `readOnlyWorkspace` 等隔离要求的 Runtime Provider。本次接口变更需要配套平台的 canonical Analytics Contracts/SDK；发布前的源码验证方式见仓库 Analytics 发布说明。
 
 ```sh
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-workspace-script:test
+corepack pnpm --filter @xpert-ai/plugin-analytics-workspace-script run test
 node scripts/build-action.mjs --verify # 在本插件目录执行
 ```
 

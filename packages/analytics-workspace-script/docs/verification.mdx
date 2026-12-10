@@ -11,11 +11,11 @@ description: "检查暂存代码、实际插件包和 Sandbox Action；区分本
 
 ## 自动化检查
 
-在 xpertai 工作区使用固定版本的 Corepack pnpm：
+在 xpert-data 仓库根目录使用固定版本的 Corepack pnpm：
 
 ```sh
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-workspace-script:test
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-workspace-script:verify:dist
+corepack pnpm --filter @xpert-ai/plugin-analytics-workspace-script run test
+corepack pnpm --filter @xpert-ai/plugin-analytics-workspace-script run verify:dist
 ```
 
 检查路径限制、Actor/Artifact ACL、输出契约、来源预检、CSV、精确数值和截断传播；

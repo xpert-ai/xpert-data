@@ -107,6 +107,8 @@ Use Node.js 22.14+ and the exact pnpm version declared in `package.json`:
 
 ```sh
 corepack pnpm install --frozen-lockfile
+corepack pnpm build
+corepack pnpm typecheck
 corepack pnpm test
 corepack pnpm verify
 corepack pnpm pack:plugins

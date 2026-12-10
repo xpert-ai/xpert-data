@@ -9,11 +9,11 @@ Development dependencies pin published SDK/contracts 3.40.0, which export Analyt
 AnalyticsQueryProvider, AnalyticsDiscoveryResult and DataSourceRuntimeCapability. No local
 platform links are required. The host must provide the corresponding runtime capabilities.
 
-From the xpertai workspace:
+From the xpert-data repository root:
 
 ```sh
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-mysql:test
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-mysql:typecheck
+corepack pnpm --filter @xpert-ai/plugin-analytics-mysql run test
+corepack pnpm --filter @xpert-ai/plugin-analytics-mysql run typecheck
 ```
 
 From the plugin repository:
@@ -53,7 +53,7 @@ using that engine's DDL, then insert those rows. Administrative fixture writes a
 from the read-only provider. The test itself performs no fixture mutations.
 
 ```sh
-XPERT_MYSQL_ANALYTICS_TEST_CONFIG=/private/test-config.json corepack pnpm exec nx run @xpert-ai/plugin-analytics-mysql:test:integration
+XPERT_MYSQL_ANALYTICS_TEST_CONFIG=/private/test-config.json corepack pnpm --filter @xpert-ai/plugin-analytics-mysql run test:integration
 ```
 
 Without the variable the real-engine test explicitly skips. With it, assertions verify

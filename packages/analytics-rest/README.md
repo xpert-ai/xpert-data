@@ -5,4 +5,4 @@ The Live Dashboard Agent generates this provider’s Definition through `analyti
 
 Requires a host and SDK exporting `RestClientRuntimeCapability` (`platform.rest.client`). The canonical Analytics interface requires published Contracts/SDK 3.26.1 or newer; follow [the verification and release guide](../../docs/analytics-providers.md).
 
-See [configuration](docs/configuration.mdx), [verification](docs/verification.mdx) and the [example catalog](examples/sales.json). Run `corepack pnpm exec nx test @xpert-ai/plugin-analytics-rest` in this package with the matching SDK, then the repository plugin lifecycle harness and metadata check before deployment.
+See [configuration](docs/configuration.mdx), [verification](docs/verification.mdx) and the [example catalog](examples/sales.json). Run `corepack pnpm --filter @xpert-ai/plugin-analytics-rest run test` in this package with the matching SDK, then the repository plugin lifecycle harness and metadata check before deployment.

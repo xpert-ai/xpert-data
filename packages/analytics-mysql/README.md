@@ -34,7 +34,7 @@ Doris supports the internal catalog only and requires database SELECT-only privi
 The shared driver does not expose a Doris read-only transaction. MySQL additionally uses
 a read-only transaction. MariaDB, RDS MySQL and StarRocks are not advertised by this package.
 
-From `xpertai`, run `corepack pnpm exec nx run @xpert-ai/plugin-analytics-mysql:test` and `typecheck`.
+From the `xpert-data` root, run `corepack pnpm --filter @xpert-ai/plugin-analytics-mysql run test` and `typecheck`.
 Development dependencies pin published SDK/contracts 3.40.0. See [verification](docs/verification.mdx)
 for real-engine tests, lifecycle, packaging and host runtime requirements.
 

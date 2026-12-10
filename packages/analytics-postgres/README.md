@@ -12,7 +12,7 @@ Table inspection also returns `metadata.binding`, a canonical row query for prev
 
 Declare region as a typed Binding parameter. parameterOrder maps names to positional values; it never splices SQL. Optional location supplies database/schema. Native output names map to stable Dataset field IDs in the platform. OIDs preserve exact int64/decimal and convert declared floating-point, boolean and timezone-aware timestamp fields. Duplicate columns fail; hasMore and transport truncation both mean partial data.
 
-Build against the current platform SDK; run `corepack pnpm exec nx run @xpert-ai/plugin-analytics-postgres:test`. The opt-in real database test needs standard PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE process variables and XPERT_POSTGRES_ADAPTER_MODULE pointing to the built PostgreSQL plugin's dist/lib/postgres-workbench.js. It verifies filtering, injection-as-data, pagination and rejected writes without creating tables.
+Build against the current platform SDK; run `corepack pnpm --filter @xpert-ai/plugin-analytics-postgres run test`. The opt-in real database test needs standard PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE process variables and XPERT_POSTGRES_ADAPTER_MODULE pointing to the built PostgreSQL plugin's dist/lib/postgres-workbench.js. It verifies filtering, injection-as-data, pagination and rejected writes without creating tables.
 
 Install the PostgreSQL database plugin and this provider through authenticated deployment. Database principal privileges remain authoritative.
 

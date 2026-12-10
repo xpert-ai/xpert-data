@@ -95,6 +95,8 @@ OpenXpertData 与 **Claude Data**、**腾讯灯塔 AI** 面向相同的对话式
 
 ```sh
 corepack pnpm install --frozen-lockfile
+corepack pnpm build
+corepack pnpm typecheck
 corepack pnpm test
 corepack pnpm verify
 corepack pnpm pack:plugins

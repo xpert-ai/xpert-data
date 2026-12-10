@@ -20,8 +20,8 @@ filtered refresh and serialization/reopening of the same Binding. The latter ver
 Binding behavior; it is not an Artifact persistence or browser reopening test.
 
 ```sh
-# In the xpertai workspace
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-mcp:test
+# In the xpert-data repository root
+corepack pnpm --filter @xpert-ai/plugin-analytics-mcp run test
 
 # In the plugin repository, after building
 node tools/plugin-dev-harness/dist/index.js --workspace ./packages/analytics-mcp --plugin @xpert-ai/plugin-analytics-mcp

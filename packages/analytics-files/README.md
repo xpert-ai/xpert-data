@@ -9,4 +9,4 @@ The Live Dashboard Agent generates this provider’s Definition through `analyti
 - [Verification](docs/verification.mdx) / [验收](docs/zh-Hans/verification.mdx)
 - [Example catalog](examples/sales.json)
 
-Development: `corepack pnpm exec nx run @xpert-ai/plugin-analytics-files:test` from `xpertai/`. Then run the repository plugin lifecycle harness and metadata check. Install at the declared system scope through the platform local deploy command; restart when requested and verify `file.table` discovery before application acceptance.
+Development: `corepack pnpm --filter @xpert-ai/plugin-analytics-files run test` from the `xpert-data` root. Then run the repository plugin lifecycle harness and metadata check. Install at the declared system scope through the platform local deploy command; restart when requested and verify `file.table` discovery before application acceptance.

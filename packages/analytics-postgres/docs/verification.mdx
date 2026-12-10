@@ -16,11 +16,11 @@ Database-principal privileges remain authoritative.
 
 ## Local checks
 
-From the xpertai workspace:
+From the xpert-data repository root:
 
 ```sh
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-postgres:test
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-postgres:typecheck
+corepack pnpm --filter @xpert-ai/plugin-analytics-postgres run test
+corepack pnpm --filter @xpert-ai/plugin-analytics-postgres run typecheck
 ```
 
 Tests cover positional values, actor/connection scope, discovery, explicit OID conversion,

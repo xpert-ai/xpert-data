@@ -27,7 +27,7 @@ corepack pnpm verify
 corepack pnpm pack:plugins
 ```
 
-These commands build and test the eight plugins through Nx, run dist-first lifecycle loading, verify generated outputs and inspect packed metadata. Builds run serially because consumers regenerate shared UI output. It does not replace installed dependencies, deploy plugins or publish packages.
+These commands build and test the eight plugins through pnpm workspace scripts, run dist-first lifecycle loading, verify generated outputs and inspect packed metadata. Builds run serially because consumers regenerate shared UI output. It does not replace installed dependencies, deploy plugins or publish packages.
 
 Optional database-driver tests require their documented database fixture; lifecycle mocks do not establish live SSO, upstream API, Docker script execution or browser acceptance. Historical acceptance records describe their original releases only.
 

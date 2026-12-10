@@ -4,20 +4,27 @@ Use Node.js 22.14+ and Corepack with the pinned root `packageManager`. SDK/contr
 
 ```sh
 corepack pnpm install --frozen-lockfile
+corepack pnpm build
+corepack pnpm typecheck
 corepack pnpm test
 corepack pnpm verify
 corepack pnpm pack:plugins
 ```
 
-Nx infers package scripts. Plugin tests include builds; UI and renderer are private workspace dependencies. The harness under `tools/plugin-dev-harness` loads compiled entries with capability/ORM mocks. It does not prove real authorization or Sandbox execution.
+`pnpm-workspace.yaml` declares the packages and shared build settings. Root build, test and typecheck scripts run package scripts serially in dependency order with `pnpm -r --workspace-concurrency=1`. The root package is excluded from recursive execution. Plugin tests include builds; Live Dashboard's build and typecheck scripts explicitly build its private UI and renderer dependencies, so focused commands also work after a fresh install. There is no task-result cache.
+
+The harness under `tools/plugin-dev-harness` loads compiled entries with capability/ORM mocks. It does not prove real authorization or Sandbox execution.
 
 For focused work:
 
 ```sh
-corepack pnpm exec nx run @xpert-ai/plugin-live-dashboard:test
-corepack pnpm exec nx run @xpert-ai/plugin-live-dashboard:verify:dist
-corepack pnpm exec nx run @xpert-ai/plugin-analytics-files:test
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run test
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run typecheck
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run verify:dist
+corepack pnpm --filter @xpert-ai/plugin-analytics-files run test
 ```
+
+To build a package and its workspace dependencies, use `corepack pnpm --filter "<package>..." --workspace-concurrency=1 run build`. To run a tool in one package directory, use `corepack pnpm --filter <package> exec <command>`. See the [pnpm filtering reference](https://pnpm.io/11.x/filtering).
 
 Generated `dist/` and packed `artifacts/` are ignored. Upstream renderer bundles are tracked vendor inputs with provenance, not reconstructed source.
 

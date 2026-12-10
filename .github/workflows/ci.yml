@@ -27,9 +27,8 @@ jobs:
       - run: corepack pnpm install --frozen-lockfile
       - run: corepack pnpm test:release
       - run: node --test tools/quickstart.test.mjs
+      - run: corepack pnpm typecheck
       - run: corepack pnpm test
-        env:
-          NX_DAEMON: 'false'
       - run: corepack pnpm verify
       - run: corepack pnpm pack:plugins
       - run: corepack pnpm exec playwright-core install --with-deps chromium

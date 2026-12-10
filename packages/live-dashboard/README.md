@@ -214,13 +214,13 @@ The standard viewer iframe allows scripts and browser file downloads. Its docume
 
 The host supplies TypeORM (`^0.3.24`) and `@nestjs/typeorm` (`^11.0.0`) as peer dependencies so plugin entities and injected repositories share the host ORM instance. Development dependencies pin the minimum versions (`0.3.24` and `11.0.0`) for compilation and lifecycle checks. The PostgreSQL tests in `tests/library-*.postgres.cjs` cover transactions, row locks, upserts and query-builder operations. Keep the host compatibility check when changing these ranges.
 
-Use the xpertai workspace's declared Corepack/pnpm. The viewer and HTML preflight bundles are built with published `@xpert-ai/plugin-sdk` 3.40.0 and `@xpert-ai/contracts` 3.40.0. The host needs the same 3.40.0 baseline for recipient lookup and token sharing. The bundled viewers use the SDK browser entry to generate secure UUIDs in embedded contexts. The interactive HTML viewer passes `allowDownloads: true`. HTML preflight calls the same mount without that option, so its sandbox stays script-only. The standard viewer sets `allow-scripts allow-downloads` on its own iframe and does not call the artifact-document mount. Development dependencies pin the Data Analytics renderer to 0.1.35. SDK 3.33.0 supplies the host-owned online resource policy, bounded query scheduler and grouped query runtime without a local SDK patch. Rebuild both the viewer and HTML preflight assets after changing the SDK; `verify:dist` checks their source fingerprints.
+Use the xpert-data repository's declared Corepack/pnpm. The viewer and HTML preflight bundles are built with published `@xpert-ai/plugin-sdk` 3.40.0 and `@xpert-ai/contracts` 3.40.0. The host needs the same 3.40.0 baseline for recipient lookup and token sharing. The bundled viewers use the SDK browser entry to generate secure UUIDs in embedded contexts. The interactive HTML viewer passes `allowDownloads: true`. HTML preflight calls the same mount without that option, so its sandbox stays script-only. The standard viewer sets `allow-scripts allow-downloads` on its own iframe and does not call the artifact-document mount. Development dependencies pin the Data Analytics renderer to 0.1.35. SDK 3.33.0 supplies the host-owned online resource policy, bounded query scheduler and grouped query runtime without a local SDK patch. Rebuild both the viewer and HTML preflight assets after changing the SDK; `verify:dist` checks their source fingerprints.
 
 ```sh
 corepack pnpm install --frozen-lockfile
-corepack pnpm exec nx build @xpert-ai/plugin-live-dashboard
-corepack pnpm exec nx test @xpert-ai/plugin-live-dashboard
-node apps/live-dashboard/tests/workbench-host.cjs
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run build
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run test
+node packages/live-dashboard/tests/workbench-host.cjs
 ```
 
 The representative host runs at http://127.0.0.1:4317. Import its `/manifest`; `/state` exposes non-secret acceptance counters. It uses the production bundle/service with in-memory capability fixtures. It proves UI protocol flow, not installed platform authentication or SSO.
