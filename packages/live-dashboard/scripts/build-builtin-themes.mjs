@@ -2,7 +2,7 @@ import { createRequire } from 'node:module'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { readThemeCover } from './theme-covers.mjs'
 const require = createRequire(import.meta.url)
-const designs = require('../src/lib/library/builtin-theme-designs.json')
+const designs = require('./content/builtin-theme-designs.json')
 const entries = require('../src/lib/library/catalog-blueprints.json')
 const { resourceV2Schema } = require('../dist/lib/library/resource-contract.js')
 const { encodePackage, reference } = require('../dist/lib/library/archive.js')
@@ -14,7 +14,7 @@ for (const spec of designs) {
   const cover = await readThemeCover(spec)
   const asset = { id: 'cover', sha256: sha256(cover), size: cover.length, mimeType: 'image/png', fileName: spec.key + '.png', purpose: 'cover', license }
   const document = resourceV2Schema.parse({ schema: 'xpert.library.resource', formatVersion: 2, kind: 'visual-theme',
-    logicalId: entry.logicalId, version: '1.0.0', catalogKey: entry.key, locale: 'zh-Hans', title: entry.translations['zh-Hans'].title, description: entry.translations['zh-Hans'].description,
+    logicalId: entry.logicalId, version: '1.1.0', catalogKey: entry.key, locale: 'zh-Hans', title: entry.translations['zh-Hans'].title, description: entry.translations['zh-Hans'].description,
     translations: Object.fromEntries(Object.entries(entry.translations).map(([locale, { title, description }]) => [locale, { title, description }])),
     categories: entry.categories, tags: [spec.design.treatment, spec.design.density], license,
     provenance: { kind: 'user-provided', description: 'Original Xpert design values and stylesheet. Cover rendered from the same implementation using synthetic analysis data. No third-party artwork or source code included.' },

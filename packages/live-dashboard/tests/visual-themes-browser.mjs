@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { themePreview } from '../scripts/theme-covers.mjs'
 const require = createRequire(import.meta.url), { chromium } = require('playwright-core')
-const designs = require('../src/lib/library/builtin-theme-designs.json')
+const designs = require('../scripts/content/builtin-theme-designs.json')
 const browser = await chromium.launch({ headless: true })
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } })

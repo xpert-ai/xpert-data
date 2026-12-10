@@ -1,0 +1,114 @@
+{
+  "id": "data",
+  "logicalId": "73aca0be-536d-4f4a-8e66-000000000101",
+  "version": "2.0.0",
+  "title": "电商订单演示数据 · 2026 H1",
+  "description": "确定性生成的合成数据，仅供演示，不代表真实经营或气象预警。",
+  "locale": "zh-Hans",
+  "categories": [
+    "demo"
+  ],
+  "tags": [],
+  "license": {
+    "identifier": "CC0-1.0",
+    "attribution": "Xpert generated synthetic demonstration data"
+  },
+  "provenance": {
+    "kind": "synthetic",
+    "description": "确定性生成的合成数据，仅供演示，不代表真实经营或气象预警。"
+  },
+  "fileName": "orders.json",
+  "columns": [
+    {
+      "key": "order_id",
+      "label": "order_id",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "identifier"
+    },
+    {
+      "key": "order_date",
+      "label": "order_date",
+      "logicalType": "date",
+      "nullable": false,
+      "role": "time"
+    },
+    {
+      "key": "user_id",
+      "label": "user_id",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "category_l1",
+      "label": "category_l1",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "category_l2",
+      "label": "category_l2",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "category_l3",
+      "label": "category_l3",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "quantity",
+      "label": "quantity",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "currency",
+      "label": "currency",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "original_amount",
+      "label": "original_amount",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "discount_amount",
+      "label": "discount_amount",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "paid_amount",
+      "label": "paid_amount",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "discount_type",
+      "label": "discount_type",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "payment_method",
+      "label": "payment_method",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    }
+  ]
+}

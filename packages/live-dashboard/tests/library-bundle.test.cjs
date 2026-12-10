@@ -29,7 +29,7 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
         directory.list({}, message.input).then(data => send({type:'actionResult',requestId:message.requestId,data:{success:true,data}}))
       }
       if (message.type === 'executeAction' && message.actionKey === 'resource-prepare-builtin-template') {
-        send({type:'actionResult',requestId:message.requestId,data:{success:true,data:{text:'Template',workspaceFiles:[{path:'tasks/template-recipe-v2.json',name:'template-recipe-v2.json',mimeType:'application/json',size:42}],skillNames:['live-dashboard']}}})
+        send({type:'actionResult',requestId:message.requestId,data:{success:true,data:{text:'Template',workspaceFiles:[{path:'tasks/authoring-reference.json',name:'authoring-reference.json',mimeType:'application/json',size:42}],skillNames:['live-dashboard']}}})
       }
       if (message.type === 'invokeClientCommand') {
         send({type:'clientCommandResult',requestId:message.requestId,data:{success:true}})
@@ -67,7 +67,7 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
     assert.equal(w.document.querySelector('[role="dialog"]'), null)
     assert.deepEqual(calls.slice(before).filter(item=>item.type==='executeAction').map(item=>item.actionKey),['resource-prepare-builtin-template'])
     await settle(() => [...w.document.querySelectorAll('button')].some(button=>button.textContent==='已填入对话' && button.disabled))
-    assert.ok(calls.find(c=>c.commandKey==='assistant.composer.insert').payload.workspaceFiles[0].name==='template-recipe-v2.json')
+    assert.ok(calls.find(c=>c.commandKey==='assistant.composer.insert').payload.workspaceFiles[0].name==='authoring-reference.json')
     const chooseTab = text => [...w.document.querySelectorAll('[role="tab"]')].find(item => item.textContent === text).dispatchEvent(new w.MouseEvent('mousedown',{bubbles:true,button:0}))
     chooseTab('视觉主题')
     await settle(() => calls.some(c=>c.actionKey==='resource-directory'&&c.input.kind==='visual-theme') && w.document.querySelectorAll('[data-catalog-entry]').length===12)

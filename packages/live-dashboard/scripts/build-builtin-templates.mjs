@@ -2,8 +2,8 @@ import { createRequire } from 'node:module'
 import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 const require=createRequire(import.meta.url)
-const {templates}=require('./analysis-template-content.cjs')
-const {html}=require('./analysis-template-html.cjs')
+const {templates}=require('../examples/analysis-templates/analysis-template-content.cjs')
+const {html}=require('../examples/analysis-templates/analysis-template-html.cjs')
 const {readTemplateCover}=await import('./template-covers.mjs')
 const {resourceV2Schema}=require('../dist/lib/library/resource-contract.js')
 const {encodePackage,reference}=require('../dist/lib/library/archive.js')
@@ -22,7 +22,7 @@ for(const spec of templates){
  const dataset=resourceV2Schema.parse({...header,logicalId:datasetId,kind:'public-dataset',title:title+' · 演示数据',description:header.provenance.description,license:dataLicense,assets:[asset],content:{dataAssetId:'data',format:'json',readerOptions:{encoding:'utf-8',rowsPath:[]},columns,statistics:{rowCount:rows.length}}})
  const art=await readTemplateCover(spec,title),image={id:'cover',sha256:sha256(art),size:art.length,mimeType:'image/png',fileName:entry.key+'.png',purpose:'cover',license}
  const document=Buffer.from(html(spec)),page={id:'page',sha256:sha256(document),size:document.length,mimeType:'text/html',fileName:spec.key+'.html',purpose:'document',license}
- const template=resourceV2Schema.parse({...header,version:'1.2.0',logicalId:entry.logicalId,kind:'analysis-template',catalogKey:entry.key,title,description:entry.translations['zh-Hans'].description,translations:Object.fromEntries(Object.entries(entry.translations).map(([locale,{title,description}])=>[locale,{title,description}])),assets:[image,page],presentation:{coverAssetId:'cover'},dependencies:[{...reference(dataset),alias:'demo',kind:'public-dataset'}],content:{inputSlots:[{key:'data',grain:spec.grain,fields:columns.map(c=>({role:c.key,label:c.label,logicalType:c.logicalType,nullable:false,required:true}))}],parameters:[],metrics:[{key:'methodology',label:spec.title,unit:'',definition:spec.method}],presentation:{type:'html',documentAssetId:'page'},requirements:{skills:[{name:'live-dashboard',required:true}],plugins:[],capabilities:[]}}})
+ const template=resourceV2Schema.parse({...header,version:'1.3.0',logicalId:entry.logicalId,kind:'analysis-template',catalogKey:entry.key,title,description:entry.translations['zh-Hans'].description,translations:Object.fromEntries(Object.entries(entry.translations).map(([locale,{title,description}])=>[locale,{title,description}])),assets:[image,page],presentation:{coverAssetId:'cover'},dependencies:[{...reference(dataset),alias:'demo',kind:'public-dataset'}],content:{inputSlots:[{key:'data',grain:spec.grain,fields:columns.map(c=>({role:c.key,label:c.label,logicalType:c.logicalType,nullable:false,required:true}))}],parameters:[],metrics:[{key:'methodology',label:spec.title,unit:'',definition:spec.method}],presentation:{type:'html',documentAssetId:'page'},requirements:{skills:[{name:'live-dashboard',required:true}],plugins:[],capabilities:[]}}})
  const archive=encodePackage({roots:[reference(template)],resources:[template,dataset],blobs:new Map([[asset.sha256,bytes],[image.sha256,art],[page.sha256,document]])}),path=new URL(entry.key+'.zip',output)
  if(verify){if(!(await readFile(path)).equals(archive))throw Error('Stale template '+entry.key)}else await writeFile(path,archive)
 }

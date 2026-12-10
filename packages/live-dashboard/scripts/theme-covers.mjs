@@ -4,10 +4,10 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
-const designs = require('../src/lib/library/builtin-theme-designs.json')
+const designs = require('./content/builtin-theme-designs.json')
 const entries = require('../src/lib/library/catalog-blueprints.json')
-const { templates } = require('./analysis-template-content.cjs')
-const { preview } = require('./analysis-template-preview.cjs')
+const { templates } = require('../examples/analysis-templates/analysis-template-content.cjs')
+const { preview } = require('../examples/analysis-templates/analysis-template-preview.cjs')
 const { themeStyles } = require('../dist/lib/library/theme-design.js')
 const directory = new URL('../assets/library/catalog/', import.meta.url)
 const hash = value => createHash('sha256').update(value).digest('hex')

@@ -6,8 +6,7 @@ import { analyticsDiscoveryRequestSchema, analyticsQueryRequestSchema } from '@x
 import { PermissionsEnum, WORKBENCH_NAVIGATION_OPEN_COMMAND, type XpertExtensionViewManifest, type XpertResolvedViewHostContext, type XpertViewActionRequest, type XpertViewQuery, type XpertViewFileAccessRequest } from '@xpert-ai/contracts'
 import { DashboardService, PLUGIN_NAME } from './dashboard.service'
 import { DashboardDatasetService } from './dataset.service'
-import { DashboardTemplateService } from './template.service'
-import { libraryPages, libraryQuerySchema, datasetSaveSchema, datasetTargetSchema, datasetDeleteSchema, templateCreateSchema, type LibraryPage } from './library.schema'
+import { libraryPages, libraryQuerySchema, datasetSaveSchema, datasetTargetSchema, datasetDeleteSchema, type LibraryPage } from './library.schema'
 import { dashboardRemoteEntry } from './remote-entry'
 import { dashboardIcon } from './dashboard-icon'
 import { FEATURE } from './view.provider'
@@ -18,7 +17,7 @@ import { assetSchema } from './library/resource-contract'
 import { executeResourceAction, resourceActions, resourceFileActions } from './library/actions'
 import { LibraryTemplateExecutionService } from './library/template-execution.service'
 import { LibraryTaskPreparationService } from './library/task-preparation.service'
-import { instantiateSchema, prepareTaskSchema, prepareBuiltinTaskSchema, executionTargetSchema } from './library/execution-contract'
+import { prepareTemplateSchema, prepareTaskSchema, prepareBuiltinTaskSchema, executionTargetSchema } from './library/execution-contract'
 
 import { LibraryBuiltinComponentsService, prepareComponentSchema } from './library/builtin-components.service'
 import { LibraryBuiltinThemesService, prepareThemeSchema } from './library/builtin-themes.service'
@@ -29,7 +28,7 @@ import { directoryQuerySchema } from './library/directory-contract'
 
 export const LIBRARY_PROVIDER = 'live-dashboard-library'
 const titles = { explore: { en_US: 'Explore examples', zh_Hans: '探索示例', zh_Hant: '探索範例' }, templates: { en_US: 'Template library', zh_Hans: '模板库', zh_Hant: '範本庫' }, data: { en_US: 'Add data', zh_Hans: '添加数据', zh_Hant: '新增資料' } }
-const actions = ['data-connections', 'data-inspect', 'data-register', 'data-use-source', 'data-use-dataset', 'data-upload', 'resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'template-create', 'dashboard-bindings']
+const actions = ['data-connections', 'data-inspect', 'data-register', 'data-use-source', 'data-use-dataset', 'data-upload', 'resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'dashboard-bindings']
 function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages.some(page => page === key)) throw new BadRequestException('DASHBOARD_VIEW_UNSUPPORTED') }
 
 /**
@@ -38,7 +37,7 @@ function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages
  */
 @ViewExtensionProvider(LIBRARY_PROVIDER)
 export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider {
-  constructor(private readonly dashboards: DashboardService, private readonly library: DashboardDatasetService, private readonly templates: DashboardTemplateService,
+  constructor(private readonly dashboards: DashboardService, private readonly library: DashboardDatasetService,
     private readonly resources: LibraryCatalogService, private readonly transfers: LibraryTransfersService,
     private readonly execution: LibraryTemplateExecutionService, private readonly tasks: LibraryTaskPreparationService, private readonly directory: LibraryDirectoryService, private readonly builtinTasks: LibraryBuiltinTasksService, private readonly builtinTemplates: LibraryBuiltinTemplatesService, private readonly builtinThemes: LibraryBuiltinThemesService, private readonly builtinComponents: LibraryBuiltinComponentsService, private readonly dataSources: DashboardDataSourceService) {}
   supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' }
@@ -96,7 +95,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       return { success: true, data: await this.tasks.prepare(context, input.releaseId, input.requestId), refresh: false }
     }
     if (action === 'resource-prepare-template') return { success: true,
-      data: await this.tasks.prepareTemplate(context, instantiateSchema.parse(request.input)), refresh: false }
+      data: await this.tasks.prepareTemplate(context, prepareTemplateSchema.parse(request.input)), refresh: false }
     // Only the Agent may create instances, preserving middleware provider restrictions.
     if (action === 'resource-execution-status') return { success: true,
       data: await this.execution.status(context, executionTargetSchema.parse(request.input).executionId), refresh: false }
@@ -116,7 +115,6 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       case 'dataset-save': data = await this.library.save(context, datasetSaveSchema.parse(request.input)); break
       case 'dataset-preview': data = await this.library.preview(context, datasetTargetSchema.parse(request.input).artifactId); break
       case 'dataset-delete': { const input = datasetDeleteSchema.parse(request.input); data = await this.library.remove(context, input.artifactId, input.expectedRevision); break }
-      case 'template-create': data = await this.templates.create(context, templateCreateSchema.parse(request.input)); break
       case 'dashboard-bindings': {
         const input = z.union([datasetTargetSchema, z.object({}).strict()]).parse(request.input)
         data = 'artifactId' in input ? (await this.dashboards.open(context, input.artifactId)).manifest : await this.dashboards.listPage(context, 1, 100)

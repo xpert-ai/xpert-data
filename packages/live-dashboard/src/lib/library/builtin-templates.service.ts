@@ -8,10 +8,10 @@ import { decodePackage, reference } from './archive'
 import { LibraryCatalogService } from './catalog.service'
 import { LibraryTransfersService } from './transfers.service'
 import { LibraryTaskPreparationService } from './task-preparation.service'
-import { instantiateSchema } from './execution-contract'
+import { prepareTemplateSchema } from './execution-contract'
 
 export const builtinTemplateKeySchema = z.object({ key: z.string().min(1).max(100) }).strict()
-export const prepareBuiltinTemplateSchema = instantiateSchema.omit({ releaseId: true }).extend({ key: builtinTemplateKeySchema.shape.key }).strict()
+export const prepareBuiltinTemplateSchema = prepareTemplateSchema.omit({ releaseId: true }).extend({ key: builtinTemplateKeySchema.shape.key }).strict()
 
 /** Bundled resources are previewed without writes and imported privately only on Prepare. */
 @Injectable()
@@ -31,7 +31,7 @@ export class LibraryBuiltinTemplatesService {
     await this.catalog.actor(context)
     const { root } = await this.bundle(key)
     return { document: root, capabilities: { canExport: false, canPublish: false, canWithdraw: false, reasons: [] },
-      execution: { supportsInstantiation: true, canPrepareTask: false, reasons: [] } }
+      execution: { canPrepareTemplate: true, canPrepareTask: false, reasons: [] } }
   }
   async prepare(context: XpertResolvedViewHostContext, raw: z.input<typeof prepareBuiltinTemplateSchema>) {
     const input = prepareBuiltinTemplateSchema.parse(raw), actor = await this.catalog.actor(context, true)

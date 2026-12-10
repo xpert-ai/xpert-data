@@ -1,0 +1,21 @@
+:root{color-scheme:light;--paper:#f4f3ed;--surface:#fffefa;--ink:#192f2c;--muted:#596c65;--line:#d7ded5;--teal:#087965;--bar:#5e9083;--risk:#a2462d;--track:#e5eae1}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+body.dark{color-scheme:dark;--paper:#152320;--surface:#20322f;--ink:#edf4eb;--muted:#afc2b9;--line:#40534b;--teal:#79d7bd;--bar:#7fa99d;--risk:#ffb399;--track:#364d43}
+main{max-width:1220px;margin:auto;padding:clamp(12px,2.4vw,30px)}
+h1,h2,p{margin:0}h1{font-family:"Songti SC","STSong",Georgia,serif;font-size:clamp(28px,4vw,42px);letter-spacing:.035em;line-height:1.18}
+h2{font-size:18px;letter-spacing:-.02em}small,.meta,footer{font-size:12px;color:var(--muted)}
+header{background:linear-gradient(105deg,#112f2a,#184338 75%,#285140);color:#fffdf1;border-radius:13px;overflow:hidden}
+.head{padding:20px 22px 15px;display:flex;align-items:center;justify-content:space-between;gap:12px}.head p{color:#c6d8c9;font-size:12px;margin-top:6px}.head time{font:15px Georgia,serif;color:#e4dec2;white-space:nowrap}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid #ffffff30}.metric{padding:12px 14px 14px 20px;min-width:0}.metric+.metric{border-left:1px solid #ffffff28}.metric p{font-size:12px;color:#c6d8c9}
+.metric output{display:block;font:clamp(23px,3.7vw,40px)/1.25 Georgia,serif;font-variant-numeric:lining-nums tabular-nums}.metric.emphasis output{color:#f3d191}
+.filters{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:14px 0 16px}
+label{min-width:0;font-size:12px;color:var(--muted)}input,select{display:block;width:100%;min-width:0;margin-top:3px;font:13px system-ui;padding:5px 6px;height:32px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink)}
+.primary,.grid{display:grid;gap:12px}.primary{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:stretch}.grid{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:14px}
+.panel{min-width:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}.primary .panel{border-top:3px solid var(--teal)}.primary .channels{border-top-color:var(--risk)}
+.panel>p{margin:3px 0 12px;font-size:12px;color:var(--muted)}.panel .legend{display:flex;align-items:center;gap:6px;margin:0;color:var(--muted);font-size:12px}.legend::before{content:"";width:18px;border-top:2px dashed var(--bar)}
+#plot-month svg{display:block;width:100%;height:auto;max-height:205px}.guide{stroke:var(--line)}.average{stroke:var(--bar);stroke-dasharray:4 4}.trend-line{fill:none;stroke:var(--teal);stroke-width:3}.point{fill:var(--surface);stroke:var(--teal);stroke-width:2}
+svg text{fill:var(--muted);font:11px system-ui}.channel-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:3px 10px;margin:9px 0}.channel-row strong{font-weight:550}.channel-row b{color:var(--risk)}.channel-row small{text-align:right;font-size:11px}
+.track{height:6px;background:var(--track);border-radius:4px;overflow:hidden}.track div{height:100%;background:var(--risk)}.row{display:grid;grid-template-columns:minmax(53px,.85fr) 1fr auto;gap:8px;margin:7px 0;align-items:center;font-size:12px}.row span{overflow-wrap:anywhere}.bar{height:5px;background:var(--bar);border-radius:2px}.rate{color:var(--muted)}
+.table{overflow:auto;margin-top:14px}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px}td,th{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin-top:10px}#error[role=alert]{color:var(--risk)}footer{margin:14px 0}
+@media(max-width:620px){.primary,.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.metric:nth-child(3){border-left:0}.metric:nth-child(n+3){border-top:1px solid #ffffff28}.filters{grid-template-columns:repeat(3,minmax(0,1fr))}.head{padding:16px;align-items:start;flex-wrap:wrap}.panel{padding:14px}}
+@media(max-width:410px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}

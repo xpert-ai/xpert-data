@@ -29,7 +29,7 @@
 3. 用 `read_skill_file` 阅读目标页的 `*.queries.json`（相对技能目录定位）。每个 binding 是查询计划，尚未包含 source；替换 payload 中发现得到的 resourceId/entityRef，并添加本次 source。字段类型、可空性、action schema 以实际发现结果为准；稳定保留 binding.id、output.datasetId、output.fields[].id 和控件 ID，HTML 使用这些名字。
 4. 每个查询包含同样的 year/region/category 参数。空字符串表示全部，通过 contains 匹配；allowedValues 严格限定工作簿中真实存在的枚举。总计 Binding 的 dimensions 必须为空，让后端执行 COUNT DISTINCT；不能把月度、子品类或分群的订单/客户数相加冒充全量。
 5. 使用 `dashboard_preview_binding` 预览每个完整 Binding。先读小文件 `checks.json`，对总计 Binding 用 `dashboard_test_filter` 验证全量、West、East、2024、Furniture 和组合筛选；`controls` 原样传全部三个值，`expectations` 选择实际存在的字段，`fieldId` 设为该字段名，`oneOf` 使用对应 case 的 summary 中原样字符串值。Data Xpert 的 int64/decimal 查询结果是字符串，oneOf 必须同类型。不要把全量计数当成区域计数；不要为验证筛选反复修改 Binding 默认值。分组查询与 `expected.json` 对照，并完成 preview 返回的 validation.suggestedCall。
-6. 调用 `dashboard_libraries`，按上表只选择 ECharts 和该页一个主题。使用 `read_skill_file` 读取目标 HTML **完整内容**（不是只读前一段）；若改用 sandbox_read_file 必须读取全部行。逐页读取、写入并保存，完成一页后再处理下一页，不在一次模型输出中重写三页。原样保留 HTML/CSS/JS，不压缩或简化。写入当前项目的新相对路径，例如 `superstore-v1/overview.html`。若路径已有不同内容，改用新的文件名，不覆盖别的 Artifact。使用 SandboxFile 工具；不需要重写模板代码或复制 10,194 行数据到 Sandbox。
+6. 调用 `dashboard_libraries` 选择 ECharts 和各页主题。用 `read_skill_file` 读取对应 HTML 参考，逐页按本次要求和实际 Binding 编写新的项目 HTML。使用 SandboxFile 写入未占用的相对路径。
 7. 对三个页面分别调用 `dashboard_create_html`：标题为 `Superstore · 零售经营总览`、`Superstore · 商品盈利分析`、`Superstore · 客户与退货分析`，传入各自全部 previewIds、原样 controls 和 libraries。预检失败则按具体错误修复后重试，不省略 Binding 或控件。**三个页面的 Binding 集合不同，不能只把标题换掉。**
 8. 收到成功的草稿回执后报告三个 Artifact 和修订，用户通过回执卡片/级联选择器打开。不要重新打开未改变的看板来确认保存；不要自动发布。
 

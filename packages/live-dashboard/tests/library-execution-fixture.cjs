@@ -62,11 +62,11 @@ async function executionFixture(db, packageBytes = encodePackage(buildExecutionP
   const saves = new DashboardSaveRequests(host.service, runtime, queue)
   const resolution = new LibraryExecutionResolution(f.catalog, f.runtime)
   const custom = new Map()
-  const bindings = new LibraryDatasetBindingService(f.catalog, host.service, { async open(_context, id) {
+  const bindings = new LibraryDatasetBindingService(f.catalog, { async open(_context, id) {
     const record = custom.get(id); if (!record) throw Error('DATASET_DENIED'); return record
   } }, f.runtime)
   const tasks = new LibraryTaskPreparationService(resolution, bindings, f.runtime)
-  const make = () => new LibraryTemplateExecutionService(db.getRepository(entities.LibraryExecutionRecord), resolution, bindings, saves, host.service)
+  const make = () => new LibraryTemplateExecutionService(db.getRepository(entities.LibraryExecutionRecord), resolution, saves, host.service)
   const prepared = await f.transfers.prepare(f.context, packageBytes, 'reuse', randomUUID())
   await f.transfers.commit(f.context, prepared.importId)
   const task = (await f.catalog.list(f.context, { kind: 'example-task' })).items[0]

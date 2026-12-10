@@ -35,17 +35,17 @@ Zero denominators display `—`. Missing/invalid fields and duplicate grains fai
 
 ## Interaction and runtime
 
-The existing hover action fills the conversation with a fixed-version recipe. It does not send a model turn automatically and does not open a template details dialog. The existing floating notification remains unchanged.
+Selecting a template attaches the reference HTML, input specification and bundled dataset to the composer. After sending, the Agent uses those files and the live-dashboard skill to author a new project HTML file.
 
-The HTML obtains data only through `xpertLiveArtifact` and the compiler's inert `xpert-template-context` field mappings. It subscribes before the first query, rerenders on host refresh, and refreshes its saved Binding. No business rows, credentials or remote CDN dependencies are embedded in production HTML.
+The HTML obtains data through the public `xpertLiveArtifact` SDK and uses the field names declared in the demo dataset. It subscribes before the first query, rerenders on host refresh, and refreshes its saved Binding. No business rows, credentials or remote CDN dependencies are embedded in production HTML.
 
 The page's selectors are **presentation controls over the complete authorized query result**, not server-side query filters. All panels and details change together. A template refresh retrieves the complete result again and preserves a valid view selection. An authorization change still takes effect at the Binding query boundary. Scoring weights change the local analysis, not the source data.
 
-Covers are screenshots of the same HTML with a build-only synthetic Dataset adapter. Normal builds verify the source and PNG hashes; they do not require a browser. The catalog SVG wraps that same PNG for the existing catalog image contract. Dark/light, small screens, keyboard controls and a details table are supported.
+Covers are screenshots of the same HTML with a build-only synthetic Dataset adapter. Normal builds verify the source and PNG hashes; they do not require a browser. The catalog displays the same PNG shipped in the template archive. Dark/light, small screens, keyboard controls and a details table are supported.
 
 ## Maintenance and validation
 
-Source modules live in `scripts/analysis-template-{content,model,view,html}.cjs`. `analysis-template-preview.cjs` is only a build/test adapter and is never embedded in the production document. Regenerate with `scripts/template-covers.mjs`, then `scripts/generate-catalog-art.mjs` and the plugin build, through the repository's Nx task runner.
+Source modules live in `examples/analysis-templates/analysis-template-{content,model,view,html}.cjs`. `analysis-template-preview.cjs` is only a build/test adapter and is never embedded in the production document. Regenerate with `scripts/template-covers.mjs`, then `scripts/generate-catalog-art.mjs` and the plugin build, through the repository's Nx task runner.
 
 Validation is split deliberately:
 

@@ -108,9 +108,8 @@ try {
   assert.equal(preparations.length, 2); assert.equal(preparations[0].input.requestId, preparations[1].input.requestId)
   assert.equal(f.jobs.size, 0, 'preparing only fills the composer')
   const draft = commands.filter(c => c.commandKey === 'assistant.composer.insert').at(-1).payload
-  const recipe = JSON.parse(f.runtime.state.files.get(draft.workspaceFiles[0].path).toString())
-  const result = await f.execution.instantiate(f.context, recipe.action.arguments, ['file.table']); await f.run(result)
-  assert.equal((await f.execution.status(f.context, result.executionId)).state, 'succeeded')
+  assert.ok(draft.workspaceFiles.some(file => file.name === 'reference.html'))
+  assert.ok(draft.workspaceFiles.some(file => file.name === 'authoring-reference.json'))
   for (const width of [390, 768]) {
     await page.setViewportSize({ width, height: 844 })
     assert.ok(await view.locator('html').evaluate(el => el.scrollWidth <= el.clientWidth + 1))
@@ -142,7 +141,7 @@ try {
   readonly = true; await page.reload(); await cards.last().waitFor()
   assert.equal(await view.getByRole('button', { name: '使用模板 · 增长归因分析', exact: true }).isEnabled(), false)
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ passed: ['six usable templates', 'category and search', 'hover and keyboard reveal', 'no details dialog', 'direct composer insert and retry', 'no automatic send', 'saved demo draft', '390/768/1440 layouts', 'touch use', 'dark compact theme', 'read-only'], screenshots }))
+  console.log(JSON.stringify({ passed: ['six usable templates', 'category and search', 'hover and keyboard reveal', 'no details dialog', 'direct composer insert and retry', 'no automatic send', 'HTML reference handoff', '390/768/1440 layouts', 'touch use', 'dark compact theme', 'read-only'], screenshots }))
 } catch (error) {
   if (page && screenshots) await page.screenshot({ animations: 'disabled', path: `${screenshots}/failure.png` })
   throw error

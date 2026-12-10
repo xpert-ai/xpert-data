@@ -1,0 +1,15 @@
+[
+  {
+    "label": "区域销售 · 直接体验",
+    "prompt": "请参考 live-dashboard 技能中的 regional-sales 文件，使用随附演示数据，在当前项目编写新的 HTML 看板。展示区域筛选、销售额对比和明细，验证查询与筛选后保存未发布的演示草稿。",
+    "starter": {
+      "title": "regionalTitle",
+      "description": "regionalDescription",
+      "prompt": "regionalPrompt"
+    }
+  },
+  {
+    "label": "使用我的数据",
+    "prompt": "使用我的业务数据制作看板，先检查当前项目可用的数据及指标口径。"
+  }
+]

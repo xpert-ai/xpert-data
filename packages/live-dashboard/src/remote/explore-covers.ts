@@ -1,12 +1,5 @@
-import hotel from '../../assets/explore/hotel-operations.webp'
-import travel from '../../assets/explore/outbound-travel.webp'
-import steam from '../../assets/explore/steam-market.webp'
-import weather from '../../assets/explore/weather-alerts.webp'
-import pareto from '../../assets/explore/category-contribution.webp'
-import ecommerce from '../../assets/explore/ecommerce-operations.webp'
-import assets from '../../assets/explore/global-assets.webp'
-import legal from '../../assets/explore/legal-defense.webp'
-import order from '../../assets/explore/order-promotion.webp'
-import cancellation from '../../assets/explore/hotel-cancellation.webp'
-
-export const exploreCovers={ 'hotel-operations':hotel,'outbound-travel':travel,'steam-market':steam,'weather-alerts':weather,'category-contribution':pareto,'ecommerce-operations':ecommerce,'global-assets':assets,'legal-defense':legal,'order-promotion':order,'hotel-cancellation':cancellation }
+/// <reference types="vite/client" />
+const images = import.meta.glob<string>('../../assets/explore/*.webp', { eager: true, import: 'default' })
+export const exploreCovers = Object.fromEntries(
+  Object.entries(images).map(([path, url]) => [path.slice(path.lastIndexOf('/') + 1, -'.webp'.length), url])
+)

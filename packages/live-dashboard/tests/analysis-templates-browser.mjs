@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createRequire} from 'node:module'
 import {mkdir} from 'node:fs/promises'
-const require=createRequire(import.meta.url),{chromium}=require('playwright-core'),{templates}=require('../scripts/analysis-template-content.cjs'),{preview}=require('../scripts/analysis-template-preview.cjs')
+const require=createRequire(import.meta.url),{chromium}=require('playwright-core'),{templates}=require('../examples/analysis-templates/analysis-template-content.cjs'),{preview}=require('../examples/analysis-templates/analysis-template-preview.cjs')
 const browser=await chromium.launch({headless:true}),page=await browser.newPage({viewport:{width:1440,height:1000}}),errors=[]
 page.on('pageerror',e=>errors.push(e.message));const output=process.env.TEMPLATE_SCREENSHOTS;if(output)await mkdir(output,{recursive:true})
 try{

@@ -17,7 +17,7 @@ function fixture() {
     async prepare(actor, bytes, mode, requestId) { calls.push({ action: 'prepare', actor, bytes, mode, requestId }); return { importId: requestId } },
     async exportFile(actor, releaseId) { calls.push({ action: 'export', actor, releaseId }); return { fileName: 'resources.zip' } }
   }
-  const provider = new DashboardLibraryViewProvider(dashboards, null, null, catalog, transfers)
+  const provider = new DashboardLibraryViewProvider(dashboards, null, catalog, transfers)
   return { calls, context, provider }
 }
 

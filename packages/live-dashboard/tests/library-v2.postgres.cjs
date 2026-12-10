@@ -179,7 +179,7 @@ test('Library V2 PostgreSQL transactions and SDK boundaries', { skip: !url }, as
   })
   await t.test('V2 view actions enforce schemas, allow read-only lists and resolve authorized ZIP grants', async () => {
     const f = services(db), g = await importGraph(f)
-    const provider = new DashboardLibraryViewProvider(f.dashboards, null, null, f.catalog, f.transfers)
+    const provider = new DashboardLibraryViewProvider(f.dashboards, null, f.catalog, f.transfers)
     const response = await provider.executeViewAction({ ...f.context, readonly: true }, 'data', 'resource-list', { input: {} })
     assert.equal(response.data.total, 4)
     await assert.rejects(provider.executeViewAction(f.context, 'data', 'resource-list', { input: { tenantId: 'injected' } }))

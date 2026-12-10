@@ -70,7 +70,8 @@ test('resource detail dialog', async t => {
       if (id === '@xpert-ai/plugin-shadcn-ui') return ui
       if (id === './bridge') return bridge
       if (/\.(svg|webp|png)$/.test(id)) return `https://assets.test/${id.split('/').at(-1)}`
-      if (['./library-catalog', './library-catalog-images', './explore-covers'].includes(id)) return load(id.slice(2) + '.ts')
+      if (id === './explore-covers') return { exploreCovers: Object.fromEntries(require('../examples/explore.json').map(({ key }) => [key, 'https://assets.test/' + key + '.webp'])) }
+      if (['./library-catalog', './library-catalog-images'].includes(id)) return load(id.slice(2) + '.ts')
       if (id === './resource-image' || id === './library-directory') return load(id.slice(2) + '.tsx')
       if (id === './library-gateway') return load('library-gateway.ts')
       if (id === './library-context') return load('library-context.ts')
@@ -86,7 +87,7 @@ test('resource detail dialog', async t => {
     item = { id: randomUUID(), kind, title: document.title, description: document.description, categories: [], features: [], requirements: [], state,
       releaseId: state === 'released' ? randomUUID() : null, version: state === 'released' ? document.version : null, coverKey, builtinKey }
     detail = { document, capabilities: { canExport: true, canPublish: false, canWithdraw: false, reasons: [], ...capabilities },
-      execution: { supportsInstantiation: true, canPrepareTask: true, reasons: [] } }
+      execution: { canPrepareTemplate: true, canPrepareTask: true, reasons: [] } }
     changed = 0; closed = 0; failInsert = false; calls.length = 0; downloads.length = 0
     await act(async () => root.render(React.createElement(ResourceDetail, { key: ++mount, item, t: messages,
       data: { canEdit, datasets, sources: [], page: 1, hasMore: false }, onClose() { closed++ }, onChanged() { changed++ } })))
@@ -94,7 +95,7 @@ test('resource detail dialog', async t => {
   await t.test('uninstalled entries stay informational and never fetch or prepare content', async () => {
     await reset({ state: 'planned', coverKey: 'analysis-template-growth-attribution.svg' })
     assert.match(document.querySelector('[role=dialog]').textContent, new RegExp(messages.shellPlanned))
-    assert.equal(document.querySelector('[role=dialog] img').src, 'https://assets.test/analysis-template-growth-attribution.svg')
+    assert.equal(document.querySelector('[role=dialog] img').src, 'https://assets.test/analysis-template-growth-attribution.png')
     assert.equal(calls.length, 0); assert.equal(button(messages.exploreUse), undefined)
   })
   await t.test('example preparation inserts files and skills without sending, and retry keeps the same intent', async () => {

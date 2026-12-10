@@ -1,0 +1,32 @@
+[
+  {
+    "id": "regional-sales",
+    "version": 1,
+    "presentation": "standard",
+    "control": "region",
+    "dimension": "region",
+    "measure": "amount",
+    "expected": { "East": 12000, "North": 9000, "South": 11000, "West": 18000 },
+    "queries": [
+      { "step": "all", "label": "exampleCheckAll", "value": null },
+      { "step": "east", "label": "exampleCheckEast", "value": "East" },
+      { "step": "west", "label": "exampleCheckWest", "value": "West" },
+      { "step": "refresh", "label": "exampleCheckRefresh", "value": "West" }
+    ]
+  },
+  {
+    "id": "regional-sales",
+    "version": 2,
+    "presentation": "html",
+    "control": "region",
+    "dimension": "region",
+    "measure": "amount",
+    "expected": { "East": 12000, "North": 9000, "South": 11000, "West": 18000 },
+    "queries": [
+      { "step": "all", "label": "exampleCheckAll", "value": null },
+      { "step": "east", "label": "exampleCheckEast", "value": "East" },
+      { "step": "west", "label": "exampleCheckWest", "value": "West" },
+      { "step": "refresh", "label": "exampleCheckRefresh", "value": "West" }
+    ]
+  }
+]

@@ -2,14 +2,18 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { AnalyticsBinding } from '@xpert-ai/contracts'
+import catalog from '../../skills/live-dashboard/examples/catalog.json'
 import { z } from 'zod/v3'
 import {
   analyticsBindingSchema, analyticsOptionsSchema, type AnalyticsDefinitionAuthoringApi, type AnalyticsAuthoringScope, type WorkspaceFilesApi
 } from '@xpert-ai/plugin-sdk'
 
-// These skill recipes ship a synthetic CSV and a file.table definition. The Superstore recipe uses a governed ontology.
-export const exampleIdSchema = z.enum(['regional-sales', 'sales-overview', 'production-quality'])
-export const EXAMPLE_SOURCE_GUIDANCE = 'For an explicitly requested bundled demo (regional-sales, sales-overview, production-quality), including a choice made earlier in this conversation, first call analytics_definition_register with only exampleId set to that exact key. When the request matches a returned prepared query, pass its previewRequest unchanged to dashboard_preview_binding. For other requests start from the returned canonical binding. Preserve its source, datasetId, revision and contractHash. Use its actual fields as aggregate inputs, and the aggregate alias as output.sourceField. Preview the requested query before saving. A registered source with similar fields or a similar name is a different dataset. For named registered business sources use dashboard_list_sources as usual.'
+// Only trusted, packaged CSV recipes are eligible for file.table registration.
+const csvRecipes = catalog.examples
+  .filter(recipe => recipe.dataMode === 'synthetic-demo' && recipe.data.includes('demo.csv'))
+  .map(recipe => recipe.key)
+export const exampleIdSchema = z.enum(csvRecipes as [string, ...string[]])
+export const EXAMPLE_SOURCE_GUIDANCE = `For an explicitly requested bundled demo (${exampleIdSchema.options.join(', ')}), including a choice made earlier in this conversation, first call analytics_definition_register with only exampleId set to that exact key. When the request matches a returned prepared query, pass its previewRequest unchanged to dashboard_preview_binding. For other requests start from the returned canonical binding. Preserve its source, datasetId, revision and contractHash. Use its actual fields as aggregate inputs, and the aggregate alias as output.sourceField. Preview the requested query before saving. A registered source with similar fields or a similar name is a different dataset. For named registered business sources use dashboard_list_sources as usual.`
 const recipeMetadata = z.object({ path: z.string(), name: z.string().min(1) })
 
 export async function registerExampleSource(

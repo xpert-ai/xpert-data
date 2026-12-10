@@ -5,8 +5,8 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const require = createRequire(import.meta.url)
-const { templates } = require('./analysis-template-content.cjs')
-const { preview } = require('./analysis-template-preview.cjs')
+const { templates } = require('../examples/analysis-templates/analysis-template-content.cjs')
+const { preview } = require('../examples/analysis-templates/analysis-template-preview.cjs')
 const directory = new URL('../assets/library/catalog/', import.meta.url)
 const hash = bytes => createHash('sha256').update(bytes).digest('hex')
 export async function readTemplateCover(spec) {

@@ -1,0 +1,86 @@
+{
+  "id": "data",
+  "logicalId": "73aca0be-536d-4f4a-8e66-000000000102",
+  "version": "2.0.0",
+  "title": "极端天气预警演示数据 · 2026-10",
+  "description": "确定性生成的合成数据，仅供演示，不代表真实经营或气象预警。",
+  "locale": "zh-Hans",
+  "categories": [
+    "demo"
+  ],
+  "tags": [],
+  "license": {
+    "identifier": "CC0-1.0",
+    "attribution": "Xpert generated synthetic demonstration data"
+  },
+  "provenance": {
+    "kind": "synthetic",
+    "description": "确定性生成的合成数据，仅供演示，不代表真实经营或气象预警。"
+  },
+  "fileName": "weather.json",
+  "columns": [
+    {
+      "key": "alert_id",
+      "label": "alert_id",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "identifier"
+    },
+    {
+      "key": "issued_date",
+      "label": "issued_date",
+      "logicalType": "date",
+      "nullable": false,
+      "role": "time"
+    },
+    {
+      "key": "province",
+      "label": "province",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "city",
+      "label": "city",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "latitude",
+      "label": "latitude",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "longitude",
+      "label": "longitude",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "hazard",
+      "label": "hazard",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "level",
+      "label": "level",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "issuing_authority",
+      "label": "issuing_authority",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    }
+  ]
+}

@@ -71,6 +71,31 @@ test('single-dataset discovery exposes an executable binding and distinct safe d
   assert.equal(result.rows.length, 2)
 })
 
+test('preview identifies the invalid query position and its valid keys before reading any rows', async () => {
+  const f = fixture()
+  const binding = (await f.provider.discover({}, f.context)).items[0].metadata.binding
+  const query = { ...binding.payload, groupBy: ['region'], aggregates: [{ key: 'count', operation: 'count' }], select: ['region', 'count'] }
+  const field = { id: 'count', sourceField: 'count', label: 'Count', logicalType: 'int64', nullable: false, role: 'measure' }
+  const output = { ...binding.output, fields: [field] }
+  const check = (payload, expected, fields = [field]) =>
+    assert.rejects(f.provider.execute({ ...binding, payload, output: { ...output, fields } }, {}, f.context),
+      error => error.diagnostic?.stage === 'validation' && expected.test(error.diagnostic.message))
+  await check({ ...query, groupBy: ['arrival_month'] }, /groupBy\[0\].*"arrival_month".*region, amount/)
+  await check({ ...query, aggregates: [{ key: 'total', operation: 'sum', column: 'bucket' }] }, /aggregates\[0\].column.*bucket.*region, amount/)
+  await check({ ...query, select: ['amount'] }, /select\[0\].*amount.*region, count/)
+  await check({ ...query, select: ['region'] }, /fields\[0\].sourceField.*count.*Valid keys here: region\./)
+  await check(query, /fields\[0\].logicalType.*count.*int64/, [{ ...field, logicalType: 'decimal' }])
+  await check(query, /fields\[0\].nullable.*count.*false/, [{ ...field, nullable: true }])
+  assert.equal(f.state.reads, 0)
+  const result = await f.provider.execute({ ...binding, payload: query, output }, {}, f.context)
+  assert.equal(result.rows.length, 2)
+  f.state.access = false
+  const invalid = { ...binding, payload: { ...query, groupBy: ['arrival_month'] } }
+  for (const method of ['execute', 'authorizeResultReuse']) {
+    await assert.rejects(f.provider[method](invalid, {}, f.context), ForbiddenException)
+  }
+})
+
 for (const method of ['authorizeGroupSharing', 'authorizeTokenSharing']) test(`${method} requires exact source project management, not merely readable file metadata`, async () => {
   const f = fixture()
   await assert.rejects(f.provider[method](f.binding, f.context), /SHARING_UNAVAILABLE/)

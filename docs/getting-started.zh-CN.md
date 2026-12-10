@@ -90,7 +90,7 @@ node tools/quickstart.mjs start   # 再次启动
 ## 4. 从探索示例启动酒店经营分析
 
 1. 在制作助理中打开 **打开视图 → 探索示例 → 分析与洞察**，找到**酒店经营分析**（`hotel-operations`），点击**开始此任务**。
-2. 直接发送卡片填入输入框的请求，保留随附的预订数据和 `task-recipe-v2.json`。配方已将示例数据与 HTML 模板绑定，无需再选择数据源。
+2. 发送卡片准备的请求，保留预订数据、`reference.html` 和 `authoring-reference.json`。助理读取 live-dashboard 技能，验证数据绑定，参考页面布局，按本次要求编写新的 HTML 看板。
 3. 等待草稿保存成功，打开结果卡片。向用户展示页面中的预订指标、月度趋势、渠道结构和预订明细。
 
 ## 5. 核对已保存结果
@@ -106,7 +106,7 @@ node tools/quickstart.mjs start   # 再次启动
 | 清除两个筛选条件 | 恢复 720 条预订 |
 | 关闭后重新打开草稿 | 同一项目中的同一 HTML 看板可打开，仍为未发布草稿 |
 
-保留打开的草稿，向用户报告实际看到的数值。房费按合成数据中未取消预订的每日房价和晚数估算。见[示例数据与模板](../packages/live-dashboard/scripts/hotel-package.cjs)。
+保留打开的草稿，向用户报告实际看到的数值。房费按合成数据中未取消预订的每日房价和晚数估算。见[示例数据与模板](../packages/live-dashboard/examples/hotel-operations)。
 
 ## 卡住时先看这里
 

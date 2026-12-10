@@ -3,7 +3,6 @@ import { WORKBENCH_NAVIGATION_OPEN_COMMAND, type WorkbenchNavigationOpenPayload 
 import type { LibraryPage } from '../lib/library.schema'
 import { requestHost, captureViewScope } from './bridge'
 import { taskDraftV2Schema } from '../lib/library/execution-contract'
-import { resourceV2Schema } from '../lib/library/resource-contract'
 import type { DirectoryItem } from '../lib/library/directory-contract'
 import type { messages } from './i18n'
 import { databaseTypesSchema } from '../lib/data-source.schema'
@@ -37,16 +36,10 @@ export async function useResourceTemplate(item: DirectoryItem, requestId: string
   let draft: z.infer<typeof taskDraftV2Schema>
   if (item.builtinKey) {
     draft = await libraryAction('resource-prepare-builtin-template', { key: item.builtinKey, requestId, title: item.title }, taskDraftV2Schema)
-    draft.text = t.v2TemplatePrompt.replace('{title}', item.title) + '\n' + t.templateDemoHint
+    draft.text = t.v2TemplatePrompt.replace('{title}', item.title) + '\n' + t.templateDemoHint + '\n\n' + draft.text
   } else {
-    const { document } = await libraryAction('resource-open', { releaseId: item.releaseId }, z.object({ document: resourceV2Schema }))
-    if (document.kind !== 'analysis-template') throw new Error('LIBRARY_TEMPLATE_REQUIRED')
-    // Imported templates have no default data binding. Give the assistant their exact input contract;
-    // data selection stays in the conversation instead of a second configuration dialog.
-    draft = { text: t.templateCustomPrompt.replace('{title}', item.title) + '\n\n' + JSON.stringify({
-      tool: 'dashboard_instantiate_template', releaseId: item.releaseId, requestId, title: item.title,
-      inputSlots: document.content.inputSlots, parameters: document.content.parameters, requirements: document.content.requirements
-    }, null, 2), workspaceFiles: [], skillNames: ['live-dashboard'] }
+    draft = await libraryAction('resource-prepare-template', { releaseId: item.releaseId, requestId, title: item.title }, taskDraftV2Schema)
+    draft.text = t.templateCustomPrompt.replace('{title}', item.title) + '\n\n' + draft.text
   }
   assertCurrent()
   await libraryCommand('assistant.composer.insert', draft)

@@ -1,0 +1,12 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>酒店经营分析</title>
+<link rel="stylesheet" href="dashboard.css">
+</head><body><main><header><div class="head"><div><h1>酒店经营分析</h1><p>合成示例数据 · 仅用于演示</p></div><time id="period"></time></div>
+<section class="kpis"><div class="metric"><p>预订数</p><output id="total">—</output></div><div class="metric emphasis"><p>取消率 · 已知状态</p><output id="cancel">—</output></div><div class="metric"><p>未取消预订数</p><output id="retained">—</output></div><div class="metric"><p>估算房费 · EUR</p><output id="value">—</output></div></section></header>
+<div class="filters"><label>到店日期起<input id="from" type="date"></label><label>到店日期止<input id="to" type="date"></label><label>酒店<select id="hotel"><option value="">全部</option></select></label><label>渠道<select id="channel"><option value="">全部</option></select></label><label>国家<select id="country"><option value="">全部</option></select></label></div>
+<div class="primary"><section class="panel"><h2>月度取消率趋势</h2><p>按到店月 · 最近 12 个有预订的月份</p><div id="plot-month"></div><p class="legend" id="mean"></p></section>
+<section class="panel channels"><h2>渠道取消率对比</h2><p>按取消率降序 · 取消数 / 已知状态预订数</p><div id="plot-channel"></div></section></div>
+<div class="meta"><p id="error" role="status">正在查询…</p><p id="freshness">等待数据</p></div>
+<div class="grid"><section class="panel"><h2>提前预订与取消率</h2><p>预订数 / 取消率（已知状态样本数）</p><div id="plot-lead"></div></section><section class="panel"><h2>押金类型与取消率</h2><p>预订数 / 取消率（已知状态样本数）</p><div id="plot-deposit"></div></section><section class="panel"><h2>客源国家</h2><p>预订数 / 取消率（已知状态样本数）</p><div id="plot-country"></div></section><section class="panel"><h2>预订房型 → 分配房型</h2><p>预订数 / 取消率（已知状态样本数）</p><div id="plot-room"></div></section></div>
+<section class="panel table"><h2>预订明细 · 前 100 条</h2><table><thead><tr><th>预订</th><th>到店日期</th><th>取消状态</th><th>酒店</th><th>渠道</th><th>国家</th></tr></thead><tbody id="rows"></tbody></table></section>
+<footer>房费估算 = 未取消预订的 ADR × 预订晚数，不代表实际入住或实际收入。取消状态仅识别 true/false 或 1/0；未知状态不进入取消率分母。筛选基于当前完整查询结果，图表保留前 12 组，明细保留前 100 条，汇总使用全部筛选行。押金与取消的相关性不能证明因果。</footer></main>
+<script src="dashboard.js"></script></body></html>

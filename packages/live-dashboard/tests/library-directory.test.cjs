@@ -3,7 +3,7 @@ const { LibraryDirectoryService } = require('../dist/lib/library/directory.servi
 const { directoryQuerySchema } = require('../dist/lib/library/directory-contract')
 const { encodePackage, decodePackage } = require('../dist/lib/library/archive')
 const { buildExplorePackage } = require('../scripts/explore-package.cjs')
-const { buildHotelPackage } = require('../scripts/hotel-package.cjs')
+const { buildPackage: buildHotelPackage } = require('../examples/hotel-operations/package.cjs')
 const { reference } = require('../dist/lib/library/archive')
 const blueprints = require('../dist/lib/library/catalog-blueprints.json')
 test('bounded directory validates filters and selects only one page before release lookup',async()=>{
@@ -26,10 +26,10 @@ test('standalone ten-task package is deterministic, complete and does not mutate
   for(const task of tasks){
     assert.ok(blueprints.some(item=>item.logicalId===task.logicalId&&item.kind===task.kind))
     assert.ok(task.presentation.coverAssetId);assert.ok(task.content.dataRequirement)
-    assert.equal(task.content.execution.mode,task.catalogKey==='hotel-operations'?'template':'agent')
+    assert.equal(task.content.execution.mode,'agent')
   }
   for(const dataset of roundtrip.resources.filter(item=>item.kind==='public-dataset'))assert.ok(dataset.content.columns.every(column=>column.role))
   const old=buildHotelPackage(),hotel=tasks.find(item=>item.catalogKey==='hotel-operations')
-  assert.equal(hotel.version,'2.1.0')
+  assert.equal(hotel.version,'2.3.0')
   for(const document of old.resources.filter(item=>item.kind!=='example-task'))assert.deepEqual(reference(document),reference(roundtrip.resources.find(item=>item.logicalId===document.logicalId)))
 })

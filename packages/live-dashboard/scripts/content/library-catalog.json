@@ -12,7 +12,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "analysis-template-growth-attribution.svg"
+    "preview": "analysis-template-growth-attribution.png"
   },
   {
     "id": "analysis-template-conversion-diagnosis",
@@ -27,7 +27,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "analysis-template-conversion-diagnosis.svg"
+    "preview": "analysis-template-conversion-diagnosis.png"
   },
   {
     "id": "analysis-template-risk-monitoring",
@@ -41,7 +41,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "analysis-template-risk-monitoring.svg"
+    "preview": "analysis-template-risk-monitoring.png"
   },
   {
     "id": "analysis-template-customer-lifecycle",
@@ -56,7 +56,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "analysis-template-customer-lifecycle.svg"
+    "preview": "analysis-template-customer-lifecycle.png"
   },
   {
     "id": "analysis-template-regional-flow",
@@ -71,7 +71,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "analysis-template-regional-flow.svg"
+    "preview": "analysis-template-regional-flow.png"
   },
   {
     "id": "analysis-template-multi-criteria",
@@ -86,7 +86,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "analysis-template-multi-criteria.svg"
+    "preview": "analysis-template-multi-criteria.png"
   },
   {
     "id": "visual-theme-clarity-blue",
@@ -101,7 +101,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-clarity-blue.svg"
+    "preview": "visual-theme-clarity-blue.png"
   },
   {
     "id": "visual-theme-tdesign-enterprise",
@@ -116,7 +116,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-tdesign-enterprise.svg"
+    "preview": "visual-theme-tdesign-enterprise.png"
   },
   {
     "id": "visual-theme-minimal-modern",
@@ -131,7 +131,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-minimal-modern.svg"
+    "preview": "visual-theme-minimal-modern.png"
   },
   {
     "id": "visual-theme-dark-tech",
@@ -146,7 +146,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-dark-tech.svg"
+    "preview": "visual-theme-dark-tech.png"
   },
   {
     "id": "visual-theme-cyberpunk",
@@ -161,7 +161,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-cyberpunk.svg"
+    "preview": "visual-theme-cyberpunk.png"
   },
   {
     "id": "visual-theme-frosted-tech",
@@ -176,7 +176,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-frosted-tech.svg"
+    "preview": "visual-theme-frosted-tech.png"
   },
   {
     "id": "visual-theme-bauhaus",
@@ -191,7 +191,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-bauhaus.svg"
+    "preview": "visual-theme-bauhaus.png"
   },
   {
     "id": "visual-theme-financial-trading",
@@ -206,7 +206,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-financial-trading.svg"
+    "preview": "visual-theme-financial-trading.png"
   },
   {
     "id": "visual-theme-premium-business",
@@ -221,7 +221,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-premium-business.svg"
+    "preview": "visual-theme-premium-business.png"
   },
   {
     "id": "visual-theme-terminal-green",
@@ -236,7 +236,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-terminal-green.svg"
+    "preview": "visual-theme-terminal-green.png"
   },
   {
     "id": "visual-theme-art-deco",
@@ -251,7 +251,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-art-deco.svg"
+    "preview": "visual-theme-art-deco.png"
   },
   {
     "id": "visual-theme-material",
@@ -266,7 +266,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-material.svg"
+    "preview": "visual-theme-material.png"
   },
   {
     "id": "visual-theme-newsprint",
@@ -281,7 +281,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-newsprint.svg"
+    "preview": "visual-theme-newsprint.png"
   },
   {
     "id": "visual-theme-industrial",
@@ -296,7 +296,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-industrial.svg"
+    "preview": "visual-theme-industrial.png"
   },
   {
     "id": "visual-theme-flat",
@@ -311,7 +311,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-flat.svg"
+    "preview": "visual-theme-flat.png"
   },
   {
     "id": "visual-theme-clay",
@@ -326,7 +326,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-clay.svg"
+    "preview": "visual-theme-clay.png"
   },
   {
     "id": "visual-theme-hand-drawn",
@@ -341,7 +341,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-hand-drawn.svg"
+    "preview": "visual-theme-hand-drawn.png"
   },
   {
     "id": "visual-theme-neo-brutalism",
@@ -356,7 +356,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-neo-brutalism.svg"
+    "preview": "visual-theme-neo-brutalism.png"
   },
   {
     "id": "visual-theme-maximalism",
@@ -371,7 +371,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-maximalism.svg"
+    "preview": "visual-theme-maximalism.png"
   },
   {
     "id": "visual-theme-golden-eye",
@@ -386,7 +386,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-golden-eye.svg"
+    "preview": "visual-theme-golden-eye.png"
   },
   {
     "id": "visual-theme-deep-sea-mist",
@@ -401,7 +401,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-deep-sea-mist.svg"
+    "preview": "visual-theme-deep-sea-mist.png"
   },
   {
     "id": "visual-theme-sage",
@@ -416,7 +416,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-sage.svg"
+    "preview": "visual-theme-sage.png"
   },
   {
     "id": "visual-theme-deep-sea-blue",
@@ -431,7 +431,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-deep-sea-blue.svg"
+    "preview": "visual-theme-deep-sea-blue.png"
   },
   {
     "id": "visual-theme-crimson-black",
@@ -446,7 +446,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-crimson-black.svg"
+    "preview": "visual-theme-crimson-black.png"
   },
   {
     "id": "visual-theme-redline-brief",
@@ -461,7 +461,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-redline-brief.svg"
+    "preview": "visual-theme-redline-brief.png"
   },
   {
     "id": "visual-theme-coral-cream",
@@ -476,7 +476,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-coral-cream.svg"
+    "preview": "visual-theme-coral-cream.png"
   },
   {
     "id": "visual-theme-amber-sunset",
@@ -491,7 +491,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-amber-sunset.svg"
+    "preview": "visual-theme-amber-sunset.png"
   },
   {
     "id": "visual-theme-midnight-emerald",
@@ -506,7 +506,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-midnight-emerald.svg"
+    "preview": "visual-theme-midnight-emerald.png"
   },
   {
     "id": "visual-theme-misty-rose",
@@ -521,7 +521,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-misty-rose.svg"
+    "preview": "visual-theme-misty-rose.png"
   },
   {
     "id": "visual-theme-cobalt-diagonal",
@@ -536,7 +536,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-cobalt-diagonal.svg"
+    "preview": "visual-theme-cobalt-diagonal.png"
   },
   {
     "id": "visual-theme-olive-terracotta",
@@ -551,7 +551,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-olive-terracotta.svg"
+    "preview": "visual-theme-olive-terracotta.png"
   },
   {
     "id": "visual-theme-burgundy-night",
@@ -566,7 +566,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-burgundy-night.svg"
+    "preview": "visual-theme-burgundy-night.png"
   },
   {
     "id": "visual-theme-warm-sand",
@@ -581,7 +581,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-warm-sand.svg"
+    "preview": "visual-theme-warm-sand.png"
   },
   {
     "id": "visual-theme-paper-journal",
@@ -596,7 +596,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-paper-journal.svg"
+    "preview": "visual-theme-paper-journal.png"
   },
   {
     "id": "visual-theme-soft-porcelain",
@@ -611,7 +611,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-soft-porcelain.svg"
+    "preview": "visual-theme-soft-porcelain.png"
   },
   {
     "id": "visual-theme-misty-green",
@@ -626,7 +626,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-misty-green.svg"
+    "preview": "visual-theme-misty-green.png"
   },
   {
     "id": "visual-theme-dark-olive",
@@ -641,7 +641,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-dark-olive.svg"
+    "preview": "visual-theme-dark-olive.png"
   },
   {
     "id": "visual-theme-cinematic",
@@ -656,7 +656,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-cinematic.svg"
+    "preview": "visual-theme-cinematic.png"
   },
   {
     "id": "visual-theme-natural-terrain",
@@ -671,7 +671,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-natural-terrain.svg"
+    "preview": "visual-theme-natural-terrain.png"
   },
   {
     "id": "visual-theme-pastel-matrix",
@@ -686,7 +686,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-pastel-matrix.svg"
+    "preview": "visual-theme-pastel-matrix.png"
   },
   {
     "id": "visual-theme-layered-paper",
@@ -701,7 +701,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-layered-paper.svg"
+    "preview": "visual-theme-layered-paper.png"
   },
   {
     "id": "visual-theme-swiss-grid",
@@ -716,7 +716,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-swiss-grid.svg"
+    "preview": "visual-theme-swiss-grid.png"
   },
   {
     "id": "visual-theme-pixel-dashboard",
@@ -731,7 +731,7 @@
     "appearance": "dark",
     "status": "planned",
     "content": null,
-    "preview": "visual-theme-pixel-dashboard.svg"
+    "preview": "visual-theme-pixel-dashboard.png"
   },
   {
     "id": "component-detail-table",
@@ -750,7 +750,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-detail-table.svg"
+    "preview": "component-detail-table.png"
   },
   {
     "id": "component-date-range",
@@ -768,7 +768,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-date-range.svg"
+    "preview": "component-date-range.png"
   },
   {
     "id": "component-metric-card",
@@ -786,7 +786,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-metric-card.svg"
+    "preview": "component-metric-card.png"
   },
   {
     "id": "component-option-filter",
@@ -804,7 +804,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-option-filter.svg"
+    "preview": "component-option-filter.png"
   },
   {
     "id": "component-trend-comparison",
@@ -822,7 +822,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-trend-comparison.svg"
+    "preview": "component-trend-comparison.png"
   },
   {
     "id": "component-content-panel",
@@ -840,7 +840,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-content-panel.svg"
+    "preview": "component-content-panel.png"
   },
   {
     "id": "component-combo-chart",
@@ -859,7 +859,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-combo-chart.svg"
+    "preview": "component-combo-chart.png"
   },
   {
     "id": "component-percent-stacked",
@@ -878,7 +878,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-percent-stacked.svg"
+    "preview": "component-percent-stacked.png"
   },
   {
     "id": "component-waterfall",
@@ -896,7 +896,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-waterfall.svg"
+    "preview": "component-waterfall.png"
   },
   {
     "id": "component-pareto",
@@ -914,7 +914,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-pareto.svg"
+    "preview": "component-pareto.png"
   },
   {
     "id": "component-histogram",
@@ -932,7 +932,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-histogram.svg"
+    "preview": "component-histogram.png"
   },
   {
     "id": "component-box-plot",
@@ -951,7 +951,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-box-plot.svg"
+    "preview": "component-box-plot.png"
   },
   {
     "id": "component-small-multiples",
@@ -969,7 +969,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-small-multiples.svg"
+    "preview": "component-small-multiples.png"
   },
   {
     "id": "component-treemap",
@@ -987,7 +987,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-treemap.svg"
+    "preview": "component-treemap.png"
   },
   {
     "id": "component-sunburst",
@@ -1005,7 +1005,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-sunburst.svg"
+    "preview": "component-sunburst.png"
   },
   {
     "id": "component-sankey",
@@ -1023,7 +1023,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-sankey.svg"
+    "preview": "component-sankey.png"
   },
   {
     "id": "component-calendar-heatmap",
@@ -1041,7 +1041,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-calendar-heatmap.svg"
+    "preview": "component-calendar-heatmap.png"
   },
   {
     "id": "component-bullet",
@@ -1059,7 +1059,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-bullet.svg"
+    "preview": "component-bullet.png"
   },
   {
     "id": "component-dumbbell",
@@ -1077,7 +1077,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-dumbbell.svg"
+    "preview": "component-dumbbell.png"
   },
   {
     "id": "component-multi-series",
@@ -1096,7 +1096,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-multi-series.svg"
+    "preview": "component-multi-series.png"
   },
   {
     "id": "component-donut",
@@ -1114,7 +1114,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-donut.svg"
+    "preview": "component-donut.png"
   },
   {
     "id": "component-scatter-bubble",
@@ -1133,7 +1133,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-scatter-bubble.svg"
+    "preview": "component-scatter-bubble.png"
   },
   {
     "id": "component-matrix-heatmap",
@@ -1151,7 +1151,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-matrix-heatmap.svg"
+    "preview": "component-matrix-heatmap.png"
   },
   {
     "id": "component-funnel",
@@ -1169,7 +1169,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-funnel.svg"
+    "preview": "component-funnel.png"
   },
   {
     "id": "component-radar",
@@ -1187,7 +1187,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-radar.svg"
+    "preview": "component-radar.png"
   },
   {
     "id": "component-metric-group",
@@ -1206,7 +1206,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-metric-group.svg"
+    "preview": "component-metric-group.png"
   },
   {
     "id": "component-pivot-table",
@@ -1225,7 +1225,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-pivot-table.svg"
+    "preview": "component-pivot-table.png"
   },
   {
     "id": "component-ranking",
@@ -1243,7 +1243,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-ranking.svg"
+    "preview": "component-ranking.png"
   },
   {
     "id": "component-target-progress",
@@ -1261,7 +1261,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-target-progress.svg"
+    "preview": "component-target-progress.png"
   },
   {
     "id": "component-event-timeline",
@@ -1279,7 +1279,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-event-timeline.svg"
+    "preview": "component-event-timeline.png"
   },
   {
     "id": "component-keyword-filter",
@@ -1297,7 +1297,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-keyword-filter.svg"
+    "preview": "component-keyword-filter.png"
   },
   {
     "id": "component-number-range",
@@ -1315,7 +1315,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-number-range.svg"
+    "preview": "component-number-range.png"
   },
   {
     "id": "component-segmented-filter",
@@ -1333,7 +1333,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-segmented-filter.svg"
+    "preview": "component-segmented-filter.png"
   },
   {
     "id": "component-toggle-filter",
@@ -1351,7 +1351,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-toggle-filter.svg"
+    "preview": "component-toggle-filter.png"
   },
   {
     "id": "component-tabbed-panel",
@@ -1369,7 +1369,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-tabbed-panel.svg"
+    "preview": "component-tabbed-panel.png"
   },
   {
     "id": "component-collapsible-panel",
@@ -1387,7 +1387,7 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-collapsible-panel.svg"
+    "preview": "component-collapsible-panel.png"
   },
   {
     "id": "component-analysis-note",
@@ -1405,6 +1405,6 @@
     "appearance": "light",
     "status": "planned",
     "content": null,
-    "preview": "component-analysis-note.svg"
+    "preview": "component-analysis-note.png"
   }
 ]

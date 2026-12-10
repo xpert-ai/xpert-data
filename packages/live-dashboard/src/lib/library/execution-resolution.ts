@@ -3,7 +3,7 @@ import type { XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import { XPERT_RUNTIME_CAPABILITIES_TOKEN, type RuntimeCapabilityRegistry } from '@xpert-ai/plugin-sdk'
 import { LibraryCatalogService } from './catalog.service'
 import { type ResourceDocumentV2, identity } from './resource-contract'
-import type { TemplateInstantiation, TemplateInput } from './execution-contract'
+import type { TemplatePreparation, TemplateInput } from './execution-contract'
 
 export type AnalysisTemplate = Extract<ResourceDocumentV2, { kind: 'analysis-template' }>
 export type LibraryDataset = Extract<ResourceDocumentV2, { kind: 'public-dataset' }>
@@ -30,11 +30,11 @@ export class LibraryExecutionResolution {
       for (const capability of document.content.requirements.capabilities) if (!this.runtime.has(capability)) throw new BadRequestException('LIBRARY_RUNTIME_CAPABILITY_REQUIRED')
     }
   }
-  async template(context: XpertResolvedViewHostContext, input: TemplateInstantiation) {
+  async template(context: XpertResolvedViewHostContext, input: TemplatePreparation) {
     const selected = await this.selected(context, input.releaseId), task = selected.root.kind === 'example-task' ? selected.root : undefined
     let template = selected.root, inputs = input.inputs, theme: Extract<ResourceDocumentV2, { kind: 'visual-theme' }> | undefined
     if (task) {
-      if (task.content.execution.mode !== 'template') throw new BadRequestException('LIBRARY_AGENT_TASK_HAS_NO_TEMPLATE')
+      if (!task.content.execution.templateAlias) throw new BadRequestException('LIBRARY_AGENT_TASK_HAS_NO_TEMPLATE')
       template = selected.dependency(task, task.content.execution.templateAlias).document
       inputs ??= (task.content.inputBindings ?? []).map(binding => ({ slot: binding.slot, mapping: binding.mapping,
         source: { type: 'library', releaseId: selected.dependency(task, binding.dataAlias).releaseId } } satisfies TemplateInput))
@@ -50,8 +50,12 @@ export class LibraryExecutionResolution {
       if (resolved.document.kind !== 'visual-theme') throw new BadRequestException('LIBRARY_THEME_REQUIRED')
       theme = resolved.document
     }
-    if (!inputs || inputs.length !== template.content.inputSlots.length || new Set(inputs.map(i => i.slot)).size !== inputs.length ||
-      inputs.some(i => !template.content.inputSlots.some(slot => slot.key === i.slot))) throw new BadRequestException('LIBRARY_TEMPLATE_INPUTS_REQUIRED')
+    inputs ??= []
+    if (task || input.inputs) {
+      const slots = template.content.inputSlots
+      if (inputs.length !== slots.length || new Set(inputs.map(item => item.slot)).size !== inputs.length ||
+        inputs.some(item => !slots.some(slot => slot.key === item.slot))) throw new BadRequestException('LIBRARY_TEMPLATE_INPUTS_REQUIRED')
+    }
     this.checkRequirements(selected.resources)
     return { template, task, theme, inputs, selected }
   }
@@ -61,12 +65,12 @@ export class LibraryExecutionResolution {
       const selected = await this.selected(context, id)
       this.checkRequirements(selected.resources)
       const task = selected.root.kind === 'example-task' ? selected.root : undefined
-      if (task?.content.execution.mode === 'template') await this.template(context, { releaseId: id, requestId: id, title: task.title })
-      return { supportsInstantiation: selected.root.kind === 'analysis-template' || task?.content.execution.mode === 'template',
+      if (task?.content.execution.templateAlias) await this.template(context, { releaseId: id, requestId: id, title: task.title })
+      return { canPrepareTemplate: selected.root.kind === 'analysis-template' || !!task?.content.execution.templateAlias,
         canPrepareTask: !!task, executionChecks: 'required-on-invocation' as const, reasons: [] as string[] }
     } catch (error) {
       const code = error instanceof Error && /^LIBRARY_[A-Z_]+$/.test(error.message) ? error.message : 'LIBRARY_EXECUTION_UNAVAILABLE'
-      return { supportsInstantiation: false, canPrepareTask: false, executionChecks: 'required-on-invocation' as const, reasons: [code] }
+      return { canPrepareTemplate: false, canPrepareTask: false, executionChecks: 'required-on-invocation' as const, reasons: [code] }
     }
   }
 }

@@ -18,14 +18,16 @@
     "README.md",
     "assets",
     "docs",
-    "examples",
+    "examples/postgres-sales.json",
+    "examples/data-xpert-sales.json",
+    "examples/assistant-middleware.yaml",
     ".xpertai-plugin",
     "skills",
     "scripts/import-prompts.mjs"
   ],
   "scripts": {
     "verify:dist": "node scripts/verify-dist.mjs && node scripts/build-action.mjs --verify && node scripts/build-libraries.mjs --verify && node scripts/build-builtin-tasks.mjs --verify && node scripts/build-builtin-templates.mjs --verify && node scripts/build-builtin-themes.mjs --verify && node scripts/build-builtin-components.mjs --verify",
-    "build": "pnpm --filter @xpert-ai/plugin-shadcn-ui build && pnpm --filter @xpert-ai/dashboard-renderer build && node scripts/build-libraries.mjs && tsc -p tsconfig.json && node scripts/build-builtin-tasks.mjs && node scripts/build-builtin-templates.mjs && node scripts/build-builtin-themes.mjs && node scripts/build-builtin-components.mjs && tsc -p tsconfig.remote.json --noEmit && node scripts/build-remote.mjs && node scripts/build-action.mjs",
+    "build": "pnpm --filter @xpert-ai/plugin-shadcn-ui build && pnpm --filter @xpert-ai/dashboard-renderer build && node scripts/build-libraries.mjs && node -e \"require('node:fs').rmSync('dist/lib',{recursive:true,force:true})\" && tsc -p tsconfig.json && node scripts/build-builtin-tasks.mjs && node scripts/build-builtin-templates.mjs && node scripts/build-builtin-themes.mjs && node scripts/build-builtin-components.mjs && tsc -p tsconfig.remote.json --noEmit && node scripts/build-remote.mjs && node scripts/build-action.mjs",
     "test": "pnpm run build && node --test tests/*.test.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },

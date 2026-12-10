@@ -1,11 +1,22 @@
 import type { AnalyticsBinding, AnalyticsValue } from '@xpert-ai/contracts'
 import { cell, compare, Exact } from './cells'
-import type { Column, FileDataset, FileQuery } from './schema'
+import { key, type Column, type FileDataset, type FileQuery } from './schema'
 
 export type Row = Record<string, AnalyticsValue>
-function requireColumn(columns: Map<string, Column>, name: string) {
+export class FileQueryError extends Error {
+  constructor(code: string, readonly guidance: string) { super(code) }
+}
+
+function unavailable(code: string, path: string, name: string, keys: Iterable<string>) {
+  const choices = [...keys].join(', ')
+  const visible = choices.length <= 320 ? choices : choices.slice(0, choices.lastIndexOf(', ', 320)) + ', … (see discovery)'
+  const field = key.safeParse(name).success ? ` "${name}"` : ''
+  return new FileQueryError(code, `${path}${field} is unavailable. Valid keys here: ${visible}.`)
+}
+
+function requireColumn(columns: Map<string, Column>, name: string, path: string) {
   const column = columns.get(name)
-  if (!column) throw new Error('FILE_DATASET_COLUMN_UNAVAILABLE')
+  if (!column) throw unavailable('FILE_DATASET_COLUMN_UNAVAILABLE', path, name, columns.keys())
   return column
 }
 export function outputColumns(definition: FileDataset, query: FileQuery): Column[] {
@@ -13,10 +24,10 @@ export function outputColumns(definition: FileDataset, query: FileQuery): Column
   if (new Set(query.select).size !== query.select.length || new Set(query.groupBy).size !== query.groupBy.length)
     throw new Error('FILE_DATASET_DUPLICATE_COLUMN')
   if (query.aggregates.length) {
-    for (const name of query.groupBy) available.set(name, requireColumn(source, name))
-    for (const a of query.aggregates) {
+    for (const [i, name] of query.groupBy.entries()) available.set(name, requireColumn(source, name, `payload.groupBy[${i}]`))
+    for (const [i, a] of query.aggregates.entries()) {
       if (source.has(a.key) || available.has(a.key)) throw new Error('FILE_DATASET_AGGREGATE_ALIAS_INVALID')
-      const column = a.column ? requireColumn(source, a.column) : undefined
+      const column = a.column ? requireColumn(source, a.column, `payload.aggregates[${i}].column`) : undefined
       if (!column && a.operation !== 'count') throw new Error('FILE_DATASET_AGGREGATE_COLUMN_REQUIRED')
       if (a.operation === 'sum' && column && !['int64', 'decimal', 'float64'].includes(column.logicalType)) throw new Error('FILE_DATASET_SUM_TYPE_INVALID')
       available.set(a.key, { key: a.key, path: [a.key], label: a.key, description: a.operation,
@@ -27,17 +38,23 @@ export function outputColumns(definition: FileDataset, query: FileQuery): Column
     if (query.groupBy.length) throw new Error('FILE_DATASET_GROUP_REQUIRES_AGGREGATE')
     for (const [name, column] of source) available.set(name, column)
   }
-  const columns = query.select.map(name => requireColumn(available, name))
-  for (const sort of query.orderBy) if (!query.select.includes(sort.column)) throw new Error('FILE_DATASET_SORT_COLUMN_INVALID')
-  for (const filter of query.filters) requireColumn(source, filter.column)
+  const columns = query.select.map((name, i) => requireColumn(available, name, `payload.select[${i}]`))
+  for (const [i, sort] of query.orderBy.entries()) if (!query.select.includes(sort.column))
+    throw unavailable('FILE_DATASET_SORT_COLUMN_INVALID', `payload.orderBy[${i}].column`, sort.column, query.select)
+  for (const [i, filter] of query.filters.entries()) requireColumn(source, filter.column, `payload.filters[${i}].column`)
   return columns
 }
 
 export function validateOutput(binding: Pick<AnalyticsBinding, 'output'>, columns: Column[]) {
-  for (const field of binding.output.fields) {
+  for (const [i, field] of binding.output.fields.entries()) {
+    const path = `output.fields[${i}]`
+    const code = 'FILE_DATASET_OUTPUT_CONTRACT_INVALID'
     const column = columns.find(c => c.key === field.sourceField)
-    if (!column || field.semanticRef || field.logicalType !== column.logicalType || field.nullable !== column.nullable || field.unit !== column.unit)
-      throw new Error('FILE_DATASET_OUTPUT_CONTRACT_INVALID')
+    if (!column) throw unavailable(code, path + '.sourceField (payload.select)', field.sourceField, columns.map(c => c.key))
+    if (field.logicalType !== column.logicalType) throw new FileQueryError(code, `${path}.logicalType for "${column.key}" must be ${column.logicalType}.`)
+    if (field.nullable !== column.nullable) throw new FileQueryError(code, `${path}.nullable for "${column.key}" must be ${column.nullable}.`)
+    if (field.unit !== column.unit) throw new FileQueryError(code, `${path}.unit must match the selected column "${column.key}".`)
+    if (field.semanticRef) throw new FileQueryError(code, `${path}.semanticRef must be omitted for file columns.`)
   }
 }
 
@@ -46,8 +63,8 @@ export function executeQuery(rows: Row[], definition: FileDataset, query: FileQu
   const parameterNames = new Set(query.filters.flatMap(f => f.value.type === 'parameter' ? [f.value.name] : []))
   if (parameterNames.size !== Object.keys(parameters).length || Object.keys(parameters).some(name => !parameterNames.has(name)))
     throw new Error('FILE_DATASET_PARAMETERS_INVALID')
-  const filters = query.filters.map(filter => {
-    const column = requireColumn(source, filter.column)
+  const filters = query.filters.map((filter, i) => {
+    const column = requireColumn(source, filter.column, `payload.filters[${i}].column`)
     const raw = filter.value.type === 'parameter' ? parameters[filter.value.name] : filter.value.value
     const value = raw === null ? null : cell(raw, { ...column, nullValues: [] }, 'json')
     if (filter.operator === 'contains' && column.logicalType !== 'string') throw new Error('FILE_DATASET_FILTER_TYPE_INVALID')

@@ -54,7 +54,7 @@ test('changed resource content is rejected before reading a preview', async () =
 })
 
 test('thumbnail action rejects identity overrides and invalid references at the View boundary', async () => {
-  const f = fixture(), provider = new DashboardLibraryViewProvider(null, null, null, f.catalog)
+  const f = fixture(), provider = new DashboardLibraryViewProvider(null, null, f.catalog)
   const manifest = provider.getViewManifests(f.context, 'agent.workbench')[0]
   assert.equal(manifest.actions.filter(action => action.key === 'resource-thumbnail').length, 1)
   const input = { releaseId: f.row.id, assetId: 'cover' }

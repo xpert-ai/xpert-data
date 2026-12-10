@@ -3,7 +3,6 @@ const { AnalyticsDefinitionAuthoringCapability, WorkspaceFilesRuntimeCapability,
 const { randomUUID } = require('node:crypto')
 const { fixture } = require('./dataset-fixture.cjs')
 const { DashboardLibraryViewProvider } = require('../dist/lib/library-view.provider')
-const { DashboardTemplateService } = require('../dist/lib/template.service')
 
 function dataViewFixture() {
   const f = fixture(), binding = f.definition.binding
@@ -41,8 +40,7 @@ function dataViewFixture() {
     if(input.request?.kind === 'inspect') return {items:[{id:'sales',name:'Synthetic sales table',kind:'dataset',metadata:{object:{schema:'public',name:'sales',kind:'table'},columns:binding.output.fields.map(field=>({name:field.sourceField,dataType:field.logicalType==='string'?'text':'numeric',nullable:field.nullable,description:field.label})),binding:{...binding}}}],queryContract}
     return {items:[{id:'sales',name:'Synthetic sales table',kind:'dataset',inspectRequest:{kind:'inspect'},metadata:{objectKind:'table'}}],queryContract}
   }
-  const templates = new DashboardTemplateService(f.service, f.library)
-  return { ...f, discoveries, templates, authoring, dataSources, provider: new DashboardLibraryViewProvider(f.service, f.library, templates, ...Array(9).fill(undefined), dataSources) }
+  return { ...f, discoveries, authoring, dataSources, provider: new DashboardLibraryViewProvider(f.service, f.library, ...Array(9).fill(undefined), dataSources) }
 }
 
 module.exports = { dataViewFixture }

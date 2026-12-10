@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>区域销售</title>
+<style>
+  :root { color-scheme: light dark; font: 1rem/1.6 system-ui, sans-serif }
+  body { margin: auto; max-width: 52rem; padding: 1.5rem }
+  td, th { padding: .5rem; text-align: start }
+  table { width: 100%; border-collapse: collapse }
+  meter { width: 100%; min-width: 4rem }
+</style>
+</head>
+<body>
+<main>
+  <h1>区域销售</h1><p>合成演示数据 · 销售额（CNY）</p>
+  <label>区域 <select id="region" disabled><option value="">全部</option></select></label>
+  <p role="status" id="status">正在查询…</p>
+  <table><thead><tr><th>区域</th><th>销售额</th><th>相对最高区域</th></tr></thead><tbody></tbody></table>
+</main>
+<script>
+(async () => {
+  const live = window.xpertLiveArtifact;
+  const filter = document.querySelector('#region'), status = document.querySelector('#status'), body = document.querySelector('tbody');
+  function clear(message) { body.replaceChildren(); status.textContent = message; }
+  function render(data) {
+    const { rows, completeness } = data;
+    if (completeness?.truncated || completeness?.scope !== 'full_query_result' || completeness?.totalAccuracy !== 'exact') return clear('数据不完整');
+    if (!rows.length) return clear('当前筛选没有数据');
+    const amounts = rows.map(row => typeof row.amount === 'number' || /^-?\d+$/.test(String(row.amount)) ? Number(row.amount) : NaN);
+    const sum = amounts.reduce((a, b) => a + b, 0);
+    if (amounts.some(n => !Number.isSafeInteger(n) || n < 0) || !Number.isSafeInteger(sum)) return clear('金额超出演示数据的范围');
+    clear('销售额合计 ' + sum.toLocaleString('zh-CN') + ' 元');
+    const max = Math.max(1, ...amounts);
+    rows.forEach((row, index) => {
+      const tr = body.insertRow(); tr.insertCell().textContent = row.region; tr.insertCell().textContent = amounts[index].toLocaleString('zh-CN');
+      const bar = document.createElement('meter'); bar.max = max; bar.value = amounts[index]; tr.insertCell().append(bar);
+    });
+  }
+  try {
+    const { bindingIds, defaults } = await live.ready();
+    if (bindingIds.length !== 1) throw Error('需要一个区域销售数据绑定');
+    const [bindingId] = bindingIds;
+    live.subscribe(bindingId, render);
+    filter.addEventListener('change', () => clear('正在查询…'));
+    filter.addEventListener('xpert-query-error', () => clear('查询失败'));
+    live.bindSelect(filter, { bindingId, controlId: 'region', fieldId: 'region', allLabel: '全部' });
+    await live.query(bindingId, { ...defaults });
+    filter.disabled = false;
+  } catch (error) { clear(error.message); }
+})();
+</script>
+</body>
+</html>

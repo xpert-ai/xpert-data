@@ -60,8 +60,9 @@ test('resource directory pages', async t => {
           return { success: true, data: value }
         }
         case 'resource-open': return { success: true, data: { document: require('./library-v2-fixture.cjs').graph().template } }
+        case 'resource-prepare-template':
         case 'resource-prepare-builtin-template': {
-          const response = { success: true, data: { text: 'Template', workspaceFiles: [{path:'tasks/template-recipe-v2.json',name:'template-recipe-v2.json',mimeType:'application/json',size:42}], skillNames: ['live-dashboard'] } }
+          const response = { success: true, data: { text: 'Read reference.html completely with sandbox_read_file, then save an unpublished draft with dashboard_create_html.', workspaceFiles: [{path:'tasks/authoring-reference.json',name:'authoring-reference.json',mimeType:'application/json',size:42}], skillNames: ['live-dashboard'] } }
           if (holdTemplate) { holdTemplate = false; return new Promise(resolve => { finishTemplate = () => resolve(response) }) }
           return response
         }
@@ -90,7 +91,8 @@ test('resource directory pages', async t => {
       if (id === '@xpert-ai/plugin-shadcn-ui/i18n') return i18nUi
       if (/\.svg\?raw$/.test(id)) return '<svg/>'
       if (/\.(svg|webp|png)$/.test(id)) return 'data:image/svg+xml,<svg/>'
-      if (['./library-catalog','./library-catalog-images','./explore-covers'].includes(id)) return load(id.slice(2) + '.ts')
+      if (id === './explore-covers') return { exploreCovers: Object.fromEntries(require('../examples/explore.json').map(({ key }) => [key, 'https://assets.test/' + key + '.webp'])) }
+      if (['./library-catalog','./library-catalog-images'].includes(id)) return load(id.slice(2) + '.ts')
       if (id === './i18n') return load('i18n.ts')
       if (id === './library-context') return load('library-context.ts')
       if (id === './library-data') return { DataLibrary: () => React.createElement('div', { 'data-private-data': true }, 'Private Dataset panel') }
@@ -163,8 +165,9 @@ test('resource directory pages', async t => {
     assert.equal(preparations[0].input.inputs, undefined)
     const commands = calls.filter(c => c.type === 'invokeClientCommand')
     assert.ok(commands.every(c => c.commandKey === 'assistant.composer.insert'))
-    assert.match(commands.at(-1).payload.workspaceFiles[0].name, /template-recipe/)
+    assert.match(commands.at(-1).payload.workspaceFiles[0].name, /authoring-reference/)
     assert.ok(commands.at(-1).payload.text.includes(messages.templateDemoHint))
+    assert.match(commands.at(-1).payload.text, /reference\.html.*sandbox_read_file.*dashboard_create_html/)
     assert.equal(button(messages.exploreInserted).disabled, true)
     await click(button(messages.exploreInserted))
     assert.equal(calls.filter(c => c.actionKey === 'resource-prepare-builtin-template').length, 2)
@@ -173,14 +176,13 @@ test('resource directory pages', async t => {
     await reset('templates', {catalogAudience:'mine'})
     await click(button(messages.templateUse))
     assert.equal(document.querySelector('[role=dialog]'), null)
-    assert.equal(calls.filter(c => c.actionKey === 'resource-open').length, 1)
+    const prepared = calls.find(c => c.actionKey === 'resource-prepare-template')
+    assert.equal(prepared.input.releaseId, releaseId)
+    assert.equal(prepared.input.inputs, undefined)
     const draft = calls.find(c => c.commandKey === 'assistant.composer.insert').payload
-    const context = JSON.parse(draft.text.split('\n\n').at(-1))
-    assert.equal(context.releaseId, releaseId)
-    assert.equal(context.inputSlots[0].key, 'sales')
-    assert.equal(context.inputs, undefined)
     assert.equal(draft.skillNames[0], 'live-dashboard')
-    assert.equal(calls.filter(c => c.actionKey?.startsWith('resource-prepare')).length, 0)
+    assert.equal(draft.workspaceFiles[0].name, 'authoring-reference.json')
+    assert.match(draft.text, /reference\.html.*sandbox_read_file.*dashboard_create_html/)
   })
   await t.test('template preparation respects read-only access and drops stale scope results', async () => {
     await reset('templates', {}, false)

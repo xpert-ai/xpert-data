@@ -9,7 +9,7 @@
       "channels"
     ],
     "appearance": "light",
-    "coverKey": "analysis-template-growth-attribution.svg",
+    "coverKey": "analysis-template-growth-attribution.png",
     "translations": {
       "en": {
         "title": "Growth attribution",
@@ -38,7 +38,7 @@
       "growth"
     ],
     "appearance": "light",
-    "coverKey": "analysis-template-conversion-diagnosis.svg",
+    "coverKey": "analysis-template-conversion-diagnosis.png",
     "translations": {
       "en": {
         "title": "Conversion funnel diagnosis",
@@ -66,7 +66,7 @@
       "risk"
     ],
     "appearance": "light",
-    "coverKey": "analysis-template-risk-monitoring.svg",
+    "coverKey": "analysis-template-risk-monitoring.png",
     "translations": {
       "en": {
         "title": "Risk and anomaly monitoring",
@@ -95,7 +95,7 @@
       "growth"
     ],
     "appearance": "light",
-    "coverKey": "analysis-template-customer-lifecycle.svg",
+    "coverKey": "analysis-template-customer-lifecycle.png",
     "translations": {
       "en": {
         "title": "Customer segments and lifecycle",
@@ -124,7 +124,7 @@
       "operations"
     ],
     "appearance": "light",
-    "coverKey": "analysis-template-regional-flow.svg",
+    "coverKey": "analysis-template-regional-flow.png",
     "translations": {
       "en": {
         "title": "Geography and regional flows",
@@ -153,7 +153,7 @@
       "operations"
     ],
     "appearance": "light",
-    "coverKey": "analysis-template-multi-criteria.svg",
+    "coverKey": "analysis-template-multi-criteria.png",
     "translations": {
       "en": {
         "title": "Multi-criteria decisions",
@@ -182,7 +182,7 @@
       "minimal"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-clarity-blue.svg",
+    "coverKey": "visual-theme-clarity-blue.png",
     "translations": {
       "en": {
         "title": "Clarity Blue",
@@ -221,7 +221,7 @@
       "minimal"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-tdesign-enterprise.svg",
+    "coverKey": "visual-theme-tdesign-enterprise.png",
     "translations": {
       "en": {
         "title": "Enterprise Clarity",
@@ -260,7 +260,7 @@
       "light"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-minimal-modern.svg",
+    "coverKey": "visual-theme-minimal-modern.png",
     "translations": {
       "en": {
         "title": "Minimal modern",
@@ -299,7 +299,7 @@
       "dark"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-dark-tech.svg",
+    "coverKey": "visual-theme-dark-tech.png",
     "translations": {
       "en": {
         "title": "Dark technology",
@@ -338,7 +338,7 @@
       "creative"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-cyberpunk.svg",
+    "coverKey": "visual-theme-cyberpunk.png",
     "translations": {
       "en": {
         "title": "Cyberpunk",
@@ -377,7 +377,7 @@
       "creative"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-frosted-tech.svg",
+    "coverKey": "visual-theme-frosted-tech.png",
     "translations": {
       "en": {
         "title": "Frosted technology",
@@ -416,7 +416,7 @@
       "retro"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-bauhaus.svg",
+    "coverKey": "visual-theme-bauhaus.png",
     "translations": {
       "en": {
         "title": "Bauhaus",
@@ -455,7 +455,7 @@
       "retro"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-financial-trading.svg",
+    "coverKey": "visual-theme-financial-trading.png",
     "translations": {
       "en": {
         "title": "Financial trading",
@@ -494,7 +494,7 @@
       "editorial"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-premium-business.svg",
+    "coverKey": "visual-theme-premium-business.png",
     "translations": {
       "en": {
         "title": "Premium business",
@@ -533,7 +533,7 @@
       "retro"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-terminal-green.svg",
+    "coverKey": "visual-theme-terminal-green.png",
     "translations": {
       "en": {
         "title": "Terminal green",
@@ -572,7 +572,7 @@
       "retro"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-art-deco.svg",
+    "coverKey": "visual-theme-art-deco.png",
     "translations": {
       "en": {
         "title": "Art deco",
@@ -611,7 +611,7 @@
       "light"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-material.svg",
+    "coverKey": "visual-theme-material.png",
     "translations": {
       "en": {
         "title": "Material design",
@@ -650,7 +650,7 @@
       "retro"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-newsprint.svg",
+    "coverKey": "visual-theme-newsprint.png",
     "translations": {
       "en": {
         "title": "Newsprint",
@@ -689,7 +689,7 @@
       "retro"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-industrial.svg",
+    "coverKey": "visual-theme-industrial.png",
     "translations": {
       "en": {
         "title": "Industrial skeuomorphism",
@@ -728,7 +728,7 @@
       "light"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-flat.svg",
+    "coverKey": "visual-theme-flat.png",
     "translations": {
       "en": {
         "title": "Flat design",
@@ -767,7 +767,7 @@
       "light"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-clay.svg",
+    "coverKey": "visual-theme-clay.png",
     "translations": {
       "en": {
         "title": "Clay design",
@@ -806,7 +806,7 @@
       "editorial"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-hand-drawn.svg",
+    "coverKey": "visual-theme-hand-drawn.png",
     "translations": {
       "en": {
         "title": "Hand-drawn sketch",
@@ -845,7 +845,7 @@
       "light"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-neo-brutalism.svg",
+    "coverKey": "visual-theme-neo-brutalism.png",
     "translations": {
       "en": {
         "title": "Neo-brutalism",
@@ -884,7 +884,7 @@
       "dark"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-maximalism.svg",
+    "coverKey": "visual-theme-maximalism.png",
     "translations": {
       "en": {
         "title": "Maximalism",
@@ -923,7 +923,7 @@
       "tech"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-golden-eye.svg",
+    "coverKey": "visual-theme-golden-eye.png",
     "translations": {
       "en": {
         "title": "Golden eye",
@@ -962,7 +962,7 @@
       "minimal"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-deep-sea-mist.svg",
+    "coverKey": "visual-theme-deep-sea-mist.png",
     "translations": {
       "en": {
         "title": "Deep sea mist",
@@ -1001,7 +1001,7 @@
       "minimal"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-sage.svg",
+    "coverKey": "visual-theme-sage.png",
     "translations": {
       "en": {
         "title": "Sage",
@@ -1040,7 +1040,7 @@
       "business"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-deep-sea-blue.svg",
+    "coverKey": "visual-theme-deep-sea-blue.png",
     "translations": {
       "en": {
         "title": "Deep sea blue",
@@ -1079,7 +1079,7 @@
       "creative"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-crimson-black.svg",
+    "coverKey": "visual-theme-crimson-black.png",
     "translations": {
       "en": {
         "title": "Crimson black",
@@ -1118,7 +1118,7 @@
       "minimal"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-redline-brief.svg",
+    "coverKey": "visual-theme-redline-brief.png",
     "translations": {
       "en": {
         "title": "Redline brief",
@@ -1157,7 +1157,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-coral-cream.svg",
+    "coverKey": "visual-theme-coral-cream.png",
     "translations": {
       "en": {
         "title": "Coral cream",
@@ -1196,7 +1196,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-amber-sunset.svg",
+    "coverKey": "visual-theme-amber-sunset.png",
     "translations": {
       "en": {
         "title": "Amber sunset",
@@ -1235,7 +1235,7 @@
       "business"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-midnight-emerald.svg",
+    "coverKey": "visual-theme-midnight-emerald.png",
     "translations": {
       "en": {
         "title": "Midnight emerald",
@@ -1274,7 +1274,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-misty-rose.svg",
+    "coverKey": "visual-theme-misty-rose.png",
     "translations": {
       "en": {
         "title": "Misty rose",
@@ -1313,7 +1313,7 @@
       "tech"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-cobalt-diagonal.svg",
+    "coverKey": "visual-theme-cobalt-diagonal.png",
     "translations": {
       "en": {
         "title": "Cobalt diagonal",
@@ -1352,7 +1352,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-olive-terracotta.svg",
+    "coverKey": "visual-theme-olive-terracotta.png",
     "translations": {
       "en": {
         "title": "Olive terracotta",
@@ -1391,7 +1391,7 @@
       "creative"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-burgundy-night.svg",
+    "coverKey": "visual-theme-burgundy-night.png",
     "translations": {
       "en": {
         "title": "Burgundy night",
@@ -1430,7 +1430,7 @@
       "retro"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-warm-sand.svg",
+    "coverKey": "visual-theme-warm-sand.png",
     "translations": {
       "en": {
         "title": "Warm sand modules",
@@ -1469,7 +1469,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-paper-journal.svg",
+    "coverKey": "visual-theme-paper-journal.png",
     "translations": {
       "en": {
         "title": "Color paper journal",
@@ -1508,7 +1508,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-soft-porcelain.svg",
+    "coverKey": "visual-theme-soft-porcelain.png",
     "translations": {
       "en": {
         "title": "Soft porcelain",
@@ -1547,7 +1547,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-misty-green.svg",
+    "coverKey": "visual-theme-misty-green.png",
     "translations": {
       "en": {
         "title": "Misty green signals",
@@ -1586,7 +1586,7 @@
       "business"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-dark-olive.svg",
+    "coverKey": "visual-theme-dark-olive.png",
     "translations": {
       "en": {
         "title": "Dark olive salon",
@@ -1625,7 +1625,7 @@
       "business"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-cinematic.svg",
+    "coverKey": "visual-theme-cinematic.png",
     "translations": {
       "en": {
         "title": "Cinematic immersion",
@@ -1664,7 +1664,7 @@
       "business"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-natural-terrain.svg",
+    "coverKey": "visual-theme-natural-terrain.png",
     "translations": {
       "en": {
         "title": "Natural terrain",
@@ -1703,7 +1703,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-pastel-matrix.svg",
+    "coverKey": "visual-theme-pastel-matrix.png",
     "translations": {
       "en": {
         "title": "Pastel matrix",
@@ -1742,7 +1742,7 @@
       "business"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-layered-paper.svg",
+    "coverKey": "visual-theme-layered-paper.png",
     "translations": {
       "en": {
         "title": "Layered paper workbench",
@@ -1781,7 +1781,7 @@
       "retro"
     ],
     "appearance": "light",
-    "coverKey": "visual-theme-swiss-grid.svg",
+    "coverKey": "visual-theme-swiss-grid.png",
     "translations": {
       "en": {
         "title": "Swiss grid",
@@ -1820,7 +1820,7 @@
       "retro"
     ],
     "appearance": "dark",
-    "coverKey": "visual-theme-pixel-dashboard.svg",
+    "coverKey": "visual-theme-pixel-dashboard.png",
     "translations": {
       "en": {
         "title": "Pixel dashboard",
@@ -1858,7 +1858,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-detail-table.svg",
+    "coverKey": "component-detail-table.png",
     "translations": {
       "en": {
         "title": "Detail table",
@@ -1901,7 +1901,7 @@
       "filters"
     ],
     "appearance": "light",
-    "coverKey": "component-date-range.svg",
+    "coverKey": "component-date-range.png",
     "translations": {
       "en": {
         "title": "Date range",
@@ -1941,7 +1941,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-metric-card.svg",
+    "coverKey": "component-metric-card.png",
     "translations": {
       "en": {
         "title": "Metric card",
@@ -1981,7 +1981,7 @@
       "filters"
     ],
     "appearance": "light",
-    "coverKey": "component-option-filter.svg",
+    "coverKey": "component-option-filter.png",
     "translations": {
       "en": {
         "title": "Option filter",
@@ -2021,7 +2021,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-trend-comparison.svg",
+    "coverKey": "component-trend-comparison.png",
     "translations": {
       "en": {
         "title": "Trend and comparison chart",
@@ -2061,7 +2061,7 @@
       "layout"
     ],
     "appearance": "light",
-    "coverKey": "component-content-panel.svg",
+    "coverKey": "component-content-panel.png",
     "translations": {
       "en": {
         "title": "Content panel",
@@ -2101,7 +2101,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-combo-chart.svg",
+    "coverKey": "component-combo-chart.png",
     "translations": {
       "en": {
         "title": "Line and bar chart",
@@ -2144,7 +2144,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-percent-stacked.svg",
+    "coverKey": "component-percent-stacked.png",
     "translations": {
       "en": {
         "title": "Percentage stacked chart",
@@ -2187,7 +2187,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-waterfall.svg",
+    "coverKey": "component-waterfall.png",
     "translations": {
       "en": {
         "title": "Contribution waterfall",
@@ -2227,7 +2227,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-pareto.svg",
+    "coverKey": "component-pareto.png",
     "translations": {
       "en": {
         "title": "Pareto contribution chart",
@@ -2267,7 +2267,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-histogram.svg",
+    "coverKey": "component-histogram.png",
     "translations": {
       "en": {
         "title": "Histogram",
@@ -2307,7 +2307,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-box-plot.svg",
+    "coverKey": "component-box-plot.png",
     "translations": {
       "en": {
         "title": "Grouped box plot",
@@ -2350,7 +2350,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-small-multiples.svg",
+    "coverKey": "component-small-multiples.png",
     "translations": {
       "en": {
         "title": "Small multiples",
@@ -2390,7 +2390,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-treemap.svg",
+    "coverKey": "component-treemap.png",
     "translations": {
       "en": {
         "title": "Hierarchical treemap",
@@ -2430,7 +2430,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-sunburst.svg",
+    "coverKey": "component-sunburst.png",
     "translations": {
       "en": {
         "title": "Hierarchical sunburst",
@@ -2470,7 +2470,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-sankey.svg",
+    "coverKey": "component-sankey.png",
     "translations": {
       "en": {
         "title": "Sankey flow chart",
@@ -2510,7 +2510,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-calendar-heatmap.svg",
+    "coverKey": "component-calendar-heatmap.png",
     "translations": {
       "en": {
         "title": "Calendar heatmap",
@@ -2550,7 +2550,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-bullet.svg",
+    "coverKey": "component-bullet.png",
     "translations": {
       "en": {
         "title": "Target bullet chart",
@@ -2590,7 +2590,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-dumbbell.svg",
+    "coverKey": "component-dumbbell.png",
     "translations": {
       "en": {
         "title": "Before-and-after dumbbell",
@@ -2630,7 +2630,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-multi-series.svg",
+    "coverKey": "component-multi-series.png",
     "translations": {
       "en": {
         "title": "Multi-series and stacked chart",
@@ -2673,7 +2673,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-donut.svg",
+    "coverKey": "component-donut.png",
     "translations": {
       "en": {
         "title": "Donut chart",
@@ -2713,7 +2713,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-scatter-bubble.svg",
+    "coverKey": "component-scatter-bubble.png",
     "translations": {
       "en": {
         "title": "Scatter and bubble chart",
@@ -2756,7 +2756,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-matrix-heatmap.svg",
+    "coverKey": "component-matrix-heatmap.png",
     "translations": {
       "en": {
         "title": "Matrix heatmap",
@@ -2796,7 +2796,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-funnel.svg",
+    "coverKey": "component-funnel.png",
     "translations": {
       "en": {
         "title": "Conversion funnel",
@@ -2836,7 +2836,7 @@
       "charts"
     ],
     "appearance": "light",
-    "coverKey": "component-radar.svg",
+    "coverKey": "component-radar.png",
     "translations": {
       "en": {
         "title": "Multi-dimensional radar",
@@ -2876,7 +2876,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-metric-group.svg",
+    "coverKey": "component-metric-group.png",
     "translations": {
       "en": {
         "title": "Metric group",
@@ -2919,7 +2919,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-pivot-table.svg",
+    "coverKey": "component-pivot-table.png",
     "translations": {
       "en": {
         "title": "Pivot table",
@@ -2962,7 +2962,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-ranking.svg",
+    "coverKey": "component-ranking.png",
     "translations": {
       "en": {
         "title": "Ranking list",
@@ -3002,7 +3002,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-target-progress.svg",
+    "coverKey": "component-target-progress.png",
     "translations": {
       "en": {
         "title": "Target progress",
@@ -3042,7 +3042,7 @@
       "data"
     ],
     "appearance": "light",
-    "coverKey": "component-event-timeline.svg",
+    "coverKey": "component-event-timeline.png",
     "translations": {
       "en": {
         "title": "Event timeline",
@@ -3082,7 +3082,7 @@
       "filters"
     ],
     "appearance": "light",
-    "coverKey": "component-keyword-filter.svg",
+    "coverKey": "component-keyword-filter.png",
     "translations": {
       "en": {
         "title": "Keyword filter",
@@ -3122,7 +3122,7 @@
       "filters"
     ],
     "appearance": "light",
-    "coverKey": "component-number-range.svg",
+    "coverKey": "component-number-range.png",
     "translations": {
       "en": {
         "title": "Numeric range filter",
@@ -3162,7 +3162,7 @@
       "filters"
     ],
     "appearance": "light",
-    "coverKey": "component-segmented-filter.svg",
+    "coverKey": "component-segmented-filter.png",
     "translations": {
       "en": {
         "title": "Segmented option filter",
@@ -3202,7 +3202,7 @@
       "filters"
     ],
     "appearance": "light",
-    "coverKey": "component-toggle-filter.svg",
+    "coverKey": "component-toggle-filter.png",
     "translations": {
       "en": {
         "title": "Toggle filter",
@@ -3242,7 +3242,7 @@
       "layout"
     ],
     "appearance": "light",
-    "coverKey": "component-tabbed-panel.svg",
+    "coverKey": "component-tabbed-panel.png",
     "translations": {
       "en": {
         "title": "Tabbed content panel",
@@ -3282,7 +3282,7 @@
       "layout"
     ],
     "appearance": "light",
-    "coverKey": "component-collapsible-panel.svg",
+    "coverKey": "component-collapsible-panel.png",
     "translations": {
       "en": {
         "title": "Collapsible content panel",
@@ -3322,7 +3322,7 @@
       "layout"
     ],
     "appearance": "light",
-    "coverKey": "component-analysis-note.svg",
+    "coverKey": "component-analysis-note.png",
     "translations": {
       "en": {
         "title": "Analysis notes and guidance",

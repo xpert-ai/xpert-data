@@ -1,6 +1,7 @@
 import * as React from 'react'
 import { Button, Card, CardHeader, CardTitle, CardDescription, CardContent, Database, WandSparkles, Table2, ChevronRight } from '@xpert-ai/plugin-shadcn-ui'
 import type { messages } from './i18n'
+import { starterExamples } from '../lib/example-recipes'
 import { openLibrary } from './library-gateway'
 import type { LibraryPage } from '../lib/library.schema'
 
@@ -11,7 +12,7 @@ export function DashboardStarter({ t, onStart }: { t: ReturnType<typeof messages
   async function start(prompt: string) { setBusy(true); setError(''); try { await onStart(prompt) } catch (e) { setError(e instanceof Error ? e.message : t.error) } finally { setBusy(false) } }
   return <section className="mx-auto h-full w-full max-w-5xl space-y-6 overflow-auto p-6" aria-label={t.libNewTitle}>
     <div className="space-y-3 py-6"><h2 className="text-2xl font-semibold tracking-tight">{t.libNewTitle}</h2><p className="max-w-2xl text-muted-foreground">{t.libNewHint}</p></div>
-    <Card><CardHeader><CardTitle>{t.starterTitle}</CardTitle><CardDescription>{t.starterHint}</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-4"><div><h3 className="font-medium">{t.regionalTitle}</h3><p className="text-sm text-muted-foreground">{t.regionalDescription}</p></div><Button disabled={busy} onClick={() => void start(t.regionalPrompt)}>{t.tryExample}<ChevronRight/></Button></CardContent></Card>
+    {starterExamples.map(example => <Card key={example.title}><CardHeader><CardTitle>{t.starterTitle}</CardTitle><CardDescription>{t.starterHint}</CardDescription></CardHeader><CardContent className="flex flex-wrap items-center justify-between gap-4"><div><h3 className="font-medium">{t[example.title as keyof typeof t]}</h3><p className="text-sm text-muted-foreground">{t[example.description as keyof typeof t]}</p></div><Button disabled={busy} onClick={() => void start(t[example.prompt as keyof typeof t])}>{t.tryExample}<ChevronRight/></Button></CardContent></Card>)}
     <div className="grid gap-4 lg:grid-cols-3">{([
       { page: 'data', title: t.libMyData, hint: t.libNewDataHint, Icon: Database },
       { page: 'templates', title: t.libTemplates, hint: t.libNewTemplateHint, Icon: Table2 },

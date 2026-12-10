@@ -52,7 +52,7 @@ async function fixture(t, scope = { projectId: 'project-a', conversationId: null
     if (message.type === 'executeAction' && message.actionKey === 'resource-open') {
       const respond = () => actionResult({ document: require('./library-v2-fixture.cjs').graph().task,
         capabilities: { canExport: false, canPublish: false, canWithdraw: false, reasons: [] },
-        execution: { supportsInstantiation: true, canPrepareTask: true, reasons: [] } })
+        execution: { canPrepareTemplate: true, canPrepareTask: true, reasons: [] } })
       if (holdingDetail) detailPending.push(respond)
       else queueMicrotask(respond)
     }

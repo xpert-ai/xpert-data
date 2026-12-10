@@ -99,7 +99,7 @@ test('an interrupted preparation can retry the same request without inserting a 
 })
 test('view exposes a strict builtin start action through existing host contracts', async () => {
   const f = fixture(), requestId = randomUUID()
-  const provider = new DashboardLibraryViewProvider(null, null, null, null, null, null, null, null, f.service)
+  const provider = new DashboardLibraryViewProvider(null, null, null, null, null, null, null, f.service)
   assert.ok(provider.getViewManifests({ hostType: 'agent' }, 'agent.workbench')[0].actions.some(item => item.key === 'resource-prepare-builtin-task'))
   const result = await provider.executeViewAction(f.context, 'explore', 'resource-prepare-builtin-task', { input: { key: 'hotel-operations', requestId } })
   assert.equal(result.success, true)
@@ -109,21 +109,37 @@ test('view exposes a strict builtin start action through existing host contracts
 test('template recipe writes honor the host Assistant policy and the active project', async () => {
   const archive = decodePackage(readFileSync(`${__dirname}/../dist/builtin-tasks/hotel-operations.zip`))
   const root = archive.resources.find(item => item.kind === 'example-task'), writes = []
-  const catalog = { async actor() {}, async resolve() {}, files: { async read(_actor, descriptor) { return archive.blobs.get(descriptor.sha256) } } }
-  const resolution = { catalog, async selected() { return { root, resources: archive.resources, rows: [], dependency(task, alias) { return { document: archive.resources.find(item => item.logicalId === task.dependencies.find(dep => dep.alias === alias).logicalId) } } } },
-    checkRequirements() {}, async template() {} }
+  const catalog = { async actor() {}, async resolve(_ctx,id) { return { document: archive.resources.find(item=>item.logicalId===id) } },
+    async closure() { return { rows: archive.resources.map(item=>({id:item.logicalId})), resources: archive.resources } },
+    files: { async read(_actor, descriptor) { return archive.blobs.get(descriptor.sha256) } } }
+  const { LibraryExecutionResolution } = require('../dist/lib/library/execution-resolution')
+  const resolution = new LibraryExecutionResolution(catalog, {has:()=>true})
   const runtime = { require() { return { async writeRuntimeBuffer(input) {
     // A shared Assistant rejects an explicitly private projection (the installed host regression).
     if (input.catalog === 'user-xperts') throw Error('WORKSPACE_FILE_ACCESS_DENIED')
     writes.push(input); return { workspacePath: `/workspace/${input.fileName}` }
   } } } }
   const { LibraryDatasetBindingService } = require('../dist/lib/library/dataset-binding.service.js')
-  const tasks = new LibraryTaskPreparationService(resolution, new LibraryDatasetBindingService(catalog, null, null, runtime), runtime)
+  const tasks = new LibraryTaskPreparationService(resolution, new LibraryDatasetBindingService(catalog, null, runtime), runtime)
   const ctx = { hostType: 'agent', hostId: randomUUID(), tenantId: randomUUID(), organizationId: randomUUID(), userId: randomUUID() }
-  const draft = await tasks.prepare(ctx, randomUUID(), randomUUID())
-  assert.equal(draft.workspaceFiles.at(-1).name, 'task-recipe-v2.json')
+  const draft = await tasks.prepare(ctx, root.logicalId, randomUUID())
+  assert.equal(draft.workspaceFiles.at(-1).name, 'authoring-reference.json')
+  const html = writes.find(item => item.fileName === 'reference.html')
+  assert.match(draft.text, /sandbox_read_file.*reference\.html.*complete source/s)
+  assert.match(draft.text, /layout, primary charts and interactions/)
+  assert.match(html.buffer.toString(), /plot-month/)
+  assert.equal(JSON.parse(writes[0].buffer).length, 720)
+  assert.equal(JSON.parse(writes.at(-1).buffer).action, undefined)
+  assert.match(draft.text, /dashboard_create_html/)
   assert.equal(writes[0].xpertId, ctx.hostId)
   const projectId = randomUUID()
-  await tasks.prepare({ ...ctx, runtimeScope: { projectId } }, randomUUID(), randomUUID())
+  await tasks.prepare({ ...ctx, runtimeScope: { projectId } }, root.logicalId, randomUUID())
   assert.equal(writes.at(-1).catalog, 'projects'); assert.equal(writes.at(-1).projectId, projectId)
+})
+
+test('project Agent exposes the HTML authoring tool without a template execution tool', () => {
+  const { DashboardMiddleware } = require('../dist/lib/middleware')
+  const tools = new DashboardMiddleware({}).createMiddleware({}, { xpertId: randomUUID(), projectId: randomUUID() }).tools
+  assert.ok(tools.some(tool => tool.name === 'dashboard_create_html'))
+  assert.ok(!tools.some(tool => tool.name === 'dashboard_instantiate_template'))
 })

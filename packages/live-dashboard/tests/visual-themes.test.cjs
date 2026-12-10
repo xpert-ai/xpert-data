@@ -1,14 +1,12 @@
 const { test } = require('node:test'), assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs'), { randomUUID } = require('node:crypto')
-const designs = require('../src/lib/library/builtin-theme-designs.json')
+const designs = require('../scripts/content/builtin-theme-designs.json')
 const { themeDesignSchema, themeStyles } = require('../dist/lib/library/theme-design')
-const { compileTemplate } = require('../dist/lib/library/template-compiler')
 const { decodePackage, reference } = require('../dist/lib/library/archive')
 const { resourceV2Schema } = require('../dist/lib/library/resource-contract')
 const { LibraryBuiltinThemesService } = require('../dist/lib/library/builtin-themes.service')
-const { templates } = require('../scripts/analysis-template-content.cjs')
-const { html } = require('../scripts/analysis-template-html.cjs')
-const { parse } = require('parse5')
+const { templates } = require('../examples/analysis-templates/analysis-template-content.cjs')
+const { html } = require('../examples/analysis-templates/analysis-template-html.cjs')
 const pack = key => decodePackage(readFileSync(`${__dirname}/../dist/builtin-themes/${key}.zip`))
 
 test('43 portable themes retain stable identities, truthful covers and validated presentation-only values', () => {
@@ -29,25 +27,8 @@ test('43 portable themes retain stable identities, truthful covers and validated
   assert.equal(themeDesignSchema.safeParse({ ...designs[0].design, css: 'body{display:none}' }).success, false)
 })
 
-test('compiler freezes the theme with all six HTML templates without changing their scripts or binding context', () => {
-  for (const spec of templates) {
-    const archive = decodePackage(readFileSync(`${__dirname}/../dist/builtin-templates/analysis-template-${spec.key}.zip`))
-    const template = archive.resources.find(x => x.kind === 'analysis-template')
-    const options = { id: randomUUID(), title: 'Styled analysis', theme: 'system', html: html(spec), parameters: {},
-      origin: { schema: 'xpert.library.instance', version: 1, template: reference(template), inputs: [], parameters: {} } }
-    const input = { slot: 'data', mapping: Object.fromEntries(spec.fields.map(([key]) => [key, 'mapped_'+key])), source: { type: 'dataset', artifactId: randomUUID(), revision: 1 } }
-    const bound = [{ input, synthetic: true, origin: input.source, binding: { id: 'data', source: require('../examples/postgres-sales.json').bindings[0].source, providerId: 'file.table', operation: 'query', contractVersion: 1, payload: { key: 'opaque' }, parameters: [], output: { datasetId: 'data', grain: spec.grain.map(key => 'mapped_'+key), fields: spec.fields.map(([key,label,logicalType]) => ({ id: 'mapped_'+key, sourceField: 'mapped_'+key, label, logicalType, role: logicalType==='string'?'dimension':'measure', nullable: false })) } } }]
-    options.origin.inputs = [{ slot: 'data', mapping: input.mapping, source: input.source }]
-    const base = compileTemplate(template, bound, options)
-    const scripts = doc => { const values = []; function visit(n) { if (n.tagName === 'script') values.push(n.childNodes?.[0]?.value); n.childNodes?.forEach(visit) } visit(parse(doc)); return values }
-    for (const { design } of designs) {
-      const result = compileTemplate(template, bound, { ...options, design })
-      assert.deepEqual(scripts(result.presentation.html), scripts(base.presentation.html))
-      assert.deepEqual(result.bindings, base.bindings); assert.deepEqual(result.controls, base.controls)
-      assert.ok(result.presentation.html.includes('id="xpert-visual-theme"'))
-    }
-    assert.throws(() => compileTemplate(template, bound, { ...options, html: '<html><body>Custom</body></html>', design: designs[0].design }), /LIBRARY_THEME_INCOMPATIBLE/)
-  }
+test('each analysis reference uses the HTML theme contract', () => {
+  for (const spec of templates) assert.match(html(spec), /name="xpert-theme-contract" content="analysis-v1"/)
 })
 
 test('theme preparation checks authorization and writes a scoped recipe without creating or sending a dashboard', async () => {

@@ -6,7 +6,7 @@ const { executionFixture } = require('./library-execution-fixture.cjs')
 const { LibraryDirectoryService } = require('../dist/lib/library/directory.service')
 const { encodePackage, decodePackage } = require('../dist/lib/library/archive')
 const { buildExplorePackage } = require('../scripts/explore-package.cjs')
-const { buildHotelPackage } = require('../scripts/hotel-package.cjs')
+const { buildPackage: buildHotelPackage } = require('../examples/hotel-operations/package.cjs')
 const blueprints = require('../dist/lib/library/catalog-blueprints.json')
 const url = process.env.LIVE_DASHBOARD_LIBRARY_TEST_DATABASE_URL
 test('V2 directory and independent example ZIP with PostgreSQL', { skip: !url }, async t => {
@@ -36,7 +36,7 @@ test('V2 directory and independent example ZIP with PostgreSQL', { skip: !url },
     for(const item of page.items) {
       const draft=await f.tasks.prepare(f.context,item.releaseId,randomUUID())
       assert.deepEqual(draft.skillNames,['live-dashboard'])
-      assert.equal(draft.workspaceFiles.length,item.id==='hotel-operations'?2:item.dataMode==='demo'?1:0)
+      assert.equal(draft.workspaceFiles.length,item.id==='hotel-operations'?3:item.dataMode==='demo'?1:0)
       assert.match((await directory.thumbnail(f.context,item.releaseId,item.coverAssetId)).src,/^data:image\/webp;base64,/)
     }
     assert.equal(f.host.artifacts.size,0);assert.equal(f.jobs.size,0)
@@ -78,13 +78,13 @@ test('V2 directory and independent example ZIP with PostgreSQL', { skip: !url },
     const f=await executionFixture(db,encodePackage(buildHotelPackage())), request=f.request(), resolved=await f.resolution.template(f.context,request)
     const template=(await f.catalog.list(f.context,{kind:'analysis-template'})).items[0]
     const input={...request,releaseId:template.releaseId,inputs:resolved.inputs}
-    const draft=await f.tasks.prepareTemplate(f.context,input), recipe=JSON.parse(f.runtime.state.files.get(draft.workspaceFiles[0].path))
-    assert.equal(recipe.action.tool,'dashboard_instantiate_template');assert.deepEqual(recipe.action.arguments.inputs,resolved.inputs)
+    const draft=await f.tasks.prepareTemplate(f.context,input), recipe=JSON.parse(f.runtime.state.files.get(draft.workspaceFiles.find(file=>file.name==='authoring-reference.json').path))
+    assert.equal(recipe.action,undefined);assert.deepEqual(recipe.inputs,resolved.inputs)
     assert.equal((await f.tasks.prepareTemplate(f.context,input)).workspaceFiles[0].path,draft.workspaceFiles[0].path)
     assert.notEqual((await f.tasks.prepareTemplate(f.context,{...input,title:'Changed'})).workspaceFiles[0].path,draft.workspaceFiles[0].path)
     assert.equal(f.jobs.size,0);assert.equal(f.definitions.size,0)
-    const bound=await f.bindings.bind(f.context,resolved.inputs[0],resolved.template.content.inputSlots[0],randomUUID()),id=randomUUID()
-    f.custom.set(id,{artifactId:id,revision:2,definition:{binding:bound.binding,controls:{}}})
+    const binding=require('../examples/postgres-sales.json').bindings[0],id=randomUUID()
+    f.custom.set(id,{artifactId:id,revision:2,definition:{binding,controls:{}}})
     await assert.rejects(f.tasks.prepareTemplate(f.context,{...input,inputs:[{...resolved.inputs[0],source:{type:'dataset',artifactId:id,revision:1}}]}),/DATASET_CONFLICT/)
   })
   await t.test('new package upgrades the old hotel task without changing existing fixed versions',async()=>{
@@ -93,7 +93,7 @@ test('V2 directory and independent example ZIP with PostgreSQL', { skip: !url },
     assert.ok(job.items.some(item=>item.outcome==='reuse'));assert.ok(!job.items.some(item=>item.outcome==='conflict'))
     await f.transfers.commit(f.context,job.importId)
     const page=await new LibraryDirectoryService(f.catalog).list(f.context,{kind:'example-task'})
-    assert.equal(page.items.find(item=>item.id==='hotel-operations').version,'2.1.0')
+    assert.equal(page.items.find(item=>item.id==='hotel-operations').version,'2.3.0')
     assert.deepEqual((await f.catalog.resolve(f.context,f.task.releaseId)).document,before.resources.find(item=>item.kind==='example-task'))
   })
 })

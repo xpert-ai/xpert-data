@@ -71,7 +71,7 @@ The start command writes a temporary file from the API and reads it through an a
 ## Create and check the example
 
 1. In the authoring Assistant, select **Open views → Explore examples → Analysis & insights**. On **酒店经营分析** (Hotel operations), choose **Start this task**. Its catalog key is `hotel-operations`.
-2. Send the request the card places in the composer, keeping the attached dataset and `task-recipe-v2.json`. The recipe binds the bundled booking data to the HTML template. Sending the card's prepared request preserves that binding.
+2. Send the prepared request with the bundled booking data, `reference.html` and `authoring-reference.json`. The Agent uses the live-dashboard skill, verifies the actual data binding and writes a new HTML dashboard based on the reference and your request.
 3. Wait for the draft save to succeed, then open its dashboard card. Show the rendered booking KPIs, monthly trend, channel breakdown and booking details. Exercise the controls in the saved dashboard:
 
 | Action | Expected result |
@@ -83,7 +83,7 @@ The start command writes a temporary file from the API and reads it through an a
 | Clear both filters | The original 720 bookings return |
 | Close and reopen the saved draft | The same HTML dashboard opens in the same project and remains unpublished |
 
-Leave the draft open for the user and report the values observed. Totals include every matching booking. The detail table displays up to 100 rows. The room-charge metric estimates charges on retained reservations in this synthetic dataset. See the [bundled dataset and template](../packages/live-dashboard/scripts/hotel-package.cjs).
+Leave the draft open for the user and report the values observed. Totals include every matching booking. The detail table displays up to 100 rows. The room-charge metric estimates charges on retained reservations in this synthetic dataset. See the [bundled dataset and template](../packages/live-dashboard/examples/hotel-operations).
 
 ## Troubleshooting
 

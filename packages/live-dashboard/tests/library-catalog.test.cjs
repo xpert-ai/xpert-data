@@ -15,12 +15,8 @@ test('authored catalog ships complete local previews and localized copy, with no
     assert.equal(entry.releaseId, undefined)
     assert.equal(entry.preview, path.basename(entry.preview))
     const bytes = readFileSync(path.join(__dirname,'../assets/library/catalog',entry.preview))
-    assert.match(bytes.toString(), /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg"/)
-    assert.doesNotMatch(bytes.toString(), /<script|<foreignObject|\bon\w+=/i)
-    {
-      const image = bytes.toString().match(/href="data:image\/png;base64,([A-Za-z0-9+/=]+)"/)
-      assert.ok(image); assert.ok(Buffer.from(image[1], 'base64').equals(readFileSync(path.join(__dirname,'../assets/library/catalog',entry.id+'.png'))))
-    }
+    assert.equal(entry.preview, entry.id + '.png')
+    assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a')
     assert.ok(provenance.entries.some(item => item.id === entry.id && item.file === entry.preview
       && item.origin === 'original-code-authored' && item.sha256 === createHash('sha256').update(bytes).digest('hex')))
     for (const locale of ['en','zh-Hans','zh-Hant']) {

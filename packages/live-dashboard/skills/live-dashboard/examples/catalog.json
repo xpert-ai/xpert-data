@@ -3,11 +3,11 @@
   "examples": [
     {
       "key": "regional-sales",
-      "version": 1,
+      "version": 2,
       "title": "区域销售",
-      "mode": "standard",
+      "mode": "html",
       "recipe": "regional-sales/README.md",
-      "source": "regional-sales/dashboard-create.json",
+      "source": "regional-sales/dashboard.html",
       "preview": "regional-sales/preview.png",
       "data": [
         "demo.csv",

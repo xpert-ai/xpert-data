@@ -1,6 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
-const { verifyRegionalExample } = require('../dist/lib/example-verification')
+const { verifySavedExample } = require('../dist/lib/example-verification')
 const { createEditingTools } = require('../dist/lib/editing')
 const { setup } = require('./service-fixture.cjs')
 const fixture = require('../examples/postgres-sales.json')
@@ -39,13 +39,13 @@ test('Agent edits preserve example provenance and can explicitly clear it on the
   await assert.rejects(invoke('dashboard_update', { editId: first.artifactId, title: saved.manifest.title,
     expectedRevision: saved.draftRevision, expectedCurrentVersionId: null, example: { id: 'unknown', version: 1 } }))
   assert.equal((await backend.service.open(backend.context, first.artifactId)).draftRevision, saved.draftRevision)
-  await assert.rejects(verifyRegionalExample(saved, async () => { throw Error('must not read') },
+  await assert.rejects(verifySavedExample(saved, async () => { throw Error('must not read') },
     async () => { throw Error('must not query') }, () => {}), /DEFINITION_MISMATCH/)
 })
 
 test('verifies live queries and reopens the exact saved revision without creating or publishing', async () => {
   const target = saved(), calls = [], steps = []
-  const receipt = await verifyRegionalExample(target, async () => { calls.push('read'); return target },
+  const receipt = await verifySavedExample(target, async () => { calls.push('read'); return target },
     async (id, { region }) => { calls.push(region); return dataset(id, region) }, step => steps.push(step))
   assert.deepEqual(calls, ['read', null, 'East', 'West', 'West', 'read'])
   assert.deepEqual(steps, ['all', 'east', 'west', 'refresh', 'reopen'])
@@ -53,12 +53,22 @@ test('verifies live queries and reopens the exact saved revision without creatin
   assert.equal(receipt.draftRevision, 1)
 })
 
+test('HTML regional examples verify real query results and reopen the exact draft', async () => {
+  const target = saved()
+  target.manifest.example.version = 2
+  target.manifest.presentation = { type: 'html', html: '<h1>区域销售</h1>' }
+  target.manifest.charts = []; target.manifest.tables = []
+  const receipt = await verifySavedExample(target, async () => target,
+    async (id, { region }) => dataset(id, region), () => {})
+  assert.equal(receipt.artifactId, target.artifactId)
+})
+
 test('recipe identity alone is insufficient, and incomplete or incorrect results never pass', async () => {
   for (const mutate of [data => { data.completeness.truncated = true }, data => { data.rows[0].amount += 1 },
     data => { data.completeness.scope = 'sample' }, data => { data.provenance.bindingId = 'other' },
     data => { data.rows = data.rows.map(() => data.rows[0]) }]) {
     const target = saved(), steps = []
-    await assert.rejects(verifyRegionalExample(target, async () => target, async (id, { region }) => {
+    await assert.rejects(verifySavedExample(target, async () => target, async (id, { region }) => {
       const result = dataset(id, region); mutate(result); return result
     }, step => steps.push(step)), /RESULT_MISMATCH/)
     assert.deepEqual(steps, [])
@@ -72,9 +82,9 @@ test('accepts exact Analytics int64 strings without coercing malformed or imprec
     result.rows = result.rows.map(row => ({ ...row, amount: String(row.amount) }))
     return result
   }
-  await verifyRegionalExample(target, async () => target, query, () => {})
+  await verifySavedExample(target, async () => target, query, () => {})
   for (const amount of ['12000.1', '12000abc', '1.2e4', null, true]) {
-    await assert.rejects(verifyRegionalExample(target, async () => target, async (id, controls) => {
+    await assert.rejects(verifySavedExample(target, async () => target, async (id, controls) => {
       const result = await query(id, controls); result.rows[0].amount = amount; return result
     }, () => {}), /RESULT_MISMATCH/)
   }
@@ -83,16 +93,17 @@ test('accepts exact Analytics int64 strings without coercing malformed or imprec
 test('a concurrent draft edit or lost access prevents completion', async () => {
   const target = saved(), steps = []
   let reads = 0
-  await assert.rejects(verifyRegionalExample(target, async () => ++reads === 1 ? target : { ...target, draftRevision: 2 },
+  await assert.rejects(verifySavedExample(target, async () => ++reads === 1 ? target : { ...target, draftRevision: 2 },
     async (id, { region }) => dataset(id, region), step => steps.push(step)), /DRAFT_CHANGED/)
   assert.ok(!steps.includes('reopen'))
-  await assert.rejects(verifyRegionalExample(target, async () => { throw Error('ACCESS_DENIED') },
+  await assert.rejects(verifySavedExample(target, async () => { throw Error('ACCESS_DENIED') },
     async () => { throw Error('must not query') }, () => {}), /ACCESS_DENIED/)
 })
 
 test('ordinary dashboards and published examples are not silently treated as the guided example', async () => {
-  for (const target of [{ ...saved(), isDraft: false }, { ...saved(), manifest: fixture }]) {
-    await assert.rejects(verifyRegionalExample(target, async () => { throw Error('must not read') },
+  for (const target of [{ ...saved(), isDraft: false }, { ...saved(), manifest: fixture },
+    { ...saved(), manifest: { ...saved().manifest, example: { id: 'regional-sales', version: 99 } } }]) {
+    await assert.rejects(verifySavedExample(target, async () => { throw Error('must not read') },
       async () => { throw Error('must not query') }, () => {}), /DEFINITION_MISMATCH/)
   }
 })

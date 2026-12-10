@@ -12,7 +12,7 @@ import { ResourceImage } from './library-directory'
 import type { messages } from './i18n'
 import { LibraryContextRevision, useLibraryRead } from './library-context'
 const detailSchema = z.object({ document: resourceV2Schema, capabilities: z.object({ canExport: z.boolean(), canPublish: z.boolean(), canWithdraw: z.boolean(), reasons: z.array(z.string()) }),
-  execution: z.object({ supportsInstantiation: z.boolean(), canPrepareTask: z.boolean(), reasons: z.array(z.string()) }) })
+  execution: z.object({ canPrepareTemplate: z.boolean(), canPrepareTask: z.boolean(), reasons: z.array(z.string()) }) })
 type T = ReturnType<typeof messages>
 /** @beta Fixed-version resource details and composer preparation; never sends or executes a task. */
 export function ResourceDetail({ item, t, data, onClose, onChanged, onImport }: { item: DirectoryItem; t: T; data: LibraryData; onClose(): void; onChanged(): void; onImport?(): void }) {

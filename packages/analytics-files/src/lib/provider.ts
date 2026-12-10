@@ -1,11 +1,12 @@
 import { fileAuthoring } from './authoring'
 import { BadRequestException, ForbiddenException, HttpException, Inject } from '@nestjs/common'
 import { createHash } from 'node:crypto'
+import { parseAnalyticsDiagnostic } from '@xpert-ai/contracts'
 import type { AnalyticsBinding, AnalyticsDiscoveryResult, AnalyticsProviderDescriptor, AnalyticsValue, JSONValue } from '@xpert-ai/contracts'
 import { AnalyticsProvider, AnalyticsProviderError, ProjectAccessRuntimeCapability, WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN,
   type AnalyticsQueryProvider, type AnalyticsProviderContext, type RuntimeCapabilityRegistry } from '@xpert-ai/plugin-sdk'
 import { MAX_BYTES, MAX_ROWS, PROVIDER, discoverySchema, jsonSchema, optionsSchema, payloadSchema, type FileDataset } from './schema'
-import { outputColumns, validateOutput } from './query'
+import { FileQueryError, outputColumns, validateOutput } from './query'
 import { queryWorker } from './worker-client'
 
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
@@ -18,6 +19,7 @@ const queryDiagnostics = new Map([
   ['FILE_DATASET_DISCOVERY_REQUEST_INVALID', 'For discovery use an empty object or the returned inspectRequest. Pass query payloads to preview.'],
   ['FILE_DATASET_CONTRACT_CHANGED', 'Read the current dataset binding from discovery and copy its revision and contractHash before previewing.'],
   ['FILE_DATASET_COLUMN_UNAVAILABLE', 'Use column keys from the current dataset binding. Aggregate inputs use source column keys and aggregate outputs use their aliases.'],
+  ['FILE_DATASET_SORT_COLUMN_INVALID', 'Order by a selected output key.'],
   ['FILE_DATASET_OUTPUT_CONTRACT_INVALID', 'Match each output sourceField, logical type and nullability to the selected column or aggregate alias.']
 ])
 
@@ -40,8 +42,7 @@ export class FileAnalyticsProvider implements AnalyticsQueryProvider {
       const definition = datasets.find(dataset => dataset.id === query.datasetId)
       if (!definition || query.revision !== definition.revision || query.contractHash !== contractHash(definition))
         throw new Error('FILE_DATASET_CONTRACT_CHANGED')
-      validateOutput(binding, outputColumns(definition, query))
-      const { buffer } = await this.read(definition, context)
+      const { buffer } = await this.read(definition, context, () => validateOutput(binding, outputColumns(definition, query)))
       await this.file(definition, context)
       return { sourceVersion: `${query.contractHash}:${hash(buffer)}` }
     })
@@ -86,8 +87,9 @@ export class FileAnalyticsProvider implements AnalyticsQueryProvider {
     if (metadata.size === undefined || metadata.size <= 0 || metadata.size > MAX_BYTES) throw new Error('FILE_DATASET_SIZE_LIMIT')
     return { files, reference }
   }
-  private async read(definition: FileDataset, context: AnalyticsProviderContext) {
+  private async read(definition: FileDataset, context: AnalyticsProviderContext, validate?: () => void) {
     const { files, reference } = await this.file(definition, context)
+    validate?.()
     const { buffer } = await files.readBuffer(reference)
     this.check(context)
     if (!buffer.length || buffer.length > MAX_BYTES) throw new Error('FILE_DATASET_SIZE_LIMIT')
@@ -98,8 +100,11 @@ export class FileAnalyticsProvider implements AnalyticsQueryProvider {
       if (error instanceof HttpException) throw error
       const code = error instanceof Error && /^FILE_DATASET_[A-Z_]+(?:: [A-Za-z][A-Za-z0-9_]*)?$/.test(error.message) ? error.message : 'FILE_DATASET_INVALID'
       const guidance = queryDiagnostics.get(code)
-      if (guidance) throw new AnalyticsProviderError({ schema: 'xpert.analytics.diagnostic', version: 1,
-        stage: 'validation', retryable: false, code, message: guidance })
+      if (guidance) {
+        const diagnostic = { schema: 'xpert.analytics.diagnostic', version: 1, stage: 'validation', retryable: false, code, message: guidance } as const
+        const detail = error instanceof FileQueryError && parseAnalyticsDiagnostic({ ...diagnostic, message: error.guidance })
+        throw new AnalyticsProviderError(detail || diagnostic)
+      }
       throw new BadRequestException({ code: code.split(':')[0], message: code })
     }
   }
@@ -149,8 +154,7 @@ export class FileAnalyticsProvider implements AnalyticsQueryProvider {
       const definition = datasets.find(d => d.id === query.datasetId)
       if (!definition) throw new Error('FILE_DATASET_UNAVAILABLE')
       if (query.revision !== definition.revision || query.contractHash !== contractHash(definition)) throw new Error('FILE_DATASET_CONTRACT_CHANGED')
-      validateOutput(binding, outputColumns(definition, query))
-      const read = await this.read(definition, context)
+      const read = await this.read(definition, context, () => validateOutput(binding, outputColumns(definition, query)))
       const result = await queryWorker(read.buffer, definition, query, parameters, context.maxRows, context.signal, context.deadlineAt)
       // No successful result is returned after current file/Assistant/Project access has been revoked.
       await this.file(definition, context)

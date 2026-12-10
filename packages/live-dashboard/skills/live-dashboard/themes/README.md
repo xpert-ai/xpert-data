@@ -4,11 +4,7 @@
 
 If the conversation includes `theme-recipe.json`, it is an explicit user-selected
 visual theme from the library. Read that file before selecting a default style.
-For `dashboard_instantiate_template`, merge its `releaseId` into the prepared
-template recipe as `themeReleaseId`; keep the original request ID, data mappings
-and other arguments. The six bundled analysis templates at 1.2.0 or newer support
-the `analysis-v1` theme contract. Do not replace a requested analysis template
-with a different business example just to demonstrate a style.
+Use the selected theme values and stylesheet when writing the new dashboard HTML. The six bundled analysis references use the `analysis-v1` theme contract.
 
 For an existing HTML dashboard, first read its current editing copy. Compatible
 markup declares `<meta name="xpert-theme-contract" content="analysis-v1">` and

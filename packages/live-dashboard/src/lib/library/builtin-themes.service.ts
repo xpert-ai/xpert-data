@@ -4,7 +4,7 @@ import { BadRequestException, ConflictException, Inject, Injectable } from '@nes
 import type { XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import { WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN, type RuntimeCapabilityRegistry } from '@xpert-ai/plugin-sdk'
 import { z } from 'zod/v3'
-import designs from './builtin-theme-designs.json'
+import blueprints from './catalog-blueprints.json'
 import { decodePackage, reference } from './archive'
 import { LibraryCatalogService } from './catalog.service'
 import { LibraryTransfersService } from './transfers.service'
@@ -27,7 +27,7 @@ export class LibraryBuiltinThemesService {
     const input = prepareThemeSchema.parse(raw), actor = await this.catalog.actor(context, true)
     let releaseId: string
     if ('key' in input) {
-      if (!designs.some(item => item.key === input.key)) throw new BadRequestException('LIBRARY_BUILTIN_THEME_UNKNOWN')
+      if (!blueprints.some(item => item.kind === 'visual-theme' && item.key === input.key)) throw new BadRequestException('LIBRARY_BUILTIN_THEME_UNKNOWN')
       const bytes = await readFile(join(__dirname, '../../builtin-themes', `${input.key}.zip`)), archive = decodePackage(bytes)
       const theme = archive.resources[0]
       if (archive.resources.length !== 1 || archive.roots.length !== 1 || theme?.kind !== 'visual-theme' || theme.catalogKey !== input.key || archive.roots[0].sha256 !== reference(theme).sha256)
@@ -46,7 +46,7 @@ export class LibraryBuiltinThemesService {
     if (document.kind !== 'visual-theme') throw new BadRequestException('LIBRARY_THEME_REQUIRED')
     const instructions = [
       'Apply this selected visual theme to the dashboard requested in the conversation. Do not send, publish, replace data or create an unrelated demo.',
-      'When instantiating an analysis template, set themeReleaseId on dashboard_instantiate_template to the releaseId below. Merge it into the prepared template recipe; keep its other arguments and input mappings.',
+      'Use the selected theme stylesheet and design values when writing the new HTML file. Preserve the requested analysis, field mappings and metrics.',
       'For an existing dashboard, first open its current definition. Preserve all Dataset/Binding IDs, permissions, queries, filters, calculations and runtime lifecycle. Change presentation only, and save a draft through the normal validation/save tools.',
       'HTML themes use the analysis-v1 semantic markup contract. For compatible HTML, apply the provided stylesheet and html data-visual-theme attribute. For other authored HTML, adapt the presentation deliberately using these design values; do not assume arbitrary class names match.',
       'If the conversation does not identify a dashboard or analysis task, ask which dashboard to style. A theme alone is not an analysis template.'

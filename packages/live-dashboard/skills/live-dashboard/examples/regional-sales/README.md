@@ -1,6 +1,6 @@
-# 区域销售 / regional-sales — v1
+# 区域销售 / regional-sales — v2
 
-这是可复制的制作配方，演示数据是人为构造的，不代表任何客户或业务。`preview.png` 是这份演示数据的页面预览。
+这是可复制的制作配方，演示数据是人为构造的，不代表任何客户或业务。页面使用本次预览返回的真实字段和当前项目的绑定。
 
 ## 数据与口径
 
@@ -15,7 +15,7 @@
 2. 调用 `analytics_definition_register`，只传 `{"exampleId":"regional-sales"}`。在当前项目使用配方自带的 CSV 和字段定义。
 3. 若用户要求按区域汇总销售额，将登记回执中的 `preparedQuery.previewRequest` 原样传给 `dashboard_preview_binding`。配方按 `region` 分组，对 `amount` 求和，金额单位为 CNY。按其他口径制作时从回执中的 `binding` 开始。
 4. 若需要可筛选的区域明细，基于 `query.json`，使用发现结果的 datasetId、revision 和 contractHash 构造查询。预览全部、至少两个筛选值，逐项比对 `expected.json`。输出字段 id 必须与本样例列 key 一致；logicalType/nullable/unit 必须与发现结果一致。
-5. 读取 `dashboard-create.json`，将 previewIds 替换为本次预览凭证，图表/table 的 datasetId 替换为预览返回值，保留 `example: {"id":"regional-sales","version":1}`，再调用 dashboard_create。该标识启用插件内的核对面板，不代表验收通过。
+5. 参考 `dashboard.html` 的区域筛选、对比图和明细，在当前项目编写新的 HTML 文件。以本次 previewIds、查询控件和 `example: {"id":"regional-sales","version":2}` 调用 `dashboard_create_html`。
 6. 检查成功保存回执，报告看板及草稿修订；打开看板核对筛选、刷新与项目归属。保存失败不得宣布完成，发布仍需人工确认。
 
 ## 换成真实数据

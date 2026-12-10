@@ -35,7 +35,7 @@ test('all resource pages are on demand and expose scoped directory actions throu
   const context = { hostType: 'agent', hostId: randomUUID() }, calls = []
   const dashboards = { async access() { return { canEdit: false } }, async sources() { throw Error('Unexpected source discovery') } }
   const directory = { async list(actor, query) { calls.push({ actor, query }); return { items: [], total: 0, page: 1, pageSize: 12 } } }
-  const provider = new DashboardLibraryViewProvider(dashboards, null, null, null, null, null, null, directory)
+  const provider = new DashboardLibraryViewProvider(dashboards, null, null, null, null, null, directory)
   const views = provider.getViewManifests(context, 'agent.workbench')
   assert.deepEqual(views.map(view => view.key), ['explore', 'templates', 'data'])
   for (const view of views) {

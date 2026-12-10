@@ -48,7 +48,7 @@ const presentation = z.discriminatedUnion('type', [
 export const resourceV2Schema = z.discriminatedUnion('kind', [
   header.extend({ kind: z.literal('example-task'), content: z.object({ prompt: z.string().min(1).max(16000),
     dataRequirement: z.object({ mode: z.enum(['demo', 'web', 'external']), tools: z.array(z.string().max(160)).max(20) }).strict().optional(),
-    execution: z.discriminatedUnion('mode', [z.object({ mode: z.literal('template'), templateAlias: keySchema }).strict(), z.object({ mode: z.literal('agent') }).strict()]),
+    execution: z.discriminatedUnion('mode', [z.object({ mode: z.literal('template'), templateAlias: keySchema }).strict(), z.object({ mode: z.literal('agent'), templateAlias: keySchema.optional() }).strict()]),
     dataAliases: z.array(keySchema).max(20), themeAlias: keySchema.optional(),
     inputBindings: z.array(z.object({ slot: keySchema, dataAlias: keySchema, mapping: z.record(keySchema, keySchema) }).strict()).max(12).optional(), requirements }).strict() }),
   header.extend({ kind: z.literal('analysis-template'), content: z.object({ inputSlots: z.array(inputSlot).min(1).max(12),
@@ -92,7 +92,7 @@ export const resourceV2Schema = z.discriminatedUnion('kind', [
       if (!document.dependencies.some(d => d.alias === alias && d.kind === kind)) issue('Dependency type mismatch')
     }
     const content = document.content
-    if (content.execution.mode === 'template') dependency(content.execution.templateAlias, 'analysis-template')
+    if (content.execution.templateAlias) dependency(content.execution.templateAlias, 'analysis-template')
     content.dataAliases.forEach(alias => dependency(alias, 'public-dataset'))
     unique(content.dataAliases, 'data alias')
     unique((content.inputBindings ?? []).map(input => input.slot), 'task input slot')

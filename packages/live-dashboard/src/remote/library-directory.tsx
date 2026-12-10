@@ -18,7 +18,9 @@ export function useDirectory(query: DirectoryQuery, revision: number) {
 export function ResourceImage({ item }: { item: DirectoryItem }) {
   // A built-in action prepares the current bundle, even when an older private version exists.
   const currentBundle = ['analysis-template', 'visual-theme', 'component'].includes(item.kind) && item.builtinKey && item.coverKey
-  return <ResourceAssetImage item={currentBundle ? { ...item, coverAssetId: undefined } : item} fallbackSrc={item.coverKey ? builtinCovers[item.coverKey] : undefined}/>
+  // Older directory responses identify the same catalog previews by their former SVG filenames.
+  const coverKey = item.coverKey?.replace(/\.svg$/, '.png')
+  return <ResourceAssetImage item={currentBundle ? { ...item, coverAssetId: undefined } : item} fallbackSrc={coverKey ? builtinCovers[coverKey] : undefined}/>
 }
 export function DirectoryGallery({ items, t, busy, canEdit, inserted, onOpen, onUse, showcase = false }: { items: DirectoryItem[]; t: T; busy: boolean; canEdit: boolean; showcase?: boolean;
   inserted: Set<string>; onOpen(item: DirectoryItem): void; onUse(item: DirectoryItem): void }) {

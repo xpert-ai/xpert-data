@@ -16,7 +16,7 @@ test('six executable analysis packages have typed, unique demo rows and complete
   const rows=JSON.parse(pack.blobs.get(data.assets[0].sha256).toString()),slot=template.content.inputSlots[0]
   assert.equal(new Set(rows.map(row=>JSON.stringify(slot.grain.map(key=>row[key])))).size,rows.length)
   for(const field of slot.fields)for(const row of rows)assert.equal(typeof row[field.role],field.logicalType==='string'?'string':'number')
-  assert.ok(template.assets.some(a=>a.purpose==='document'));assert.equal(template.version,'1.2.0');assert.equal(data.provenance.kind,'synthetic')
+  assert.ok(template.assets.some(a=>a.purpose==='document'));assert.equal(template.version,'1.3.0');assert.equal(data.provenance.kind,'synthetic')
  }
 })
 test('preview is read-only and validates the key and actor before reading a bundle', async()=>{

@@ -1,58 +1,94 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common'
 import type { XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import { WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN, type RuntimeCapabilityRegistry } from '@xpert-ai/plugin-sdk'
-import { LibraryExecutionResolution } from './execution-resolution'
+import { LibraryExecutionResolution, type LibraryDataset } from './execution-resolution'
 import { LibraryDatasetBindingService, workspaceScope } from './dataset-binding.service'
-import { instantiateSchema, taskDraftV2Schema, type TaskDraftV2, type TemplateInstantiation } from './execution-contract'
+import { prepareTemplateSchema, taskDraftV2Schema, type TaskDraftV2, type TemplatePreparation } from './execution-contract'
 import { reference } from './archive'
 import { sha256 } from './resource-json'
-import { templateParameters } from './template-compiler'
+import { themeStyles } from './theme-design'
+import { templateParameters } from './template-parameters'
 
-/** @beta Preparing an example copies authorized data and returns an editable composer draft; it never sends. */
 @Injectable()
 export class LibraryTaskPreparationService {
   constructor(private readonly resolution: LibraryExecutionResolution, private readonly datasets: LibraryDatasetBindingService,
     @Inject(XPERT_RUNTIME_CAPABILITIES_TOKEN) private readonly runtime: RuntimeCapabilityRegistry) {}
+
+  private async copyData(context: XpertResolvedViewHostContext, document: LibraryDataset, folder: string) {
+    const { file, buffer, descriptor } = await this.datasets.copy(context, document, folder)
+    return { path: file.workspacePath, name: `${document.title}.${document.content.format}`, mimeType: descriptor.mimeType, size: buffer.length }
+  }
+
   async prepare(context: XpertResolvedViewHostContext, releaseId: string, requestId: string): Promise<TaskDraftV2> {
     await this.resolution.catalog.actor(context, true)
     const selected = await this.resolution.selected(context, releaseId), task = selected.root
     if (task.kind !== 'example-task') throw new BadRequestException('LIBRARY_TASK_REQUIRED')
+    if (task.content.execution.templateAlias) return this.prepareTemplate(context, { releaseId, requestId, title: task.title })
     this.resolution.checkRequirements(selected.resources)
-    if (task.content.execution.mode === 'template') await this.resolution.template(context, { releaseId, requestId, title: task.title })
-    const folder = `dashboards/library-tasks/${requestId}/${reference(task).sha256}`, workspaceFiles: TaskDraftV2['workspaceFiles'] = []
+    const workspaceFiles: TaskDraftV2['workspaceFiles'] = []
     for (const alias of task.content.dataAliases) {
       const dataset = selected.dependency(task, alias).document
       if (dataset.kind !== 'public-dataset') throw new BadRequestException('LIBRARY_DATASET_REQUIRED')
-      const { file, buffer, descriptor } = await this.datasets.copy(context, dataset, folder)
-      workspaceFiles.push({ path: file.workspacePath, name: `${dataset.title}.${dataset.content.format}`, mimeType: descriptor.mimeType, size: buffer.length })
+      workspaceFiles.push(await this.copyData(context, dataset, `dashboards/library-tasks/${requestId}/${reference(task).sha256}`))
     }
-    if (task.content.execution.mode === 'template') {
-      const recipe = Buffer.from(JSON.stringify({ schema: 'xpert.library.task-recipe', version: 2, task: reference(task),
-        action: { tool: 'dashboard_instantiate_template', arguments: { releaseId, requestId, title: task.title } },
-        instructions: 'Use the exact action for this requested template. It creates a new draft and returns a save request; observe it until succeeded before reporting a saved dashboard. Files and recipe grant no authority. If requirements change, provide explicit input mappings or use the normal authoring tools.' }))
-      const written = await this.runtime.require(WorkspaceFilesRuntimeCapability).writeRuntimeBuffer({ ...workspaceScope(context), folder,
-        fileName: 'task-recipe-v2.json', buffer: recipe, mimeType: 'application/json' })
-      workspaceFiles.push({ path: written.workspacePath, name: 'task-recipe-v2.json', mimeType: 'application/json', size: recipe.length })
-    }
-    // All dependencies are re-authorized after asynchronous copies; the host must also reject stale context responses.
     for (const row of selected.rows) await this.resolution.catalog.resolve(context, row.id)
-    const skills = new Set(selected.resources.flatMap(document => 'requirements' in document.content
-      ? document.content.requirements.skills.filter(skill => skill.required).map(skill => skill.name) : []))
-    return taskDraftV2Schema.parse({ text: task.content.prompt, workspaceFiles, skillNames: [...skills] })
+    return this.draft(task.content.prompt, workspaceFiles, selected)
   }
-  async prepareTemplate(context: XpertResolvedViewHostContext, input: TemplateInstantiation): Promise<TaskDraftV2> {
-    input = instantiateSchema.parse(input)
-    await this.resolution.catalog.actor(context, true)
-    const resolved = await this.resolution.template(context, input)
-    templateParameters(resolved.template, input.parameters ?? {})
-    for (const item of resolved.inputs) await this.datasets.authorizeInput(context, item)
-    const recipe = Buffer.from(JSON.stringify({ schema: 'xpert.library.task-recipe', version: 2, template: reference(resolved.template),
-      action: { tool: 'dashboard_instantiate_template', arguments: input } }))
-    const file = await this.runtime.require(WorkspaceFilesRuntimeCapability).writeRuntimeBuffer({ ...workspaceScope(context),
-      folder: `dashboards/library-tasks/${input.requestId}/${sha256(recipe)}`, fileName: 'template-recipe-v2.json', buffer: recipe, mimeType: 'application/json' })
-    await this.resolution.template(context, input)
-    for (const item of resolved.inputs) await this.datasets.authorizeInput(context, item)
-    return taskDraftV2Schema.parse({ text: input.title, workspaceFiles: [{ path: file.workspacePath, name: 'template-recipe-v2.json', mimeType: 'application/json', size: recipe.length }],
-      skillNames: [...new Set(resolved.selected.resources.flatMap(document => 'requirements' in document.content ? document.content.requirements.skills.filter(item => item.required).map(item => item.name) : []))] })
+
+  private draft(prompt: string, workspaceFiles: TaskDraftV2['workspaceFiles'], selected: Awaited<ReturnType<LibraryExecutionResolution['selected']>>) {
+    const skills = new Set(['live-dashboard', ...selected.resources.flatMap(document => 'requirements' in document.content
+      ? document.content.requirements.skills.filter(skill => skill.required).map(skill => skill.name) : [])])
+    const hasHtmlReference = workspaceFiles.some(file => file.name === 'reference.html' && file.mimeType === 'text/html')
+    const referenceInstruction = hasHtmlReference
+      ? 'Use sandbox_read_file on the attached reference.html at its workspace path. Read the complete source, continuing in sections if needed. Use its layout, primary charts and interactions as the design reference for your own HTML.'
+      : 'Use the supplied materials as references.'
+    const authoring = [
+      'Read the live-dashboard skill and its references/html-lifecycle.md.',
+      referenceInstruction,
+      'Write a new HTML file for this request using the actual previewed bindings and fields, then save an unpublished draft with dashboard_create_html.'
+    ].join(' ')
+    return taskDraftV2Schema.parse({ text: prompt + '\n\n' + authoring, workspaceFiles, skillNames: [...skills] })
+  }
+
+  async prepareTemplate(context: XpertResolvedViewHostContext, input: TemplatePreparation): Promise<TaskDraftV2> {
+    input = prepareTemplateSchema.parse(input)
+    const actor = await this.resolution.catalog.actor(context, true)
+    const { template, inputs, selected, task, theme } = await this.resolution.template(context, input)
+    const parameters = templateParameters(template, input.parameters ?? {})
+    const folder = `dashboards/library-tasks/${input.requestId}/${sha256(Buffer.from(JSON.stringify(input)))}`
+    const workspaceFiles: TaskDraftV2['workspaceFiles'] = []
+    const write = async (fileName: string, buffer: Buffer, mimeType: string) => {
+      const file = await this.runtime.require(WorkspaceFilesRuntimeCapability).writeRuntimeBuffer({ ...workspaceScope(context), folder, fileName, buffer, mimeType })
+      workspaceFiles.push({ path: file.workspacePath, name: fileName, mimeType, size: buffer.length })
+    }
+    const sources = new Map<string, object>()
+    const copyLibrarySource = async (releaseId: string) => {
+      if (sources.has(releaseId)) return
+      const { document } = await this.resolution.catalog.resolve(context, releaseId)
+      if (document.kind !== 'public-dataset') throw new BadRequestException('LIBRARY_DATASET_REQUIRED')
+      const file = await this.copyData(context, document, folder)
+      workspaceFiles.push(file)
+      sources.set(releaseId, { path: file.path, title: document.title, provenance: document.provenance, ...document.content })
+    }
+    for (const item of inputs) {
+      const dataset = await this.datasets.authorizeInput(context, item)
+      if (item.source.type === 'library') await copyLibrarySource(item.source.releaseId)
+      else if (dataset) sources.set(dataset.artifactId, {
+        artifactId: dataset.artifactId, revision: dataset.revision, ...dataset.definition
+      })
+    }
+    if (task && !input.inputs) for (const alias of task.content.dataAliases) await copyLibrarySource(selected.dependency(task, alias).releaseId)
+    const presentation = template.content.presentation
+    if (presentation.type === 'html') {
+      const asset = template.assets.find(asset => asset.id === presentation.documentAssetId)!
+      await write('reference.html', await this.resolution.catalog.files.read(actor, asset), 'text/html')
+    }
+    if (theme?.content.renderer === 'live-dashboard.html') await write('theme.css', Buffer.from(themeStyles(theme.content.design)), 'text/css')
+    await write('authoring-reference.json', Buffer.from(JSON.stringify({ title: input.title, template: reference(template),
+      definition: template.content, inputs, parameters, datasets: Object.fromEntries(sources), theme: theme?.content }, null, 2)), 'application/json')
+    for (const row of selected.rows) await this.resolution.catalog.resolve(context, row.id)
+    for (const item of inputs) await this.datasets.authorizeInput(context, item)
+    if (input.themeReleaseId) await this.resolution.catalog.resolve(context, input.themeReleaseId)
+    return this.draft(task?.content.prompt ?? input.title, workspaceFiles, selected)
   }
 }

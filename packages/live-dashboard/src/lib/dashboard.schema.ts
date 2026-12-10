@@ -4,12 +4,13 @@ import { analyticsBindingSchema } from '@xpert-ai/plugin-sdk/analytics'
 import { artifactDocumentHtml, artifactDocumentDependencyLocks } from '@xpert-ai/plugin-sdk/artifact-document'
 import { sourceMetadataSchema, dashboardComponentsSchema } from './dashboard-sources'
 import { templateOriginSchema } from './library/origin.schema'
+import { exampleReferenceSchema } from './example-recipes'
 
 const id = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/)
 export const dashboardSchema = z.object({
   schema: z.literal('xpert.live-dashboard'), id: z.string().uuid(), title: z.string().min(1).max(160),
   /** Recipe provenance is informational; successful execution must be checked independently. */
-  example: z.object({ id: z.literal('regional-sales'), version: z.literal(1) }).strict().nullable().optional(),
+  example: exampleReferenceSchema.nullable().optional(),
   bindings: z.array(analyticsBindingSchema).max(MAX_DASHBOARD_BINDINGS),
   /** @beta Standard-renderer theme keys and their persisted meaning may change incompatibly during beta. */
   visualTheme: z.enum(['system', 'slate', 'contrast']).optional(),

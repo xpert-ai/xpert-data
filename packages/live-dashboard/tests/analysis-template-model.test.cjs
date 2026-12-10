@@ -1,5 +1,5 @@
 const {test}=require('node:test'),assert=require('node:assert/strict')
-const {templates}=require('../scripts/analysis-template-content.cjs'),{createAnalysisModel}=require('../scripts/analysis-template-model.cjs')
+const {templates}=require('../examples/analysis-templates/analysis-template-content.cjs'),{createAnalysisModel}=require('../examples/analysis-templates/analysis-template-model.cjs')
 const model=createAnalysisModel(),rows=s=>s.rows.map(row=>Object.fromEntries(s.fields.map(([key],i)=>[key,row[i]])))
 const spec=key=>templates.find(s=>s.key===key),calc=(key,filter='',scheme)=>model.compute(spec(key),rows(spec(key)),filter,scheme)
 test('growth reconciles signed contributions and uses the same new-user cohort for retention',()=>{

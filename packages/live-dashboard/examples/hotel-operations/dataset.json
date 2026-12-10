@@ -1,0 +1,110 @@
+{
+  "id": "bookings",
+  "logicalId": "0b7ed312-337b-45a7-9e83-d2295ed6e002",
+  "version": "2.0.0",
+  "title": "酒店预订演示数据 · 2024",
+  "description": "720 条确定性生成的合成预订，仅用于功能演示与迁移校验。",
+  "locale": "zh-CN",
+  "categories": [
+    "hospitality"
+  ],
+  "tags": [
+    "酒店",
+    "经营分析"
+  ],
+  "license": {
+    "identifier": "CC0-1.0",
+    "attribution": "Xpert generated synthetic demonstration data"
+  },
+  "provenance": {
+    "kind": "synthetic",
+    "description": "720 条确定性合成预订，用于演示和迁移验证，不代表真实经营。"
+  },
+  "fileName": "hotel-bookings.json",
+  "columns": [
+    {
+      "key": "booking_id",
+      "label": "booking_id",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "identifier"
+    },
+    {
+      "key": "arrival_date",
+      "label": "arrival_date",
+      "logicalType": "date",
+      "nullable": false,
+      "role": "time"
+    },
+    {
+      "key": "is_cancelled",
+      "label": "is_cancelled",
+      "logicalType": "boolean",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "adr",
+      "label": "adr",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "nights",
+      "label": "nights",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "hotel",
+      "label": "hotel",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "channel",
+      "label": "channel",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "lead_time",
+      "label": "lead_time",
+      "logicalType": "float64",
+      "nullable": false,
+      "role": "measure"
+    },
+    {
+      "key": "deposit_type",
+      "label": "deposit_type",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "country",
+      "label": "country",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "reserved_room",
+      "label": "reserved_room",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    },
+    {
+      "key": "assigned_room",
+      "label": "assigned_room",
+      "logicalType": "string",
+      "nullable": false,
+      "role": "dimension"
+    }
+  ]
+}

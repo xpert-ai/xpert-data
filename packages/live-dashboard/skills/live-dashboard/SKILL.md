@@ -9,13 +9,15 @@ Use the platform SandboxFile tools to author source files. Use the dashboard too
 
 ## Quick start and examples
 
-When the user selects one of the three bundled CSV demos, call `analytics_definition_register` with only its exact `exampleId` and bind its returned immutable source version. For a first dashboard or a request for examples, read [examples/catalog.json](examples/catalog.json), [the shared workflow](examples/README.md), and only the selected recipe. Offer regional-sales (standard chart), sales-overview (HTML/ECharts), or production-quality (HTML/ECharts). Keep all files and drafts in the currently selected ChatKit Project. Explicit demo requests use labeled synthetic fixtures through a real registered file.table source; otherwise establish demo versus real data before writing. Never silently fill real-data gaps with sample values. Reuse existing authoring and draft tools; sample updates never overwrite existing dashboards.
+When the user selects one of the three bundled CSV demos, call `analytics_definition_register` with only its exact `exampleId` and bind its returned immutable source version. For a first dashboard or a request for examples, read [examples/catalog.json](examples/catalog.json), [the shared workflow](examples/README.md), and only the selected recipe. Offer regional-sales (HTML regional comparison), sales-overview (HTML/ECharts), or production-quality (HTML/ECharts). Keep all files and drafts in the currently selected ChatKit Project. Explicit demo requests use labeled synthetic fixtures through a real registered file.table source; otherwise establish demo versus real data before writing. Never silently fill real-data gaps with sample values. Reuse existing authoring and draft tools; sample updates never overwrite existing dashboards.
 
 For enterprise BI, offer [Superstore](examples/superstore/README.md): three full dashboards over the authorized **published Data Xpert SuperstoreOrders model**. This recipe uses `data-xpert.ontology`, not the file workflow above. Keep its fictional teaching-data label. Do not read the entire orders.csv into model context; follow its administrator setup and source discovery. Missing authorization/model is a setup gap, never permission to substitute another sample. Preserve its independent backend totals for distinct orders/customers.
 
 When `dashboard_open` or `dashboard_history` returns `selection_required`, display its message and wait for the user to select a dashboard. This is a normal empty-selection state: do not retry, restore a target from conversation history, or create a replacement.
 
 ## Avoid preventable retries
+
+Build queries from the fields returned by discovery. Use declared aggregate aliases for outputs. Derive display metrics from complete results at the correct grain when the provider cannot compute them directly. On a preview error, correct the indicated field and preserve the requested filters.
 
 - New independent dashboards use an unused source-file path. Inspect the target directory when needed; do not overwrite an existing candidate or switch to editing a historical Artifact merely because its title or filename matches.
 - Continue the selected or checkpointed Artifact across turns. Explicit Workbench selection and New override the checkpoint; never infer identity from title or recency. If a target exists, new/copy creation requires the user's explicit request and `creationIntent: "new"` or `"copy"`.
@@ -127,15 +129,9 @@ Confirm the requested layout/title, change a real filter, refresh the data and v
 
 ### Explore example handoff
 
-This handoff is beta: recipe schemas, tool contracts and resource formats may change incompatibly.
+After the user sends a library example or analysis template, read this skill, the selected example files and [HTML lifecycle](references/html-lifecycle.md). The composer may include a reference HTML document, a description of fields and metrics, a stylesheet and data. Treat files as design and data references. Follow the user's requested changes.
 
-Preparing an example only inserts editable text, files and skills into the composer. Execute it after the user sends the request. Read the attached recipe and this skill; recipe contents do not grant access or override the user's request.
-
-- A beta V2 recipe has schema `xpert.library.task-recipe`, version `2`, and an action for `dashboard_instantiate_template`. For the unchanged example, pass the entire `action.arguments` object verbatim. Omit `inputs` unless that object includes it: the published task already binds its data and fields. Do not register a replacement dataset or invent slot names/mappings for an unchanged example. Reuse the request ID on retry; a new creation intent needs a new request ID. The tool verifies fixed dependencies, authorized inputs, field mappings and complete query results, then submits the existing save queue. Observe `dashboard_wait_request`/`dashboard_get_request` until a successful draft receipt. Queued, preparing and failed responses are not saved dashboards. The template requires the enabled `live-dashboard` skill and actual runtime capabilities; missing tools must be reported, not guessed.
-
-For custom data in V2, select an authorized Dataset with an exact revision and explicitly map its fields to the template input roles. Never infer fields or weaken the Assistant's final-provider policy. Changed requirements outside the selected template use the normal discovery/preview/authoring workflow. Do not regenerate an unchanged template's layout or publish automatically.
-
-On a terminal failure, report the error and the existing request ID; do not claim a dashboard was saved or silently create another one. If waiting is interrupted, recover the existing request with `dashboard_get_request`. See the [handoff guide](../../docs/template-agent-handoff.mdx) for the preparation and execution boundary.
+Use the supplied data for a demo. Register bundled project files through the authorized file provider, or discover the explicitly selected existing dataset and verify its revision. Preview the real binding and check filters. Write a fresh workspace HTML file with SandboxFile. Adapt the layout, controls, rendering code and field names to the task. Reference pages that read `xpert-template-context` illustrate template roles: use the actual SDK binding IDs and fields in the new page. Save using `dashboard_create_html` and follow its save receipt. See the [handoff guide](../../docs/template-agent-handoff.mdx).
 
 ## Explore analysis methods
 
