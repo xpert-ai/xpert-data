@@ -1,5 +1,17 @@
 # @xpert-ai/plugin-live-dashboard
 
+## 0.11.0
+
+### Minor Changes
+
+- 4caec7d: Prepare bundled examples and analysis templates as HTML authoring references with local demo data. The Agent verifies bindings and writes a new draft through the existing HTML save tools instead of the removed template instantiation tool. Preserve template instructions and selected Dataset bindings in the handoff, refresh catalog previews, and retain existing saved dashboards.
+
+### Patch Changes
+
+- 4caec7d: Unify asset library typography across list and grid layouts, scale text with the host density, and tighten list rows and group headings.
+- f462605: Load a dedicated asset library bundle and batch project authorization through listReadable with filter.assistantId. Requires a host implementing this filter; older hosts are not supported.
+- 4caec7d: Fix the asset library's project list failing when the host denies the current Assistant access to an individual project.
+
 ## 0.10.0
 
 ### Minor Changes

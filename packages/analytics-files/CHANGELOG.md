@@ -1,5 +1,11 @@
 # @xpert-ai/plugin-analytics-files
 
+## 0.11.0
+
+### Patch Changes
+
+- 4caec7d: Report precise query field and output-contract diagnostics after checking file access, so the Agent can correct invalid bindings before reading data rows.
+
 ## 0.9.1
 
 ### Patch Changes
