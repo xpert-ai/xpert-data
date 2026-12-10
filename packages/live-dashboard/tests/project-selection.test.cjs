@@ -140,14 +140,11 @@ test('freshness requires a declared business timestamp and complete valid result
 
 
 test('project picker paginates only active readable projects bound to the current Assistant', async () => {
-  const { ForbiddenException } = require('@nestjs/common')
   const f = projectFixture(), checks = []
   const projects = Array.from({ length: 24 }, (_, n) => ({ projectId: randomUUID(), name: `Project ${String(n).padStart(2, '0')}`, archived: n === 0 }))
-  f.capabilities['platform.project.access'].listReadable = async () => projects
-  f.capabilities['platform.project.access'].assertAssistant = async input => {
+  f.capabilities['platform.project.access'].listReadable = async input => {
     checks.push(input)
-    if (input.projectId === projects[1].projectId) throw new ForbiddenException()
-    return projects.find(project => project.projectId === input.projectId)
+    return projects.filter(project => project.projectId !== projects[1].projectId)
   }
   const service = new DashboardProjectsService(f.runtime)
   const first = await service.list(f.context, { search: '', page: 1 })
@@ -155,9 +152,23 @@ test('project picker paginates only active readable projects bound to the curren
   assert.equal(first.items.length, 20); assert.equal(first.hasMore, true)
   assert.equal(second.items.length, 2); assert.equal(second.hasMore, false)
   assert.equal(new Set([...first.items, ...second.items].map(item => item.id)).size, 22)
-  assert.ok(checks.every(input => input.assistantId === f.context.hostId && input.actor.userId === f.context.userId))
+  assert.deepEqual((await service.list(f.context, { search: 'Project 01', page: 1 })).items, [])
+  assert.ok(checks.every(input => input.filter.assistantId === f.context.hostId && input.actor.userId === f.context.userId))
   assert.equal((await service.list(f.context, { search: 'Project 23', page: 1 })).items[0].id, projects[23].projectId)
   await assert.rejects(service.list({ ...f.context, userId: undefined }, { search: '', page: 1 }), /ACCESS_DENIED/)
+})
+
+test('project picker propagates filtered-list failures and denials', async () => {
+  const f = projectFixture()
+  const access = f.capabilities['platform.project.access']
+  const service = new DashboardProjectsService(f.runtime)
+  const list = () => service.list(f.context, { search: '', page: 1 })
+  const unavailable = Object.assign(new Error('Host unavailable'), { getStatus: () => 503 })
+  access.listReadable = async () => { throw unavailable }
+  await assert.rejects(list, error => error === unavailable)
+  const denied = Object.assign(new Error('Project list denied'), { getStatus: () => 403 })
+  access.listReadable = async () => { throw denied }
+  await assert.rejects(list, error => error === denied)
 })
 
 test('editors open the working draft by default and project data remains isolated', async () => {
@@ -250,4 +261,29 @@ test('hover preview validates membership and Assistant binding before listing or
   assert.deepEqual(recycled, [])
   await remove()
   assert.deepEqual(recycled, [{ artifactId: remote.artifactId, expectedRevision: 1, recycled: true }])
+})
+
+test('project picker uses the listReadable Assistant filter before search and pagination', async () => {
+  const f = projectFixture()
+  const access = f.capabilities['platform.project.access']
+  const allowed = Array.from({ length: 23 }, (_, n) => ({
+    projectId: String(n), name: `Project ${String(n).padStart(2, '0')}`, archived: n === 0
+  }))
+  access.listReadable = async input => {
+    assert.deepEqual(input.filter, { assistantId: f.context.hostId })
+    assert.equal(input.actor.organizationId, f.context.organizationId)
+    return allowed
+  }
+  access.assertAssistant = async () => { throw Error('Individual checks should be unnecessary') }
+  const service = new DashboardProjectsService(f.runtime)
+  const first = await service.list(f.context, { search: '', page: 1 })
+  const second = await service.list(f.context, { search: '', page: 2 })
+  assert.equal(first.items.length, 20)
+  assert.equal(first.hasMore, true)
+  assert.equal(second.items.length, 2)
+  assert.equal(second.hasMore, false)
+  assert.equal((await service.list(f.context, { search: 'Project 22', page: 1 })).items[0].id, '22')
+  const error = new Error('Host unavailable')
+  access.listReadable = async () => { throw error }
+  await assert.rejects(service.list(f.context, { search: '', page: 1 }), e => e === error)
 })

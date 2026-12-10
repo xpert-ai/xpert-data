@@ -32,13 +32,12 @@ export class DashboardProjectsService {
     return { ...context, hostType: 'project', hostId: access.projectId, runtimeScope: undefined }
   }
   async list(context: XpertResolvedViewHostContext, input: z.infer<typeof projectSearchSchema>) {
-    const actor = this.actor(context), access = this.runtime.require(ProjectAccessRuntimeCapability)
-    const projects = await access.listReadable({ actor })
+    const access = this.runtime.require(ProjectAccessRuntimeCapability)
+    const request = { actor: this.actor(context), filter: { assistantId: context.hostId } }
+    const projects = await access.listReadable(request)
     const items: z.infer<typeof dashboardProjectSchema>[] = []
     for (const project of projects) {
       if (project.archived || !(project.name ?? project.projectId).toLocaleLowerCase().includes(input.search.toLocaleLowerCase())) continue
-      try { await access.assertAssistant({ actor, projectId: project.projectId, assistantId: context.hostId }) }
-      catch (error) { if (error instanceof ForbiddenException) continue; throw error }
       items.push({ id: project.projectId, name: project.name ?? project.projectId })
     }
     items.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id))
