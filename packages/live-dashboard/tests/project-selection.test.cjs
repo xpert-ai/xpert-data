@@ -287,3 +287,13 @@ test('project picker uses the listReadable Assistant filter before search and pa
   access.listReadable = async () => { throw error }
   await assert.rejects(service.list(f.context, { search: '', page: 1 }), e => e === error)
 })
+
+test('a layout-only save still requires project edit permission', async () => {
+  const f = projectFixture()
+  const { artifactId } = await f.service.save(f.context, example, null)
+  const before = f.calls.queries.length
+  f.role('member')
+  await assert.rejects(f.service.save(f.context, { ...example, layout: [{ id: 'sales', x: 1, y: 0, w: 8, h: 5 }] }, null, 1), /EDIT_DENIED/)
+  assert.equal(f.drafts.get(artifactId).revision, 1)
+  assert.equal(f.calls.queries.length, before)
+})

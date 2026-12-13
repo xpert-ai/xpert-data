@@ -25,6 +25,8 @@ export const createToolSchema = dashboardSchema.innerType().omit({ schema: true,
   title: dashboardSchema.innerType().shape.title.describe('Saved Artifact title. When renaming an HTML dashboard, include the new title in the SAME dashboard_update call as htmlPath; changing the HTML heading alone does not rename the saved Artifact.'),
   supersedesPaths: z.array(workspaceRelativeFilePathSchema).max(16).optional().describe('Explicitly abandon earlier unsaved HTML creation candidates after this dashboard saves successfully. Copy exact pending paths; never include an Artifact editing copy. Files are not deleted or claimed as saved. Also use when choosing a standard dashboard instead of an HTML prototype.'),
   controls: jsonEncodedSchema(agentControlsSchema),
+  layout: jsonEncodedSchema(dashboardSchema.innerType().shape.layout.unwrap()).optional().describe(
+    'Optional standard dashboard layout. Replace with non-overlapping {id,x,y,w,h} rectangles using chart/table IDs. Zero-based 12-column grid, x+w <= 12, w >= 2, h 3–40, y+h <= 2000. Unplaced views follow below. Omit to preserve on update, [] to reset.'),
   charts: jsonEncodedSchema(dashboardSchema.innerType().shape.charts),
   tables: jsonEncodedSchema(dashboardSchema.innerType().shape.tables),
   sourceMetadata: jsonEncodedSchema(dashboardSchema.innerType().shape.sourceMetadata.unwrap()).optional(),
@@ -36,7 +38,7 @@ export const htmlPathSchema = workspaceRelativeFilePathSchema.refine(path => {
   return path.length <= 300 && /\.html$/i.test(name) && name.slice(0, -5).trim().length > 0 && !name.startsWith('.')
 }, 'Use a named HTML file such as dashboards/sales.html; .html alone is not a dashboard filename.')
   .describe('Workspace-relative HTML file created or edited with SandboxFile, for example dashboards/sales.html. Copy the complete htmlPath from dashboard_open when editing.')
-export const createHtmlToolSchema = createToolSchema.omit({ charts: true, tables: true }).extend({ path: htmlPathSchema,
+export const createHtmlToolSchema = createToolSchema.omit({ charts: true, tables: true, layout: true }).extend({ path: htmlPathSchema,
   libraries: libraryRequestsSchema.optional().describe('Bundled IDs from dashboard_libraries. Omit for native SVG/Canvas/DOM; use echarts or three for charts. Optional: add exactly one visual theme (trend-workspace, profit-atlas, customer-brief) with echarts. Preserve the saved theme unless a change is requested.') }).strict()
 export function parseObjectJson(text: string, field: 'requestJson' | 'binding.payloadJson' = 'requestJson') {
   const parsed = analyticsOptionsSchema.safeParse(parseJsonInput(text, field))

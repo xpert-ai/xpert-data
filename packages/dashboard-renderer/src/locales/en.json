@@ -1,4 +1,5 @@
 {
+  "placement": "{{title}}, column {{x}}, row {{y}}, width {{w}}, height {{h}}",
   "actions": "Chart actions",
   "edit": "Edit chart",
   "data": "View data source",

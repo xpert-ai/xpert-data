@@ -2,6 +2,7 @@ import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { RemoteI18nProvider, useRemoteLocale } from '@xpert-ai/plugin-shadcn-ui/i18n'
 import '@xpert-ai/plugin-shadcn-ui/style.css'
+import { DashboardLayout } from './layout'
 import './style.css'
 import { Appearance } from './chart'
 import { ChartCard } from './chart-card'
@@ -50,9 +51,8 @@ function Dashboard() {
   if (!payload) return <div role="alert" className="empty">{t('missing')}</div>
   const { manifest, snapshot: { datasets } } = payload
   return <Appearance.Provider value={revision}>
-    <main aria-label={manifest.title}>
-      {manifest.blocks.length === 0 && <div className="empty">{t('empty')}</div>}
-      {manifest.blocks.map(block => {
+    {manifest.blocks.length === 0 ? <div className="empty">{t('empty')}</div> :
+      <DashboardLayout manifest={manifest} render={block => {
         if (block.type === 'chart') {
           const chart = manifest.charts.find(item => item.id === block.chartId)
           if (chart && Array.isArray(datasets[chart.dataset])) {
@@ -69,8 +69,7 @@ function Dashboard() {
           }
         }
         return <div key={block.id} className="empty">{t('missing')}</div>
-      })}
-    </main>
+      }}/>}
   </Appearance.Provider>
 }
 

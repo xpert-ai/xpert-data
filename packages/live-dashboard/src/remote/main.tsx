@@ -9,8 +9,8 @@ import { toDataAnalyticsPayload } from '../lib/renderer'
 import * as React from 'react'
 import { createRoot } from 'react-dom/client'
 import { z } from 'zod/v3'
-import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, Button, Input, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, RefreshCw, Save, Badge, Database, MousePointer2 } from '@xpert-ai/plugin-shadcn-ui'
-import { dashboardSchema, type DashboardManifest } from '../lib/dashboard.schema'
+import { AlertDialog, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogCancel, Button, Input, Textarea, Select, SelectContent, SelectItem, SelectTrigger, SelectValue, RefreshCw, Save, Badge, Database, LayoutDashboard, MousePointer2, RotateCcw } from '@xpert-ai/plugin-shadcn-ui'
+import { dashboardSchema, isLayoutOnlyChange, type DashboardManifest } from '../lib/dashboard.schema'
 import { dashboardSummarySchema as summarySchema, dashboardSavedSchema as savedSchema, dashboardViewDataSchema as listSchema } from '../lib/dashboard-view.schema'
 import { startBridge, requestHost, selectDashboard, navigateDashboard, onPrepareClose, isViewVisible } from './bridge'
 import { messages, i18n } from './i18n'
@@ -19,7 +19,8 @@ import { dashboardNavigationSchema, dashboardNavigationKey } from '../lib/dashbo
 import type { DashboardMode } from '../lib/project'
 import './style.css'
 import { HtmlDashboard, type HtmlDashboardHandle } from './html-dashboard'
-import { StandardDashboard } from './standard-dashboard'
+import { createSecureUuid } from '@xpert-ai/plugin-sdk/browser'
+import { StandardDashboard, type LayoutEditor } from './standard-dashboard'
 import { SourcesPanel, type SourceSelection } from './sources-panel'
 import { dashboardComponents } from '../lib/dashboard-sources'
 import { reduceSourceExecutions, renderDatasetSchema, type SourceExecution, type SourceEvent } from '../lib/source-executions'
@@ -75,6 +76,7 @@ function App() {
   const [cacheSeconds, setCacheSeconds] = React.useState('off')
   const cacheSecondsRef = React.useRef(cacheSeconds)
   cacheSecondsRef.current = cacheSeconds
+  const [layoutEditor, setLayoutEditor] = React.useState<LayoutEditor>()
   const [editor, setEditor] = React.useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = React.useState<(Summary & { projectId?: string }) | null>(null)
   const [deleteError, setDeleteError] = React.useState('')
@@ -113,8 +115,7 @@ function App() {
   const navigationTarget = React.useRef<z.infer<typeof listSchema>['meta']['navigationTarget']>()
   const navigationKey = React.useRef<string>()
   const appliedControls = React.useRef<Record<string, ControlValue>>({})
-  const standardSession = React.useRef<ReturnType<typeof createDashboardQuerySession>>()
-  const standardKey = React.useRef('')
+  const standardSession = React.useRef<ReturnType<typeof startStandardSession>>()
   const saveObserver = React.useRef<AbortController>()
   React.useEffect(() => () => { standardSession.current?.dispose(); saveObserver.current?.abort() }, [])
   const htmlDashboard = React.useRef<HtmlDashboardHandle>(null)
@@ -129,9 +130,9 @@ function App() {
     documentTransition.current = undefined; setOpeningDocument(false); setSavedReceipt(null)
     modeRef.current = undefined; setMode('published')
     saveObserver.current?.abort(); setSaveProgress('')
-    standardSession.current?.dispose(); standardSession.current = undefined; standardKey.current = ''
+    standardSession.current?.dispose(); standardSession.current = undefined
     activeArtifactId.current = undefined
-    setNotice(''); setHtml(''); setUnavailableDatasets([]); setSaved(null); setSelectedDashboard(null); setEditor(null); setVersions([])
+    setNotice(''); setHtml(''); setUnavailableDatasets([]); setSaved(null); setSelectedDashboard(null); setEditor(null); setLayoutEditor(undefined); setVersions([])
     setSharing(false); setConfirmRestore(null); setConfirmPublish(null); setConfirmDelete(null); setDeleteError('')
     setControls({}); setStatus(''); setPartial(false)
     setSourceSelection(null); setInspect(false); setExecutions({}); setDownload(null); setImporting(false)
@@ -158,24 +159,35 @@ function App() {
   function finishDocumentTransition(sequence: number) {
     if (documentTransition.current === sequence) { documentTransition.current = undefined; setOpeningDocument(false) }
   }
+  function startStandardSession(target: Saved) {
+    const session = createDashboardQuerySession(target.manifest, async input =>
+      renderDatasetSchema.parse(actionSchema.parse(await requestHost('executeAction', { actionKey: 'query-binding',
+        input: { artifactId: target.artifactId, versionId: target.versionId ?? undefined,
+          ...(target.isDraft ? { draftRevision: target.draftRevision } : {}), ...input } })).data),
+      (datasets, failures) => {
+        setUnavailableDatasets(failures)
+        setHtml(datasets.length ? renderDocument(window.__ANALYTICS_RENDERER_HTML__, toDataAnalyticsPayload(target.manifest, datasets)) : '')
+        setPartial(datasets.some(dataset => dataset.completeness.truncated))
+        setStatus(datasets.map(dataset => dataset.freshness.sourceFetchedAt).sort()[0] ?? '')
+      }, onExecution, setBusy, () => cacheSecondsRef.current === 'off' ? 0 : Number(cacheSecondsRef.current) * 1000)
+    return {
+      ...session,
+      matches: (other: Saved) => target.artifactId === other.artifactId && target.versionId === other.versionId &&
+        target.draftRevision === other.draftRevision,
+      applyLayout(next: Saved) {
+        // Both the renderer and future binding queries must use the new draft revision.
+        target = next
+        session.redraw()
+      }
+    }
+  }
   async function query(target: Saved, values: Record<string, ControlValue>, force = false, only?: string[]) {
     if (!target.versionId && !target.draftRevision) throw new Error('Missing saved definition')
-    const key = JSON.stringify([target.artifactId, target.versionId, target.draftRevision])
     let initial = false
-    if (!standardSession.current || standardKey.current !== key) {
+    if (!standardSession.current?.matches(target)) {
       standardSession.current?.dispose()
-      standardKey.current = key
+      standardSession.current = startStandardSession(target)
       initial = true
-      standardSession.current = createDashboardQuerySession(target.manifest, async input =>
-        renderDatasetSchema.parse(actionSchema.parse(await requestHost('executeAction', { actionKey: 'query-binding',
-          input: { artifactId: target.artifactId, versionId: target.versionId ?? undefined,
-            ...(target.isDraft ? { draftRevision: target.draftRevision } : {}), ...input } })).data),
-        (datasets, failures) => {
-          setUnavailableDatasets(failures)
-          setHtml(datasets.length ? renderDocument(window.__ANALYTICS_RENDERER_HTML__, toDataAnalyticsPayload(target.manifest, datasets)) : '')
-          setPartial(datasets.some(dataset => dataset.completeness.truncated))
-          setStatus(datasets.map(dataset => dataset.freshness.sourceFetchedAt).sort()[0] ?? '')
-        }, onExecution, setBusy, () => cacheSecondsRef.current === 'off' ? 0 : Number(cacheSecondsRef.current) * 1000)
     }
     if (!only) appliedControls.current = { ...values }
     await standardSession.current.query(values, force ? 'refresh' : initial ? 'initial' : 'interactive', only)
@@ -246,24 +258,36 @@ function App() {
   }
   const autoRefresh = React.useRef({ saved, controls, busy, editor, confirmDelete, confirmRestore, confirmPublish })
   autoRefresh.current = { saved, controls, busy, editor, confirmDelete, confirmRestore, confirmPublish }
-  async function refreshSaved() {
+  async function refreshSaved(reason: 'refresh' | 'receipt' | 'layoutSave' = 'refresh') {
     invalidatePickerCache()
     if (documentTransition.current !== undefined) return
     const current = autoRefresh.current
     if (!current.saved) { await openPicker(); return }
-    if (editRef.current.dirty || current.editor !== null) return
+    const editing = () => reason !== 'layoutSave' && (editRef.current.dirty || autoRefresh.current.editor !== null)
+    if (editing()) return
     const previous = current.saved, sequence = ++requestSequence.current
     const selectedMode = modeRef.current
     const result = await load(previous.artifactId, selectedMode === 'draft' ? undefined : previous.versionId ?? undefined, selectedMode)
-    if (sequence !== requestSequence.current || activeArtifactId.current !== previous.artifactId || editRef.current.dirty || autoRefresh.current.editor !== null) return
+    if (sequence !== requestSequence.current || activeArtifactId.current !== previous.artifactId || editing()) return
     setSelectedDashboard(result.selectedDashboard ?? result.dashboards.find(item => item.artifactId === previous.artifactId) ?? null)
     const target = result.saved
     if (!target) { clearDocument(); throw new Error('Dashboard is unavailable') }
-    if (target.draftRevision !== previous.draftRevision || target.versionId !== previous.versionId) { setExecutions({}); setSourceSelection(null); setInspect(false); setDownload(null) }
+    const session = standardSession.current
+    const reusableSession = reason !== 'refresh' && selectedMode === 'draft' && result.mode === 'draft' && result.access?.canEdit &&
+      session?.matches(previous) && target.artifactId === previous.artifactId && target.versionId === previous.versionId &&
+      target.draftRevision && previous.draftRevision && target.draftRevision > previous.draftRevision &&
+      isLayoutOnlyChange(previous.manifest, target.manifest) ? session : undefined
+    if (target.draftRevision !== previous.draftRevision || target.versionId !== previous.versionId) {
+      if (!reusableSession) setExecutions({})
+      setSourceSelection(null); setInspect(false); setDownload(null)
+    }
+    reusableSession?.applyLayout(target)
+    if (reason === 'layoutSave') { setLayoutEditor(undefined); setEditor(null) }
     setSavedDocument(target, result.mode ?? selectedMode ?? 'published'); setVersions(result.versions ?? [])
     if (!readOnly) await selectEditorTarget({ artifactId: target.artifactId,
       ...(result.mode === 'draft' ? { draftRevision: target.draftRevision } : { versionId: target.versionId ?? undefined }) })
-    if (sequence !== requestSequence.current || editRef.current.dirty || autoRefresh.current.editor !== null) return
+    if (sequence !== requestSequence.current || editing()) return
+    if (reusableSession) return
     if (!target.manifest.presentation) await query(target, appliedControls.current, true)
     else if (target.draftRevision === previous.draftRevision && target.versionId === previous.versionId) htmlDashboard.current?.refresh()
     // A new HTML revision remounts with its exact bindings and dependency snapshot.
@@ -327,7 +351,7 @@ function App() {
     // Coalesce receipts until navigation/editing settles, then use the committed selection.
     if (!savedReceipt || openingDocument || busy || editor !== null || editRef.current.dirty) return
     setSavedReceipt(null)
-    if (activeArtifactId.current === savedReceipt && saved?.artifactId === savedReceipt && mode === 'draft') void run(refreshSaved)
+    if (activeArtifactId.current === savedReceipt && saved?.artifactId === savedReceipt && mode === 'draft') void run(() => refreshSaved('receipt'))
     else if (!singleDashboard) void load().catch(() => undefined)
   }, [savedReceipt, openingDocument, busy, editor, saved, mode])
 
@@ -340,15 +364,31 @@ function App() {
     link.href = file.url; link.download = file.fileName; link.rel = 'noopener'
     document.body.append(link); link.click(); link.remove()
   }
+  const canArrange = canEdit && mode === 'draft' && !!saved?.draftRevision && !saved.manifest.presentation &&
+    !!html && !unavailableDatasets.length
+  function startLayout(reset = false) {
+    if (!canArrange || !saved) return
+    setInspect(false); setSourceSelection(null); setError('')
+    setLayoutEditor({ session: createSecureUuid(), reset })
+    setEditor(JSON.stringify(reset ? { ...saved.manifest, layout: undefined } : saved.manifest, null, 2))
+  }
+  function stageLayout(layout: NonNullable<DashboardManifest['layout']>) {
+    if (!layoutEditor || busy || !canArrange || !saved) return
+    setEditor(JSON.stringify({ ...saved.manifest, layout }, null, 2))
+  }
   async function save() {
     saveObserver.current?.abort()
     const observer = new AbortController(); saveObserver.current = observer
     const manifest = dashboardSchema.parse(JSON.parse(editor ?? ''))
-    const expectedVersionId = saved?.manifest.id === manifest.id ? saved.versionId ?? null : null
+    const expectedVersionId = saved?.manifest.id === manifest.id ? saved.baseVersionId ?? saved.versionId ?? null : null
     const value = actionSchema.parse(await requestHost('executeAction', { actionKey: 'save', input: { manifest, expectedVersionId, expectedRevision: saved?.manifest.id === manifest.id ? saved.draftRevision ?? 0 : 0 } })).data
     const result = await waitForDashboardSave(value, progress => setSaveProgress(i18n.t('saveProgress', { requestId: progress.requestId, completed: progress.completed, total: progress.total, stage: i18n.t(`saveStage${progress.stage}` as keyof typeof t) })), observer.signal)
     if (observer.signal.aborted) return
     setSaveProgress('')
+    if (saved?.artifactId === result.artifactId && mode === 'draft' && isLayoutOnlyChange(saved.manifest, manifest)) {
+      await refreshSaved('layoutSave')
+      return
+    }
     await open(result.artifactId, undefined, true, 'draft')
   }
   async function prepareRestore() {
@@ -460,10 +500,17 @@ function App() {
       {saved && <Badge variant="secondary" className="toolbar-version" role="status">{saved.isDraft ? i18n.t('draftRevision', { revision: saved.draftRevision ?? '—' }) : i18n.t('publishedVersion', { version: saved.versionNumber ?? '—' })}</Badge>}
       </div>
       <div className="toolbar-actions">
+        {layoutEditor ? <>
+          <Button variant="ghost" disabled={busy} onClick={() => startLayout(true)}><RotateCcw/>{t.resetLayout}</Button>
+          <Button variant="outline" disabled={busy} onClick={() => { setLayoutEditor(undefined); setEditor(null); setError('') }}>{t.cancel}</Button>
+          <Button disabled={!canArrange || busy || !isDirty} onClick={() => void run(save)}><Save/>{t.saveLayout}</Button>
+        </> : <>
         {canEdit && saved?.versionId && !saved.isDraft && <Button variant="outline" disabled={busy || editor !== null} onClick={() => void run(async () => {
           await requestHost('invokeClientCommand', { commandKey: 'workbench.navigation.open', payload: { target: 'workbench.view', viewKey: 'live-dashboard-evidence__analysis-evidence', parameters: { artifactId: saved.artifactId, versionId: saved.versionId, controls, title: saved.title } } })
         })}>{t.evidenceCapture}</Button>}
         {canEdit && saved && editor === null && <>
+          {canArrange &&
+            <Button variant="ghost" size="icon" disabled={busy} aria-label={t.editLayout} title={t.editLayout} onClick={() => startLayout()}><LayoutDashboard/></Button>}
           <Button variant={inspect ? 'secondary' : 'ghost'} size="icon" aria-label={t.inspect} title={t.inspect} aria-pressed={inspect} onClick={() => setInspect(value => !value)}><MousePointer2/></Button>
           <Button ref={sourcesButton} variant={sourceSelection ? 'secondary' : 'ghost'} aria-label={t.sources} aria-expanded={!!sourceSelection} onClick={() => sourceSelection ? closeSources() : setSourceSelection({})}><Database/><span className="hidden lg:inline">{t.sources}</span><span className="hidden sm:inline">{saved.manifest.bindings.length}</span></Button>
         </>}
@@ -481,8 +528,10 @@ function App() {
           onDelete={() => { if (selectedDashboard) requestDelete(selectedDashboard) }}
           refreshSeconds={refreshSeconds} onRefreshSeconds={setRefreshSeconds} updatedAt={status}
           cacheSeconds={cacheSeconds} onCacheSeconds={saved?.manifest.presentation ? undefined : setCacheSeconds}/>
+        </>}
       </div>
     </div>
+    {layoutEditor && <p className="px-4 pb-2 text-sm text-muted-foreground">{t.layoutHint}</p>}
     {editor === null && filters}
     </header>
   const noQueryableData = !html && !saved?.manifest.presentation && unavailableDatasets.length > 0
@@ -521,7 +570,7 @@ function App() {
     {notice && <p role="status" className="border-b px-4 py-3 text-muted-foreground">{notice}</p>}
     {saveProgress && <p role="status" className="border-b px-4 py-2 text-sm">{saveProgress}</p>}
     {error && <div role="alert" className="border-b px-4 py-3 text-destructive">{error}</div>}
-    {editor !== null ? <section className="editor-panel p-4">
+    {editor !== null && !layoutEditor ? <section className="editor-panel p-4">
       <label className="text-sm font-medium" htmlFor="definition">{t.definition}</label>
       <Textarea id="definition" className="min-h-0 flex-1 font-mono text-xs" value={editor} onChange={(event) => { editRef.current.dirty = true; reportDirty(true); setEditor(event.target.value) }} disabled={busy}/>
       <details className="text-xs"><summary>{t.sources}</summary><pre className="max-h-32 overflow-auto">{JSON.stringify(sources, null, 2)}</pre></details>
@@ -559,7 +608,7 @@ function App() {
         }}/>}
         {saved?.manifest.presentation && <HtmlDashboard ref={htmlDashboard} artifactId={saved.artifactId} versionId={saved.versionId ?? undefined} draftRevision={saved.isDraft ? saved.draftRevision : undefined}
           manifest={saved.manifest} dependencies={saved.dependencies ?? []} inspect={canEdit && inspect} onInspect={inspectComponent} onInspectExit={() => setInspect(false)} onExecution={onExecution} onBusy={setBusy} onError={setError} onResult={result => { setError(''); setPartial(result.partial); setStatus(result.fetchedAt) }}/ >}
-        {html && saved && <StandardDashboard html={html} manifest={saved.manifest} inspect={canEdit && inspect} onInspect={inspectComponent} onExit={() => setInspect(false)}/>}
+        {html && saved && <StandardDashboard layoutEditor={layoutEditor} onLayout={stageLayout} html={html} manifest={saved.manifest} inspect={canEdit && inspect} onInspect={inspectComponent} onExit={() => setInspect(false)}/>}
       </section>
       {canEdit && saved && sourceSelection && <SourcesPanel busy={busy} manifest={saved.manifest} selection={sourceSelection} executions={executions} onSelect={setSourceSelection} onClose={closeSources} onRetry={id => void retrySource(id).catch(error => setError(String(error)))} t={t}/>}
       </div>

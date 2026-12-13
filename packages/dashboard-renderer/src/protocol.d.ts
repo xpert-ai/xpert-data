@@ -11,6 +11,7 @@ export interface Chart {
   encodings: { x: Field; y: Field; color?: Field }
 }
 export interface DataTable { id: string; title: string; dataset: string; columns: Field[] }
+export interface DashboardPlacement { id: string; x: number; y: number; w: number; h: number }
 export interface DashboardPayload {
   ok: true
   widget_type: 'artifact'
@@ -23,6 +24,7 @@ export interface DashboardPayload {
     cards: unknown[]
     filters: unknown[]
     sources: unknown[]
+    layout?: DashboardPlacement[]
     charts: Chart[]
     tables: DataTable[]
     blocks: ({id: string; type: 'chart'; chartId: string} | {id: string; type: 'table'; tableId: string})[]

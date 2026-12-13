@@ -70,3 +70,17 @@ test('queue submission interruption can re-enqueue the same job on recovery', as
   assert.equal((await f.make().get(f.context, request.requestId)).state, 'queued')
   assert.deepEqual([...f.jobs.keys()], [id])
 })
+
+test('queued layout updates advance the draft without replaying binding queries', async () => {
+  const f = fixture()
+  const initial = await f.service.submit(f.context, f.manifest, null, 0, 'initial')
+  await f.run(initial)
+  const before = f.calls.queries.length
+  assert.ok(before > 0)
+  const moved = { ...f.manifest, layout: [{ id: 'sales', x: 0, y: 0, w: 8, h: 6 }] }
+  const request = await f.service.submit(f.context, moved, null, 1, 'move')
+  await f.run(request)
+  const result = await f.make().get(f.context, request.requestId)
+  assert.equal(result.dashboard.draftRevision, 2)
+  assert.equal(f.calls.queries.length, before)
+})

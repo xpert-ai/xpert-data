@@ -1,4 +1,8 @@
 {
+  "editLayout": "Edit layout",
+  "resetLayout": "Reset layout",
+  "saveLayout": "Save layout",
+  "layoutHint": "Drag a title to move a view or drag its lower-right corner to resize. Use arrow keys to move and Shift + arrows to resize.",
   "shareExpiryInvalid": "Choose a future expiry time.",
   "shareAudience": "Who can access",
   "shareOrganization": "Organization members",

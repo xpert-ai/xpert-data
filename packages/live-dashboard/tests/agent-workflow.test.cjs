@@ -927,3 +927,25 @@ test('batch previews retain 64 distinct receipts and enforce per-item retries', 
   await s.invoke('dashboard_preview_batch', { items }); await s.invoke('dashboard_preview_batch', { items })
   assert.match(JSON.parse(await s.invoke('dashboard_preview_batch', { items })).results[0].message, /REPEAT_BLOCKED/)
 })
+
+test('Agent can create, preserve, replace and clear a grid without changing its bindings', async () => {
+  const s = setup(), { input, binding } = draft()
+  const preview = JSON.parse(await s.invoke('dashboard_preview', { binding }))
+  const layout = [{ id: 'sales', x: 4, y: 0, w: 8, h: 6 }, { id: 'details', x: 0, y: 0, w: 4, h: 6 }]
+  await s.invoke('dashboard_create', { ...input, previewIds: [preview.previewId], layout: JSON.stringify(layout) })
+  assert.deepEqual(s.calls.find(call => call[0] === 'save')[2].layout, layout)
+  s.saved.manifest.layout = layout
+  const { editId, expectedRevision, expectedCurrentVersionId } = JSON.parse(await s.invoke('dashboard_open', { artifactId: s.saved.artifactId }))
+  const update = async changes => {
+    await s.invoke('dashboard_update', { editId, expectedRevision, expectedCurrentVersionId, title: 'Updated', ...changes })
+    const value = s.calls.findLast(call => call[0] === 'update')[4]
+    assert.deepEqual(value.bindings, s.saved.manifest.bindings)
+    return value.layout
+  }
+  assert.deepEqual(await update({}), layout)
+  assert.deepEqual(await update({ removals: { viewIds: ['details'] } }), layout.slice(0, 1))
+  const moved = [{ ...layout[0], x: 0, y: 3, w: 12 }]
+  assert.deepEqual(await update({ layout: moved }), moved)
+  assert.deepEqual(await update({ layout: [] }), [])
+  assert.equal(s.calls.filter(call => call[0] === 'preview').length, 1)
+})

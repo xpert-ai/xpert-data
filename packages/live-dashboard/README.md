@@ -2,6 +2,12 @@
 
 System plugin `@xpert-ai/plugin-live-dashboard`: versioned live dashboards using platform analytics, Workspace Files and Artifacts. Supports the standard React and ECharts renderer and Agent-authored HTML/CSS/JavaScript pages.
 
+## Arrange a standard dashboard
+
+Open a working draft and choose **Edit layout**. Drag a title to move a chart or table and its lower-right corner to resize it. Keyboard users can focus a component and use the arrow keys to move it or Shift + arrows to resize it. **Save layout** updates the draft. Publish separately to share the new layout.
+
+The 12-column grid switches to a single column on narrow screens. **Reset layout** restores automatic placement. Agents can [set the same layout by view ID](skills/live-dashboard/SKILL.md#standard-dashboard-layout) without changing queries. Saving only the layout reuses the current filtered results. Refreshing, opening a new session or publishing checks the data again.
+
 See [implementation and installed-runtime acceptance](docs/acceptance.md) and [one-sentence Agent acceptance](docs/agent-acceptance.md). `examples/` contains equivalent PostgreSQL and data-xpert bindings for the same chart.
 
 Sources, component Inspect and portable dashboard archives are tracked in the

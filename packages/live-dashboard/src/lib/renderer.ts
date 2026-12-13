@@ -22,6 +22,8 @@ export function toDataAnalyticsPayload(manifest: DashboardManifest, datasets: An
   const payload = {
     ok: true, widget_type: 'artifact', surface: 'dashboard', sources: [],
     manifest: { version: 1, surface: 'dashboard', title: manifest.title, cards: [], filters: [], sources: [],
+      ...(manifest.layout?.length ? { layout: manifest.layout.filter(item =>
+        manifest.charts.some(chart => chart.id === item.id) || manifest.tables.some(table => table.id === item.id)) } : {}),
       charts: manifest.charts.map((chart) => ({ id: chart.id, title: chart.title, type: chart.type, dataset: `__plot.${chart.datasetId}`,
         encodings: { x: encoding(chart.datasetId, chart.x), y: encoding(chart.datasetId, chart.y), ...(chart.color ? { color: encoding(chart.datasetId, chart.color) } : {}) } })),
       tables: manifest.tables.map((table) => ({ id: table.id, title: table.title, dataset: table.datasetId,

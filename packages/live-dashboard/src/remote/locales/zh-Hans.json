@@ -1,4 +1,8 @@
 {
+  "editLayout": "编辑布局",
+  "resetLayout": "恢复自动布局",
+  "saveLayout": "保存布局",
+  "layoutHint": "拖动标题移动组件，拖动右下角调整大小。也可用方向键移动，按住 Shift 加方向键调整大小。",
   "shareExpiryInvalid": "请选择未来的到期时间。",
   "shareAudience": "访问范围",
   "shareOrganization": "组织内成员",

@@ -1,4 +1,8 @@
 {
+  "editLayout": "編輯佈局",
+  "resetLayout": "恢復自動佈局",
+  "saveLayout": "儲存佈局",
+  "layoutHint": "拖曳標題移動元件，拖曳右下角調整大小。也可用方向鍵移動，按住 Shift 加方向鍵調整大小。",
   "shareExpiryInvalid": "請選擇未來的到期時間。",
   "shareAudience": "存取範圍",
   "shareOrganization": "組織內成員",

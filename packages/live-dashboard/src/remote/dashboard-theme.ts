@@ -28,10 +28,14 @@ export function standardAppearance(theme: Theme) {
 }
 
 /** Parse the document so a </head> string inside bundled JavaScript cannot become an insertion point. */
-export function standardDashboardDocument(html: string, inspectorPrefix: string, theme: Theme) {
+export function standardDashboardDocument(html: string, inspectorPrefix: string, theme: Theme, editor?: { session: string; reset: boolean }) {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
   const root = parsed.documentElement
   const { dark, locale, compact } = standardAppearance(theme)
+  if (editor) {
+    root.dataset.layoutSession = editor.session
+    if (editor.reset) root.dataset.layoutReset = 'true'
+  }
   root.lang = locale
   root.dataset.theme = dark ? 'dark' : 'light'
   root.classList.toggle('dark', dark)

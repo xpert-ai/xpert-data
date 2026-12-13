@@ -409,3 +409,29 @@ test('refresh and Assistant receipts respect document transitions', async t => {
     assert.equal(document.querySelector('[role=alert]')?.textContent, undefined)
   })
 })
+
+test('Agent layout receipts redraw the current results and advance the revision used by future queries', async t => {
+  const h = await setup(t, 'initial')
+  await h.open({ mode: 'draft' })
+  await h.fill('#region', 'west')
+  await h.click('Apply filters')
+  const before = h.backend.calls.queries.length
+  const layout = [{ id: 'sales', x: 1, y: 0, w: 8, h: 6 }]
+  await h.backend.service.update(h.backend.context, h.id, 1, { layout }, null)
+  await h.notify()
+  assert.equal(h.selections.at(-1).draftRevision, 2)
+  assert.equal(h.backend.calls.queries.length, before)
+  assert.equal(document.querySelector('#region').value, 'west')
+  await h.fill('#region', 'east')
+  await h.click('Apply filters')
+  assert.equal(h.queries.at(-1).input.draftRevision, 2)
+  assert.equal(h.queries.at(-1).input.controls.region, 'east')
+  assert.equal(h.backend.calls.queries.length, before + 1)
+  await h.click('Refresh')
+  assert.equal(h.backend.calls.queries.length, before + 2)
+  await h.backend.service.update(h.backend.context, h.id, 2, { layout: [], title: 'Changed title' }, null)
+  const afterEdit = h.backend.calls.queries.length
+  await h.notify()
+  assert.ok(h.backend.calls.queries.length > afterEdit)
+  assert.equal(h.title(), 'Changed title')
+})
