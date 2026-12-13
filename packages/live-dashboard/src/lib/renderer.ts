@@ -14,11 +14,15 @@ export function toDataAnalyticsPayload(manifest: DashboardManifest, datasets: An
       dataset.fields.map((field) => [field.id, manifest.charts.some((chart) => chart.datasetId === dataset.datasetId && [chart.x, chart.y].includes(field.id)) ? renderValue(row[field.id], field.logicalType) : row[field.id]])
     ))]])
   ]))
+  const encoding = (datasetId: string, fieldId: string) => {
+    const field = datasets.find(dataset => dataset.datasetId === datasetId)?.fields.find(field => field.id === fieldId)
+    return { field: fieldId, label: field?.label || fieldId, ...(field?.unit ? { unit: field.unit } : {}) }
+  }
   const payload = {
     ok: true, widget_type: 'artifact', surface: 'dashboard', sources: [],
     manifest: { version: 1, surface: 'dashboard', title: manifest.title, cards: [], filters: [], sources: [],
       charts: manifest.charts.map((chart) => ({ id: chart.id, title: chart.title, type: chart.type, dataset: `__plot.${chart.datasetId}`,
-        encodings: { x: { field: chart.x }, y: { field: chart.y }, ...(chart.color ? { color: { field: chart.color } } : {}) } })),
+        encodings: { x: encoding(chart.datasetId, chart.x), y: encoding(chart.datasetId, chart.y), ...(chart.color ? { color: encoding(chart.datasetId, chart.color) } : {}) } })),
       tables: manifest.tables.map((table) => ({ id: table.id, title: table.title, dataset: table.datasetId,
         columns: table.fields.map((id) => ({ field: id, label: datasets.find((dataset) => dataset.datasetId === table.datasetId)?.fields.find((field) => field.id === id)?.label ?? id })) })),
       blocks: [...manifest.charts.map((chart) => ({ id: `chart.${chart.id}`, type: 'chart', chartId: chart.id })),

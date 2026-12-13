@@ -12,12 +12,22 @@ const manifest = { schema: 'xpert.live-dashboard', id: '11111111-1111-4111-8111-
 test('binds stable Dataset fields into the existing Data Analytics encodings/snapshot shape', () => {
   const dataset = { datasetId: 'sales', fields: manifest.bindings[0].output.fields, rows: [{ region: 'east', sales: '12.50' }], completeness: { truncated: false } }
   const payload = toDataAnalyticsPayload(dashboardSchema.parse(manifest), [dataset])
-  assert.deepEqual(payload.manifest.charts[0].encodings, { x: { field: 'region' }, y: { field: 'sales' } })
+  assert.deepEqual(payload.manifest.charts[0].encodings, { x: { field: 'region', label: 'Region' }, y: { field: 'sales', label: 'Sales' } })
   assert.deepEqual(payload.snapshot.datasets['__plot.sales'], [{ region: 'east', sales: 12.5 }])
   assert.deepEqual(payload.snapshot.datasets.sales, [{ region: 'east', sales: '12.50' }])
   assert.deepEqual(dataset.rows, [{ region: 'east', sales: '12.50' }])
   dataset.rows[0].sales = '9007199254740993.12'
   assert.throws(() => toDataAnalyticsPayload(manifest, [dataset]), /PRECISION/)
+})
+test('chart titles use business labels and units while preserving opaque Dataset field IDs', () => {
+  const fields = manifest.bindings[0].output.fields.map((field, index) => ({ ...field, id: `field_${index}`, ...(index ? { unit: 'CNY' } : {}) }))
+  const dataset = { datasetId: 'sales', fields, rows: [{field_0: 'east', field_1: '12.50'}], completeness: {truncated: false} }
+  const chartManifest = {...manifest, charts: [{...manifest.charts[0], x:'field_0', y:'field_1', color:'field_0'}]}
+  const payload = toDataAnalyticsPayload(chartManifest, [dataset])
+  assert.deepEqual(payload.manifest.charts[0].encodings, {
+    x: {field:'field_0', label:'Region'}, y: {field:'field_1', label:'Sales', unit:'CNY'}, color: {field:'field_0', label:'Region'}
+  })
+  assert.deepEqual(payload.snapshot.datasets['__plot.sales'], [{field_0:'east', field_1:12.5}])
 })
 test('rejects unknown fields, duplicate datasets and incompatible control types before save', () => {
   const wrong = structuredClone(manifest); wrong.charts[0].y = 'undeclared'
