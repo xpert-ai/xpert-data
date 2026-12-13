@@ -13,7 +13,7 @@ The initial xpert-data history is retained. Relevant history was imported throug
 - `packages/shadcn-ui` → independently maintained copy at the same path
 - Standard artifact-widget resources and MIT license → `packages/dashboard-renderer`
 
-The renderer preserves upstream bytes. Editable widget sources/build project were absent upstream; see its README and UPSTREAM.json.
+The initial migration preserved the compiled widget. The [standard renderer](../packages/dashboard-renderer/README.md) now builds from React and ECharts source in this repository. The earlier vendor bundle has been removed.
 
 Npm names, Provider IDs, system level, namespaces and stored data identities are unchanged. Platform source and drivers remain external. Repository relocation requires no data conversion.
 

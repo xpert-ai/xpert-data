@@ -55,9 +55,8 @@ for (const recipe of catalog.examples.filter(recipe=>recipe.dataMode==='syntheti
     assert.equal(payload.snapshot.datasets.example.length,4)
     const renderer=await readFile(new URL('../dist/remote/renderer.html',import.meta.url),'utf8')
     const page=await browser.newPage({viewport:{width:1280,height:900}})
-    const escaped=JSON.stringify(payload).replace(/</g,'\\u003c')
-    const setup=`<script>window.__DATASCIENCE_ARTIFACT_HOSTING__={mode:'site_creator',readOnly:true,controls:{edit:false,exportHostedLink:false,hostedLink:false}};window.xpertai={toolOutput:${escaped},toolResponseMetadata:${escaped},availableDisplayModes:['inline','fullscreen'],displayMode:'fullscreen',hostContext:{availableDisplayModes:['inline','fullscreen'],displayMode:'fullscreen'}};window.__datascienceArtifactFetchShimInstalled=true;window.fetch=async function(input){const path=new URL(typeof input==='string'?input:input.url,'https://renderer.invalid').pathname;const p=window.xpertai.toolOutput;const data={'/api/manifest':p.manifest,'/api/snapshot':p.snapshot,'/api/package':{manifestPath:'example',snapshotPath:'demo'}};return new Response(JSON.stringify(data[path]),{headers:{'Content-Type':'application/json'}})};<\/script>`
-    await page.setContent(renderer.replace('<head>','<head>'+setup))
+    const { rendererHtml } = require('../dist/lib/renderer-document')
+    await page.setContent(rendererHtml(renderer, payload))
     await page.getByText('销售明细 · 演示数据',{exact:true}).waitFor()
     if(process.argv.includes('--screenshots')) await page.screenshot({path:fileURLToPath(new URL(recipe.preview,root)),fullPage:true})
     await page.close()
@@ -78,23 +77,34 @@ for (const recipe of catalog.examples.filter(recipe=>recipe.dataMode==='syntheti
     window.host=DocumentHost.mountArtifactDocument(document.querySelector('iframe'),{html,context,dependencies,query:request=>window.queryExample(request),onError:()=>{}})
   },{html,context,dependencies})
   const frame=page.frameLocator('iframe')
-  await frame.locator('#rows tr').first().waitFor()
-  const metric=recipe.key==='sales-overview'?'amount':'produced'
+  const regional = recipe.key === 'regional-sales'
+  const select = frame.locator(regional ? '#region' : '#scope')
+  const displayedRows = frame.locator(regional ? 'tbody tr' : '#rows tr')
+  const feedback = frame.locator(regional ? '#status' : '#feedback')
+  await displayedRows.first().waitFor()
+  const metric=recipe.key==='production-quality'?'produced':'amount'
   for(const value of [null,...Object.keys(expected.filtered),null]) {
-    await frame.locator('#scope').selectOption(JSON.stringify(value))
+    await select.selectOption(JSON.stringify(value))
     const want=(value===null?expected.all:expected.filtered[value])[metric]
-    await platform('@playwright/test').expect(frame.locator('#'+metric)).toHaveText(new Intl.NumberFormat('zh-CN').format(want))
-    assert.equal(await frame.locator('#rows tr').count(),get({[control]:value}).rows.length)
-    const plots=await page.frames()[1].evaluate(()=>['trend','breakdown'].map(id=>echarts.getInstanceByDom(document.getElementById(id)).getOption().series[0].data))
-    assert.ok(plots.every(values=>values.length>0))
+    const formatted = new Intl.NumberFormat('zh-CN').format(want)
+    const expectMetric = () => platform('@playwright/test').expect(regional ? feedback : frame.locator('#'+metric))
+      .toHaveText(regional ? '销售额合计 ' + formatted + ' 元' : formatted)
+    await expectMetric()
+    assert.equal(await displayedRows.count(),get({[control]:value}).rows.length)
+    if (regional) {
+      assert.equal(await frame.locator('meter').count(), await displayedRows.count())
+    } else {
+      const plots=await page.frames()[1].evaluate(()=>['trend','breakdown'].map(id=>echarts.getInstanceByDom(document.getElementById(id)).getOption().series[0].data))
+      assert.ok(plots.every(values=>values.length>0))
+    }
     await page.evaluate(()=>window.host.refresh())
-    await platform('@playwright/test').expect(frame.locator('#'+metric)).toHaveText(new Intl.NumberFormat('zh-CN').format(want))
+    await expectMetric()
   }
   if(process.argv.includes('--screenshots')) await page.screenshot({path:fileURLToPath(new URL(recipe.preview,root)),fullPage:true})
-  empty=true;await page.evaluate(()=>window.host.refresh());await platform('@playwright/test').expect(frame.locator('#feedback')).toContainText('没有数据');assert.equal(await frame.locator('#rows tr').count(),0);empty=false
-  incomplete=true;await page.evaluate(()=>window.host.refresh());await platform('@playwright/test').expect(frame.locator('#feedback')).toContainText('不完整');incomplete=false
-  fail=true;await frame.locator('#scope').selectOption(JSON.stringify(Object.keys(expected.filtered)[0]));await platform('@playwright/test').expect(frame.locator('#feedback')).toContainText('查询失败');assert.equal(await frame.locator('#rows tr').count(),0);fail=false
-  await page.setViewportSize({width:390,height:844});await frame.locator('#scope').selectOption('null');await frame.locator('#rows tr').first().waitFor()
+  empty=true;await page.evaluate(()=>window.host.refresh());await platform('@playwright/test').expect(feedback).toContainText('没有数据');assert.equal(await displayedRows.count(),0);empty=false
+  incomplete=true;await page.evaluate(()=>window.host.refresh());await platform('@playwright/test').expect(feedback).toContainText('不完整');incomplete=false
+  fail=true;await select.selectOption(JSON.stringify(Object.keys(expected.filtered)[0]));await platform('@playwright/test').expect(feedback).toContainText('查询失败');assert.equal(await displayedRows.count(),0);fail=false
+  await page.setViewportSize({width:390,height:844});await select.selectOption('null');await displayedRows.first().waitFor()
   assert.equal(await page.frames()[1].evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true)
   assert.deepEqual(errors,[])
   reports.push({key:recipe.key,preflight:true,filters:true,refresh:true,empty:true,incomplete:true,error:true,mobile:true})

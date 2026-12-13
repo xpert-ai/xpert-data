@@ -36,13 +36,13 @@ test('standard theme uses current host tokens and leaves absent values to the re
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 }
   }).outputText, { exports: api, document: { documentElement: {} }, getComputedStyle: () => ({ getPropertyValue: key => values[key] ?? '' }) })
   assert.match(api.standardThemeStyle(undefined), /data-dashboard-theme="system"/)
-  assert.match(api.standardThemeStyle('system'), /--color-background-secondary:#f8fafc/)
-  assert.match(api.standardThemeStyle('slate'), /--color-background-secondary:#e2e8f0/)
-  assert.match(api.standardThemeStyle('contrast'), /--color-border-primary:#0f172a/)
-  assert.ok(!api.standardThemeStyle('system').includes('--color-ring:'))
-  assert.match(api.standardThemeStyle('contrast'), /--ds-table-row-text:#0f172a/)
+  assert.match(api.standardThemeStyle('system'), /--card:#f8fafc/)
+  assert.match(api.standardThemeStyle('slate'), /--card:#e2e8f0/)
+  assert.match(api.standardThemeStyle('contrast'), /--border:#0f172a/)
+  assert.ok(!api.standardThemeStyle('system').includes('--ring:'))
+  assert.match(api.standardThemeStyle('contrast'), /--foreground:#0f172a/)
   values['--background'] = '#09090b'
-  assert.match(api.standardThemeStyle('system'), /--color-background-primary:#09090b/)
+  assert.match(api.standardThemeStyle('system'), /--background:#09090b/)
   values['--font-sans'] = '</style><script>alert(1)</script>'
   assert.equal((api.standardThemeStyle('system').match(/<\/style>/g) ?? []).length, 1)
   assert.ok(!api.standardThemeStyle('system').includes('<script>'))

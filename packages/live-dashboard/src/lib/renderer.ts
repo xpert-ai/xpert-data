@@ -1,3 +1,4 @@
+import type { DashboardPayload } from '@xpert-ai/dashboard-renderer/protocol' with { 'resolution-mode': 'import' }
 import type { AnalyticalDataset, AnalyticsValue } from '@xpert-ai/contracts'
 import type { DashboardManifest } from './dashboard.schema'
 
@@ -25,10 +26,10 @@ export function toDataAnalyticsPayload(manifest: DashboardManifest, datasets: An
         encodings: { x: encoding(chart.datasetId, chart.x), y: encoding(chart.datasetId, chart.y), ...(chart.color ? { color: encoding(chart.datasetId, chart.color) } : {}) } })),
       tables: manifest.tables.map((table) => ({ id: table.id, title: table.title, dataset: table.datasetId,
         columns: table.fields.map((id) => ({ field: id, label: datasets.find((dataset) => dataset.datasetId === table.datasetId)?.fields.find((field) => field.id === id)?.label ?? id })) })),
-      blocks: [...manifest.charts.map((chart) => ({ id: `chart.${chart.id}`, type: 'chart', chartId: chart.id })),
-        ...manifest.tables.map((table) => ({ id: `table.${table.id}`, type: 'table', tableId: table.id }))] },
+      blocks: [...manifest.charts.map((chart) => ({ id: `chart.${chart.id}`, type: 'chart' as const, chartId: chart.id })),
+        ...manifest.tables.map((table) => ({ id: `table.${table.id}`, type: 'table' as const, tableId: table.id }))] },
     snapshot: { version: 1, generatedAt: new Date().toISOString(), status: datasets.some((dataset) => dataset.completeness.truncated) ? 'partial' : 'ready', datasets: snapshot }
-  }
+  } satisfies DashboardPayload
   if (new TextEncoder().encode(JSON.stringify(payload)).byteLength > 3_000_000) throw new Error('DASHBOARD_RESULT_TOO_LARGE')
   return payload
 }

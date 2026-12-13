@@ -1,18 +1,22 @@
-# Dashboard renderer
+# Standard dashboard renderer
 
-This private workspace package owns the standard-dashboard renderer used by Live Dashboard. It does not load the Data Analytics Assistant, skills, or MCP server, and has no dependency on `@xpert-ai/community-data-analytics`.
+This private package builds the standard Live Dashboard view from React, the workspace shadcn UI components and ECharts. It runs entirely inside the sandboxed frame. Live Dashboard still owns provider access, queries, filters, refresh and saved revisions. Agent-authored HTML uses a separate document host.
 
-`src/index.mjs` is the editable loading boundary. `scripts/build.mjs` reproduces the exact upstream HTML and verifies its SHA-256 against `UPSTREAM.json`. Live Dashboard owns Dataset translation, query authorization, iframe isolation, filters and refresh.
+## Data and interaction
 
-## Source availability
+- [The adapter](../live-dashboard/src/lib/renderer.ts) supplies a [v1 snapshot](src/protocol.d.ts). Only the authorized rows and presentation metadata enter the frame, through an inert JSON script. The chart uses numeric plot values and the table uses original values, including exact decimals.
+- The renderer follows manifest block order and exposes stable chart and table IDs to the inspection host. It never queries a provider or writes a definition.
+- Appearance updates follow the host locale, density and theme. Chart adjustments are local to the current snapshot. When clipboard access is unavailable, the image can be saved as PNG.
+- The same self-contained HTML runs in the live view and the offline thumbnail worker. The CSP disables network connections.
 
-The imported upstream repository contains compressed browser bundles, not the original editable widget component sources or frontend build project. The original development HTML referred to an absent `src/datascience-artifact-widget.html`. `upstream/` therefore preserves a **vendor build artifact**, not reconstructed source. Importing this package does not resolve that source gap. Keep this limitation visible until the original source project is recovered and its output verified against the existing renderer.
+## Development
 
-Do not silently replace this renderer during a repository migration. The integrity test protects the existing display behavior. The separate Agent-authored HTML mode does not depend on this renderer.
+From the repository root, build the plugin and its dependencies before running the browser tests.
 
 ```sh
-corepack pnpm --filter @xpert-ai/dashboard-renderer build
-corepack pnpm --filter @xpert-ai/dashboard-renderer test
+corepack pnpm --filter @xpert-ai/plugin-live-dashboard run build
+corepack pnpm --filter @xpert-ai/dashboard-renderer run test
+node packages/live-dashboard/tests/standard-renderer-browser.mjs
 ```
 
-The original MIT license is retained in `LICENSE`.
+The browser test uses Playwright Chromium. Generated HTML stays in the ignored dist directory.

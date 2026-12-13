@@ -19,6 +19,6 @@ Xpert Data owns dashboard behavior and provider adaptation. Xpert Platform owns 
 4. Workbench shows the draft; human publication creates an immutable version.
 5. Filtering/refresh executes saved Bindings under viewer/share authorization. The browser cannot replace them with arbitrary SQL or sources.
 
-Standard mode translates datasets to the preserved renderer. HTML mode uses the platform document host. The [source limitation](../packages/dashboard-renderer/README.md) concerns the standard mode's upstream bundle.
+Standard mode sends an authorized v1 snapshot to the [React and ECharts renderer](../packages/dashboard-renderer/README.md) inside a network-isolated iframe. HTML mode uses the platform document host.
 
 UI is independently maintained in `packages/shadcn-ui`. Preserve host theme tokens, accessible controls and localization. Detailed protocols remain in the [plugin docs](../packages/live-dashboard/docs/index.mdx); dated acceptance records remain historical evidence.
