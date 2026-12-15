@@ -1,0 +1,7 @@
+{
+  "capability.label": "Live dashboards",
+  "capability.description": "Turn project data into charts and track changes on a shared dashboard.",
+  "capability.prompt": "Build a dashboard from our test records showing the daily pass rate and failure count.",
+  "capability.result": "The regression dashboard shows the pass rate trend for the last seven days and daily failure counts.",
+  "capability.notes": "You need access to the project and its data sources. The dashboard uses your existing data permissions."
+}

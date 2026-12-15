@@ -1,17 +1,30 @@
 import { Injectable } from '@nestjs/common'
 import { ModelFeature, type TXpertTeamDraft } from '@xpert-ai/contracts'
 import { AssistantCapabilityProvider, applyAssistantMiddleware, hasAssistantMiddleware, type IAssistantCapabilityProvider, type AssistantCapabilityApplyContext } from '@xpert-ai/plugin-sdk'
+import { dashboardIcon } from './dashboard-icon'
+import en from '../locales/en.json'
+import zh from '../locales/zh-Hans.json'
+
+function copy(key: keyof typeof en) {
+  return { en_US: en[key], zh_Hans: zh[key] }
+}
 
 /** Optional tool composition; installing a View never silently enables these tools. */
 @Injectable()
 @AssistantCapabilityProvider('live-dashboard')
 export class DashboardCapability implements IAssistantCapabilityProvider {
   readonly key = 'live-dashboard'
+  readonly icon = dashboardIcon
   readonly availableForBlankAssistant = true
   readonly supportsQuickCreation = true
   readonly requiredModelFeatures = [ModelFeature.TOOL_CALL]
-  readonly label = { en_US: 'Live dashboards', zh_Hans: '实时看板' }
-  readonly description = { en_US: 'Create and maintain live dashboards with this Assistant in a Project.', zh_Hans: '为 Assistant 增加实时看板的创建与维护工具，沿用项目权限。' }
+  readonly label = copy('capability.label')
+  readonly description = copy('capability.description')
+  readonly guide = {
+    category: 'project' as const,
+    examples: [{ prompt: copy('capability.prompt'), result: copy('capability.result') }],
+    usageNotes: copy('capability.notes')
+  }
   isEnabled(draft: TXpertTeamDraft) { return hasAssistantMiddleware(draft, 'LiveDashboard') }
   async check() { return { available: true } }
   async apply({ draft }: AssistantCapabilityApplyContext) {

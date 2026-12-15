@@ -1,0 +1,7 @@
+{
+  "capability.label": "实时看板",
+  "capability.description": "把项目数据做成图表，在同一张看板上持续跟踪变化。",
+  "capability.prompt": "用项目里的测试记录做一张看板，展示每天的通过率和失败数。",
+  "capability.result": "「回归测试」看板展示近七天的通过率趋势和每日失败用例数。",
+  "capability.notes": "需要可访问的项目和数据源。看板能展示的数据取决于你的访问权限。"
+}

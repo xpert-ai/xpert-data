@@ -13,6 +13,15 @@ function draft() {
 test('dashboard capability contributes one project selector and no project task tools', async () => {
   const graph = draft()
   const provider = new DashboardCapability()
+  assert.equal(provider.icon.type, 'svg')
+  assert.equal(provider.guide.category, 'project')
+  const { prompt, result } = provider.guide.examples[0]
+  for (const field of [prompt, result, provider.guide.usageNotes]) {
+    assert.ok(field.en_US.trim())
+    assert.ok(field.zh_Hans.trim())
+    assert.notEqual(field.en_US, field.zh_Hans)
+  }
+  assert.match(provider.icon.value, /^<svg\b/)
   await provider.apply({ draft: graph })
   const once = structuredClone(graph)
   await provider.apply({ draft: graph })
