@@ -368,7 +368,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         schema: z.object({ bindingJson: z.string().min(2).max(200000).optional(), exampleQuery: z.string().min(1).max(128).optional() }).strict(), verboseParsingErrors: true,
         metadata: { toolDisplay: { tool: 'dashboard_preview_binding', activity: { kind: 'data', action: 'query' } }, toolName: { en_US: 'Verify registered dataset', zh_Hans: '验证已注册数据集' } }
       }),
-      tool(async (input: z.infer<typeof createToolSchema>, config) => save(input, config), { name: 'dashboard_create', description: 'Save a standard chart/table dashboard from previewId receipts. For custom HTML use dashboard_create_html. Fields and defaults must match previewed parameters. Returns a saved Artifact receipt after current access/data revalidation.',
+      tool(async (input: z.infer<typeof createToolSchema>, config) => save(input, config), { name: 'dashboard_create', description: 'Save a standard chart/table dashboard from previewId receipts. Use layout for custom grid positions and sizes. For custom HTML use dashboard_create_html. Fields and defaults must match previewed parameters. Returns a saved Artifact receipt after current access/data revalidation.',
         schema: createToolSchema, verboseParsingErrors: true,
         metadata: { toolDisplay: { tool: 'dashboard_create', activity: { kind: 'content', action: 'save' } }, toolName: { en_US: 'Save live dashboard', zh_Hans: '生成并保存实时看板' } } }),
       tool(async (input: z.infer<typeof createHtmlToolSchema>, config) => {

@@ -7,7 +7,7 @@ import {
   ContentEditorsRuntimeCapability, ContentResourcesRuntimeCapability, ArtifactContentRuntimeCapability, ProjectAccessRuntimeCapability, AnalyticsRuntimeCapability, ArtifactDraftsRuntimeCapability, ArtifactsRuntimeCapability, WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN,
   type RuntimeCapabilityRegistry, type ArtifactRecord, type ArtifactVersionRecord, type ArtifactDraftRecord
 } from '@xpert-ai/plugin-sdk'
-import { dashboardSchema, dashboardChangesSchema, type DashboardManifest, type DashboardChanges } from './dashboard.schema'
+import { dashboardSchema, dashboardChangesSchema, isLayoutOnlyChange, type DashboardManifest, type DashboardChanges } from './dashboard.schema'
 import { assertComponentElements } from './source-validation'
 import { verifyArtifactDocumentDependencies, type ArtifactDocumentDependencyAsset } from '@xpert-ai/plugin-sdk/artifact-document'
 import { toDataAnalyticsPayload } from './renderer'
@@ -173,7 +173,22 @@ export class DashboardService {
         return { artifactId: existing.id, draftId: draft.id, draftRevision: draft.revision, baseVersionId: draft.baseVersionId, status: 'draft' as const, title: parsed.title }
     }
     if ((existing?.currentVersionId ?? null) !== expectedVersionId) throw new ConflictException('DASHBOARD_VERSION_CONFLICT')
-    // Recheck current data access even for an idempotent retry; the platform enforces the final CAS under a row lock.
+    // Only the authorized, exact draft can supply the baseline. Never trust an editor hint.
+    if ((previous?.draftRevision ?? 0) !== expectedRevision) throw new ConflictException('DASHBOARD_DRAFT_CONFLICT')
+    const layoutOnly = !restoreVersionId && !importedDependencies && previous?.draftRevision &&
+      isLayoutOnlyChange(previous.manifest, parsed)
+    const htmlValidation = layoutOnly ? null : await this.validateSaveData(context, parsed, dependencies, task)
+    await task?.progress('save', 0, 1)
+    const artifact = existing ?? await artifacts.createArtifact({ source, type: { pluginName: PLUGIN_NAME, resourceType: RESOURCE_TYPE }, kind: 'file', title: parsed.title,
+      scope: { ...scopedActor, ...(projectId(context) ? { projectId: projectId(context), userId: null } : { xpertId: context.hostId }) } })
+    const reference = await this.runtime.require(ArtifactContentRuntimeCapability).write({ artifactId: artifact.id, buffer })
+    const result = await this.runtime.require(ArtifactDraftsRuntimeCapability).save({ artifactId: artifact.id, expectedRevision,
+      expectedCurrentVersionId: expectedVersionId, mimeType: MIME_TYPE, title: parsed.title, fileName: 'dashboard.json', sha256: digest,
+      ...((htmlValidation || task) ? { metadata: { ...(htmlValidation ? { htmlValidation } : {}), ...(task ? { saveRequestId: task.requestId } : {}) } } : {}), workspaceFileRef: reference })
+    return { artifactId: artifact.id, draftId: result.id, draftRevision: result.revision, baseVersionId: result.baseVersionId, status: 'draft' as const, title: parsed.title }
+  }
+  private async validateSaveData(context: XpertResolvedViewHostContext, parsed: DashboardManifest,
+    dependencies: ArtifactDocumentDependencyAsset[], task?: SaveOptions) {
     const preview = await queryDashboard(this.runtime, actor(context), parsed, Object.fromEntries(parsed.controls.filter((control) => control.defaultValue !== undefined).map((control) => [control.controlId, control.defaultValue ?? null])),
       task ? completed => task.progress('queries', completed, parsed.bindings.length) : undefined)
     if (!parsed.presentation) toDataAnalyticsPayload(parsed, preview)
@@ -185,15 +200,7 @@ export class DashboardService {
       await task?.progress('filters', ++completedFilters, parsed.bindings.length)
     })
     await task?.progress('html', 0, 1)
-    const htmlValidation = await this.htmlValidation.validate(context, parsed, preview, dependencies)
-    await task?.progress('save', 0, 1)
-    const artifact = existing ?? await artifacts.createArtifact({ source, type: { pluginName: PLUGIN_NAME, resourceType: RESOURCE_TYPE }, kind: 'file', title: parsed.title,
-      scope: { ...scopedActor, ...(projectId(context) ? { projectId: projectId(context), userId: null } : { xpertId: context.hostId }) } })
-    const reference = await this.runtime.require(ArtifactContentRuntimeCapability).write({ artifactId: artifact.id, buffer })
-    const result = await this.runtime.require(ArtifactDraftsRuntimeCapability).save({ artifactId: artifact.id, expectedRevision,
-      expectedCurrentVersionId: expectedVersionId, mimeType: MIME_TYPE, title: parsed.title, fileName: 'dashboard.json', sha256: digest,
-      ...((htmlValidation || task) ? { metadata: { ...(htmlValidation ? { htmlValidation } : {}), ...(task ? { saveRequestId: task.requestId } : {}) } } : {}), workspaceFileRef: reference })
-    return { artifactId: artifact.id, draftId: result.id, draftRevision: result.revision, baseVersionId: result.baseVersionId, status: 'draft' as const, title: parsed.title }
+    return this.htmlValidation.validate(context, parsed, preview, dependencies)
   }
   async open(context: XpertResolvedViewHostContext, artifactId: string, versionId?: string, draftRevision?: number, mode: DashboardMode = 'draft') {
     const { dependencies, ...saved } = await this.openDocument(context, artifactId, versionId, draftRevision, mode)
@@ -235,7 +242,10 @@ export class DashboardService {
   async update(context: XpertResolvedViewHostContext, artifactId: string, expectedRevision: number, changes: DashboardChanges, expectedCurrentVersionId: string | null) {
     const saved = await this.open(context, artifactId)
     if ((saved.draftRevision ?? 0) !== expectedRevision || (saved.baseVersionId ?? saved.versionId ?? null) !== expectedCurrentVersionId) throw new ConflictException('DASHBOARD_DRAFT_CONFLICT')
-    return this.save(context, dashboardSchema.parse({ ...saved.manifest, ...dashboardChangesSchema.parse(changes) }),
+    const next = dashboardChangesSchema.parse(changes)
+    // A conversion replaces the standard grid with the HTML document's own layout.
+    const { layout, ...previous } = saved.manifest
+    return this.save(context, dashboardSchema.parse({ ...previous, ...(!next.presentation && layout ? { layout } : {}), ...next }),
       saved.baseVersionId ?? saved.versionId ?? null, expectedRevision)
   }
   /** Historical bytes become a freshly validated draft; published versions and shares stay unchanged. */

@@ -2,6 +2,7 @@ export {
   Database,
   MousePointer2,
   Table2,
+  LayoutDashboard,
   ListTodo,
   Minus,
   Archive,

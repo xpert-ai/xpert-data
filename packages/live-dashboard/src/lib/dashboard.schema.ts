@@ -7,6 +7,21 @@ import { templateOriginSchema } from './library/origin.schema'
 import { exampleReferenceSchema } from './example-recipes'
 
 const id = z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,79}$/)
+export const dashboardLayoutSchema = z.array(z.object({
+  id, x: z.number().int().min(0).max(11), y: z.number().int().min(0).max(1999),
+  w: z.number().int().min(2).max(12), h: z.number().int().min(3).max(40)
+}).strict()).max(40).superRefine((items, ctx) => {
+  for (const [index, item] of items.entries()) {
+    const { id, x, y, w, h } = item
+    const issue = (message: string) => ctx.addIssue({ code: 'custom', path: [index], message })
+    if (x + w > 12 || y + h > 2000) issue(`Layout for ${id} exceeds the 12-column grid or row limit`)
+    for (const other of items.slice(0, index)) {
+      if (id === other.id) issue(`Duplicate layout item: ${id}`)
+      else if (x < other.x + other.w && other.x < x + w && y < other.y + other.h && other.y < y + h)
+        issue(`Overlapping layout items: ${id} and ${other.id}`)
+    }
+  }
+})
 export const dashboardSchema = z.object({
   schema: z.literal('xpert.live-dashboard'), id: z.string().uuid(), title: z.string().min(1).max(160),
   /** Recipe provenance is informational; successful execution must be checked independently. */
@@ -23,6 +38,7 @@ export const dashboardSchema = z.object({
     defaultValue: z.union([z.string(), z.number(), z.boolean(), z.null()]).optional(),
     allowedValues: z.array(z.union([z.string(), z.number(), z.boolean(), z.null()])).max(200).optional(),
     label: z.string().min(1).max(160) }).strict()).max(24),
+  layout: dashboardLayoutSchema.optional(),
   charts: z.array(z.object({ id, title: z.string().min(1).max(160), type: z.enum(['bar', 'line', 'area', 'pie', 'scatter']),
     datasetId: id, x: id, y: id, color: id.optional() }).strict()).max(20),
   tables: z.array(z.object({ id, title: z.string().min(1).max(160), datasetId: id, fields: z.array(id).min(1).max(30) }).strict()).max(20)
@@ -47,7 +63,17 @@ export const dashboardSchema = z.object({
     }
   }
   unique(manifest.controls.map((control) => control.controlId), 'control')
-  unique([...manifest.charts, ...manifest.tables].map((view) => view.id), 'view')
+  const viewIds = [...manifest.charts, ...manifest.tables].map(view => view.id)
+  unique(viewIds, 'view')
+  if (manifest.layout) {
+    if (manifest.presentation) ctx.addIssue({ code: 'custom', path: ['layout'], message: 'Layout is only supported for standard dashboards' })
+    for (const [index, item] of manifest.layout.entries()) {
+      if (!viewIds.includes(item.id)) ctx.addIssue({ code: 'custom', path: ['layout', index, 'id'], message: `Unknown layout view: ${item.id}` })
+    }
+    // Unplaced views are appended below the explicit grid, at most six rows per view.
+    if (Math.max(0, ...manifest.layout.map(item => item.y + item.h)) + (viewIds.length - manifest.layout.length) * 6 > 2000)
+      ctx.addIssue({ code: 'custom', path: ['layout'], message: 'Not enough rows for unplaced dashboard views' })
+  }
   if (manifest.bindings.length && !manifest.presentation && !manifest.charts.length && !manifest.tables.length) ctx.addIssue({ code: 'custom', message: 'At least one chart or table is required' })
   if (manifest.presentation && (manifest.charts.length || manifest.tables.length)) ctx.addIssue({ code: 'custom', message: 'HTML presentation owns its charts; use empty charts/tables arrays' })
   for (const control of manifest.controls) {
@@ -85,9 +111,19 @@ export const dashboardSchema = z.object({
  * native query payloads stay opaque here and belong to their provider. Saved versions contain no rows.
  */
 export type DashboardManifest = z.output<typeof dashboardSchema>
+/** Compare parsed, persisted JSON. Any new manifest field participates by default.
+ * An unchanged resubmission still runs the normal save checks. */
+export function isLayoutOnlyChange(before: DashboardManifest, after: DashboardManifest) {
+  if (before.presentation || after.presentation) return false
+  const { layout: oldLayout, ...oldDefinition } = before
+  const { layout: newLayout, ...newDefinition } = after
+  return JSON.stringify(oldLayout) !== JSON.stringify(newLayout) &&
+    JSON.stringify(oldDefinition) === JSON.stringify(newDefinition)
+}
+
 /** Updates never choose identity or source scope; those come from the authorized saved version. */
 export const dashboardChangesSchema = dashboardSchema.innerType().pick({ title: true, example: true, visualTheme: true, bindings: true,
-  controls: true, charts: true, tables: true, presentation: true, sourceMetadata: true, components: true }).partial().strict()
+  controls: true, charts: true, tables: true, layout: true, presentation: true, sourceMetadata: true, components: true }).partial().strict()
 export type DashboardChanges = z.output<typeof dashboardChangesSchema>
 export const controlsSchema = z.record(z.union([z.string().max(4000), z.number().finite(), z.boolean(), z.null()]))
 export const saveSchema = z.object({ manifest: dashboardSchema, expectedVersionId: z.string().uuid().nullable(), expectedRevision: z.number().int().nonnegative().default(0) }).strict()

@@ -5,13 +5,13 @@ import { mkdir, readFile } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import { verifyDist } from '../scripts/dist-manifest.mjs'
 // Production bundle with synthetic source data; no platform login or deployment.
-// node tests/standard-theme-browser.mjs <workspace-with-@playwright/test> [screenshots]
+// node tests/standard-theme-browser.mjs <workspace-with-playwright-core> [screenshots]
 const app = fileURLToPath(new URL('..', import.meta.url))
 await verifyDist(app)
 const screenshots = process.argv[3]
 const require = createRequire(`${process.argv[2]}/package.json`)
-const { chromium, expect } = require('@playwright/test')
-const server = spawn(process.execPath, [`${app}/tests/workbench-host.cjs`], { env: { ...process.env, PORT: '0' }, stdio: ['ignore', 'pipe', 'pipe'] })
+const { chromium } = require('playwright-core')
+const server = spawn(process.execPath, [`${app}/tests/workbench-host.cjs`], { env: { ...process.env, PORT: '0', DASHBOARD_FIXTURE_DOCUMENT: 'true' }, stdio: ['ignore', 'pipe', 'pipe'] })
 let browser
 try {
   const url = await new Promise((resolve, reject) => {
@@ -42,6 +42,7 @@ try {
   const view = page.frameLocator('#view')
   const renderer = view.frameLocator(`iframe[title="${example.title}"]`)
   await renderer.getByRole('cell', { name: 'east', exact: true }).waitFor()
+  const frame = await renderer.locator('html').elementHandle()
   const before = await state()
   const nav = { selectionId: receipt.data.artifactId, parameters: {} }
   if (screenshots) await mkdir(screenshots, { recursive: true })
@@ -57,12 +58,18 @@ try {
         'color.border': dark ? '#3f3f46' : '#cbd5e1', 'color.primary': dark ? '#93c5fd' : '#1d4ed8'
       } }
     }), { dark, background, foreground, nav })
-    await expect(renderer.locator('html')).toHaveCSS('--color-background-primary', background)
-    await expect(renderer.locator('html')).toHaveAttribute('data-theme', dark ? 'dark' : 'light')
-    await expect(renderer.locator('html')).toHaveCSS('--color-border-primary', foreground)
+    await renderer.locator('html[data-theme="' + (dark ? 'dark' : 'light') + '"][data-xui-density="compact"]').waitFor()
+    // A theme update must not replace the snapshot document.
+    assert.deepEqual(await frame.evaluate(node => ['--background', '--border'].map(key =>
+      getComputedStyle(node).getPropertyValue(key).trim())), [background, foreground])
     await renderer.getByRole('cell', { name: 'east', exact: true }).waitFor()
     await renderer.getByRole('cell', { name: 'west', exact: true }).waitFor()
-    await expect(renderer.getByRole('cell', { name: '120', exact: true })).toHaveCSS('color', dark ? 'rgb(250, 250, 250)' : 'rgb(24, 24, 27)')
+    await frame.evaluate(() => {
+      void document.body.offsetWidth
+      return Promise.allSettled(document.getAnimations().filter(a => a instanceof CSSTransition).map(a => a.finished))
+    })
+    assert.equal(await renderer.getByRole('cell', { name: '120', exact: true }).evaluate(node => getComputedStyle(node).color),
+      dark ? 'rgb(250, 250, 250)' : 'rgb(24, 24, 27)')
     assert.equal(await renderer.locator('style[data-dashboard-theme="contrast"]').count(), 1)
     assert.equal(await view.locator(`iframe[title="${example.title}"]`).getAttribute('sandbox'), 'allow-scripts allow-downloads')
     if (screenshots) await page.screenshot({ path: `${screenshots}/${dark ? 'dark' : 'light'}.png` })
@@ -71,6 +78,10 @@ try {
     assert.equal(after.saves, before.saves)
     assert.deepEqual(after.storedManifests, before.storedManifests)
   }
+  await view.getByRole('button', { name: '检查组件来源' }).click()
+  await renderer.locator('[data-layout-block-id="chart:sales"][tabindex]').click()
+  await view.getByRole('heading', { name: 'sales', exact: true }).waitFor()
+  assert.equal((await state()).queries, before.queries)
   assert.deepEqual(errors, [])
   console.log('PASS: production standard renderer follows light/dark host tokens; data and saved manifests unchanged; sandbox retained.')
 } finally { await browser?.close(); server.kill('SIGTERM') }

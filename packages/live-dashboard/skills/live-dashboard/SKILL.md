@@ -101,6 +101,12 @@ upgrades, follow the theme's existing-Artifact procedure and keep saved bindings
 4. Correct validation errors and retry the domain save. A file write, screenshot or `present_files` receipt does not save a live dashboard. Do not present the HTML as a static deliverable.
 5. Check the returned `dashboard.artifactId`, `dashboard.status: "draft"` and `dashboard.draftRevision`. The successful domain receipt opens/refreshes the Workbench preview.
 
+### Standard dashboard layout
+
+For specific sizing or positioning, pass `layout` to `dashboard_create` or `dashboard_update`. Use the chart or table ID and zero-based coordinates on a 12-column grid. For example, `[{"id":"sales","x":0,"y":0,"w":8,"h":6},{"id":"details","x":8,"y":0,"w":4,"h":6}]` places two views side by side. Width is 2–12 columns and height is 3–40 rows. Keep rectangles within 2,000 rows and avoid overlaps. Unplaced views follow below.
+
+Read the existing layout before editing. Send the full desired layout to replace it, omit it to preserve manual adjustments, or send `[]` to restore automatic layout. For layout-only requests, keep the existing title and send just the edit identity, revision fields, title and layout. Skip discovery, preview and data queries. HTML dashboards own their layout.
+
 ## Continue editing the same dashboard
 
 1. Call `dashboard_open({})` for the selected Workbench dashboard, or provide an exact Artifact ID from `dashboard_list`. Do not choose the most recent dashboard by guesswork or create a replacement Artifact.

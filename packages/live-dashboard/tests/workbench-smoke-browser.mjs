@@ -1,5 +1,6 @@
 // Production bundles in an opaque iframe with synthetic host capabilities.
 // Live installation and upstream database acceptance remain separate checks.
+import { exerciseLayout } from './workbench-layout.mjs'
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import { spawn } from 'node:child_process'
@@ -42,6 +43,7 @@ try {
   await renderer.getByRole('cell', { name: 'east', exact: true }).waitFor()
   await renderer.getByRole('cell', { name: 'west', exact: true }).waitFor()
   assert.equal(await view.locator(`iframe[title="${example.title}"]`).getAttribute('sandbox'), 'allow-scripts allow-downloads')
+  await exerciseLayout({ page, view, renderer, state })
   const before = await state()
   await view.getByLabel('区域', { exact: true }).click()
   await view.getByRole('option', { name: 'west', exact: true }).click()
@@ -61,6 +63,24 @@ try {
   await view.getByRole('button', { name: '确认发布', exact: true }).click()
   await view.getByRole('status').filter({ hasText: '正式版 v1' }).waitFor()
   assert.equal((await state()).versions, 1)
+  await renderer.locator('.placed-view').first().waitFor()
+  assert.equal(await view.getByRole('button', { name: '编辑布局', exact: true }).count(), 0)
+  // The working copy can still be arranged immediately after publishing.
+  await view.getByRole('button', { name: '更多操作', exact: true }).click()
+  await view.getByRole('menuitem', { name: '版本历史', exact: true }).hover()
+  await view.getByRole('menuitemradio', { name: '工作草稿', exact: true }).click()
+  await view.getByRole('button', { name: '编辑布局', exact: true }).click()
+  await view.getByRole('button', { name: '恢复自动布局', exact: true }).click()
+  const beforeReset = await state()
+  await view.getByRole('button', { name: '保存布局', exact: true }).click()
+  await renderer.locator('main > .panel').first().waitFor()
+  assert.equal((await state()).versions, 1)
+  assert.equal((await state()).queries, beforeReset.queries, 'Resetting to automatic layout must also reuse data')
+  // Content-addressed storage can reuse the original automatic layout bytes.
+  await page.reload()
+  await view.getByRole('status').filter({ hasText: '草稿 r3' }).waitFor()
+  await renderer.locator('main > .panel').first().waitFor()
+  assert.equal(await renderer.locator('.placed-view').count(), 0)
   await view.getByRole('button', { name: '更多操作', exact: true }).click()
   await view.getByRole('menuitem', { name: '编辑工作草稿', exact: true }).click()
   await view.getByLabel('看板定义', { exact: true }).fill(JSON.stringify({ ...example, title: 'Migration browser edit' }))
@@ -81,7 +101,7 @@ try {
     assert.ok(await view.getByRole('button', { name: '更多操作', exact: true }).isVisible())
   }
   assert.deepEqual(errors, [])
-  console.log(JSON.stringify({ passed: ['opaque iframe rendering', 'standard table values', 'server filtering', 'fresh query', 'cancel publication', 'explicit publication', 'edit preserves identity and version', 'second immutable version', 'top-level reload', 'three viewport widths'] }))
+  console.log(JSON.stringify({ passed: ['opaque iframe rendering', 'drag, resize, keyboard layout, save, reload, responsive, cancel and publish', 'standard table values', 'server filtering', 'fresh query', 'cancel publication', 'explicit publication', 'edit preserves identity and version', 'second immutable version', 'top-level reload', 'three viewport widths'] }))
 } catch (error) {
   if (page) for (const frame of page.frames()) console.error(JSON.stringify({ frame: frame.url().slice(0, 100), text: (await frame.locator('body').innerText().catch(() => '')).slice(0, 1800) }))
   throw error

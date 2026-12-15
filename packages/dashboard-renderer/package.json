@@ -6,16 +6,30 @@
   "license": "MIT",
   "exports": {
     ".": "./src/index.mjs",
-    "./package.json": "./package.json"
+    "./package.json": "./package.json",
+    "./protocol": {
+      "types": "./src/protocol.d.ts"
+    }
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "test": "node scripts/build.mjs && node --test tests/*.test.mjs"
+    "build": "tsc --noEmit && node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "corepack pnpm run build && node --test tests/*.test.mjs"
   },
   "files": [
     "dist",
     "src",
-    "LICENSE",
-    "UPSTREAM.json"
-  ]
+    "LICENSE"
+  ],
+  "devDependencies": {
+    "@types/react": "^18.3.24",
+    "@types/react-dom": "^18.3.7",
+    "@xpert-ai/plugin-shadcn-ui": "workspace:*",
+    "echarts": "5.6.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-grid-layout": "2.4.0",
+    "typescript": "^5.9.2",
+    "vite": "^7.3.0"
+  }
 }

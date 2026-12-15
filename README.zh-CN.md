@@ -146,7 +146,7 @@ Quickstart 用于可信的本地体验。公网部署需要配置 HTTPS、访问
 
 欢迎提交 Issue 和 PR，分享使用场景、反馈问题，或改进看板、数据适配器和文档。贡献入口见 [CONTRIBUTING.md](CONTRIBUTING.md)。本仓库 [Issues](https://github.com/xpert-ai/xpert-data/issues) 聚焦看板、Provider、模板和文档；通用平台问题进入 [Xpert Issues](https://github.com/xpert-ai/xpert/issues)。
 
-后续优先事项：恢复 renderer 原始源码和构建工程、维护宿主兼容范围、扩展可复现的数据适配示例。来源见[迁移记录](docs/migration.md)，漏洞报告见 [SECURITY.md](SECURITY.md)。
+后续将维护宿主兼容范围，扩展可复现的数据适配示例。来源见[迁移记录](docs/migration.md)，漏洞报告见 [SECURITY.md](SECURITY.md)。
 
 如果 OpenXpertData 对你有帮助，欢迎点个 Star，让更多人发现它。
 
@@ -156,4 +156,4 @@ Quickstart 用于可信的本地体验。公网部署需要配置 HTTPS、访问
 
 ## 许可证
 
-Xpert Data 的应用、数据适配器与 UI 采用 [MIT 许可证](LICENSE)。第三方组件与素材保留各自的许可证和版权声明，包括 [renderer](packages/dashboard-renderer/LICENSE)、[图标](packages/live-dashboard/skills/live-dashboard/themes/trend-workspace/ICON_LICENSE.txt)和 [Superstore 示例](packages/live-dashboard/skills/live-dashboard/examples/superstore/THIRD_PARTY_LICENSE.txt)。[Xpert Platform](https://github.com/xpert-ai/xpert/blob/develop/LICENSES.md)是独立项目，适用其自身的许可条款。
+Xpert Data 的应用、数据适配器与 UI 采用 [MIT 许可证](LICENSE)。第三方组件与素材保留各自的许可证和版权声明，包括[图标](packages/live-dashboard/skills/live-dashboard/themes/trend-workspace/ICON_LICENSE.txt)和 [Superstore 示例](packages/live-dashboard/skills/live-dashboard/examples/superstore/THIRD_PARTY_LICENSE.txt)。[Xpert Platform](https://github.com/xpert-ai/xpert/blob/develop/LICENSES.md)是独立项目，适用其自身的许可条款。

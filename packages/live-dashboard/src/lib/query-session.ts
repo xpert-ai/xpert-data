@@ -3,7 +3,7 @@ import { createArtifactQueryScheduler, type ArtifactQueryInput, type ArtifactQue
 import type { DashboardManifest } from './dashboard.schema'
 import { sourceDatasetSchema, type SourceEvent } from './source-executions'
 
-/** One saved definition and actor. No cache survives a navigation or a version change. */
+/** One actor and binding definition. Layout edits can reuse results from the open draft. */
 export function createDashboardQuerySession(manifest: DashboardManifest, execute: (input: ArtifactQueryInput) => Promise<AnalyticalDataset>,
   changed: (datasets: AnalyticalDataset[], failures: string[]) => void, event: (event: SourceEvent) => void, busy: (value: boolean) => void,
   cachePolicy: () => number = () => 0) {
@@ -17,6 +17,7 @@ export function createDashboardQuerySession(manifest: DashboardManifest, execute
       requestId: requests.get(state.bindingId)!, controls: state.controls, at: new Date(state.state === 'queued' ? state.queuedAt : state.startedAt!).toISOString() })
   } })
   return {
+    redraw: publish,
     async query(values: ArtifactQueryInput['controls'], priority: ArtifactQueryPriority = 'interactive', only?: string[]) {
       const affected = manifest.bindings.flatMap(binding => {
         if (only && !only.includes(binding.id)) return []

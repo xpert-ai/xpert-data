@@ -22,7 +22,7 @@ Live Dashboard, Files, PostgreSQL and MySQL develop against SDK/Contracts 3.40.0
 
 - Token sharing is provider-specific; account sharing retains the viewer's source permissions.
 - The resource library and content package format are beta.
-- The standard renderer preserves upstream browser bundles; original editable widget sources are not included. See [renderer source availability](../packages/dashboard-renderer/README.md#source-availability).
+- The Live Dashboard build bundles the [standard renderer](../packages/dashboard-renderer/README.md) for both the live view and the thumbnail worker. No separate renderer install is required.
 
 ## Package and install
 

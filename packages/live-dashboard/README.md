@@ -1,6 +1,12 @@
 # Live Dashboard
 
-System plugin `@xpert-ai/plugin-live-dashboard`: versioned live dashboards using platform analytics, Workspace Files and Artifacts. Supports the existing Data Analytics renderer and Agent-authored HTML/CSS/JavaScript pages.
+System plugin `@xpert-ai/plugin-live-dashboard`: versioned live dashboards using platform analytics, Workspace Files and Artifacts. Supports the standard React and ECharts renderer and Agent-authored HTML/CSS/JavaScript pages.
+
+## Arrange a standard dashboard
+
+Open a working draft and choose **Edit layout**. Drag a title to move a chart or table and its lower-right corner to resize it. Keyboard users can focus a component and use the arrow keys to move it or Shift + arrows to resize it. **Save layout** updates the draft. Publish separately to share the new layout.
+
+The 12-column grid switches to a single column on narrow screens. **Reset layout** restores automatic placement. Agents can [set the same layout by view ID](skills/live-dashboard/SKILL.md#standard-dashboard-layout) without changing queries. Saving only the layout reuses the current filtered results. Refreshing, opening a new session or publishing checks the data again.
 
 See [implementation and installed-runtime acceptance](docs/acceptance.md) and [one-sentence Agent acceptance](docs/agent-acceptance.md). `examples/` contains equivalent PostgreSQL and data-xpert bindings for the same chart.
 
@@ -204,11 +210,11 @@ Pages call `window.xpertLiveArtifact.ready()`, `subscribe(bindingId, render)`, `
 
 HTML is capped at 300 KB; the whole saved definition remains capped at 600 KB. HTML pages own their chart layout, so their charts/tables arrays are empty. The standard renderer remains an independent option. Sharing, data permissions and source limits are unchanged.
 
-## Renderer reuse
+## Standard renderer
 
-Build reads the compressed renderer assets from the published `@xpert-ai/community-data-analytics@0.1.35` package, copies original renderer bytes into `dist/remote/renderer.html`, and records SHA-256 in `renderer-source.json`. Never edit minified assets. One adapter translates Dataset fields into Data Analytics v1 encodings and snapshots.
+The build compiles [dashboard-renderer](../dashboard-renderer/README.md) into a self-contained document for the dashboard and thumbnail worker. The adapter preserves the v1 encodings and snapshots. Tables retain exact values. Charts convert supported numeric strings and reject precision loss. Render payloads are capped at 3 MB.
 
-The standard viewer iframe allows scripts and browser file downloads. Its document keeps the renderer CSP, including the no-network fetch policy. A small in-memory fetch adapter provides manifest/snapshot/package endpoints because srcDoc has no HTTP origin. Exact table rows are preserved; chart copies convert supported numeric strings and reject precision loss. Render payloads are capped at 3 MB.
+The sandbox allows scripts and downloads. It reads the snapshot as JSON with network connections disabled. Appearance changes update the current frame. Chart type and value label changes last until the snapshot is replaced. The source preview reads the authorized snapshot and never requests additional data. When clipboard access is unavailable, the image dialog offers a PNG download.
 
 ## Build and validation
 

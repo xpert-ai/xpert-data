@@ -1,37 +1,46 @@
 import type { DashboardManifest } from '../lib/dashboard.schema'
 
-/**
- * The standard renderer has its own CSS vocabulary; map host tokens at the document boundary.
- * @beta Theme keys and token mappings may change incompatibly during beta.
- */
-export function standardThemeStyle(theme: DashboardManifest['visualTheme']) {
+type Theme = DashboardManifest['visualTheme']
+const tokens = ['background', 'foreground', 'card', 'card-foreground', 'popover', 'popover-foreground',
+  'primary', 'primary-foreground', 'secondary', 'secondary-foreground', 'muted', 'muted-foreground',
+  'accent', 'accent-foreground', 'destructive', 'border', 'input', 'ring', 'radius', 'font-sans',
+  'chart-1', 'chart-2', 'chart-3', 'chart-4', 'chart-5', 'xui-density-root-font-size']
+
+function themeRules(theme: Theme) {
   const style = getComputedStyle(document.documentElement)
-  const token = (key: string) => style.getPropertyValue(key).trim().replace(/[<>]/g, '')
-  const properties = {
-    '--color-background-primary': token('--background'),
-    '--color-background-secondary': token(theme === 'slate' ? '--muted' : '--card'),
-    '--color-background-tertiary': token('--card'),
-    '--color-text-primary': token('--foreground'),
-    '--color-text-secondary': token('--muted-foreground'),
-    '--color-text-tertiary': token('--muted-foreground'),
-    // The renderer's numeric table cells otherwise keep a fixed light-mode color.
-    '--ds-table-row-text': token('--foreground'),
-    '--color-border-primary': token(theme === 'contrast' ? '--foreground' : '--border'),
-    '--color-border-secondary': token('--border'),
-    '--color-text-info': token('--primary'),
-    '--color-ring': token('--primary'),
-    '--font-sans': token('--font-sans')
-  }
-  return `<style data-dashboard-theme="${theme ?? 'system'}">:root,:root[data-theme=light],:root[data-theme=dark]{${Object.entries(properties).filter(([,value]) => value).map(([key,value]) => `${key}:${value}`).join(';')}}</style>`
+  const properties = tokens.flatMap(name => {
+    const source = theme === 'contrast' && name === 'border' ? 'foreground'
+      : theme === 'slate' && name === 'card' ? 'muted' : name
+    const value = style.getPropertyValue('--' + source).trim()
+    return value && !/[<>{};]/.test(value) ? [`--${name}:${value}`] : []
+  })
+  return `:root[data-theme]{${properties.join(';')}}`
+}
+
+export function standardThemeStyle(theme: Theme) {
+  return `<style data-dashboard-theme="${theme ?? 'system'}">${themeRules(theme)}</style>`
+}
+
+export function standardAppearance(theme: Theme) {
+  const root = document.documentElement
+  return { type: 'live-dashboard.appearance', locale: root.lang || 'en', dark: root.classList.contains('dark'),
+    compact: root.dataset.xuiDensity === 'compact', rules: themeRules(theme) }
 }
 
 /** Parse the document so a </head> string inside bundled JavaScript cannot become an insertion point. */
-export function standardDashboardDocument(html: string, inspectorPrefix: string, theme: DashboardManifest['visualTheme']) {
+export function standardDashboardDocument(html: string, inspectorPrefix: string, theme: Theme, editor?: { session: string; reset: boolean }) {
   const parsed = new DOMParser().parseFromString(html, 'text/html')
-  parsed.documentElement.dataset.theme = document.documentElement.classList.contains('dark') ? 'dark' : 'light'
+  const root = parsed.documentElement
+  const { dark, locale, compact } = standardAppearance(theme)
+  if (editor) {
+    root.dataset.layoutSession = editor.session
+    if (editor.reset) root.dataset.layoutReset = 'true'
+  }
+  root.lang = locale
+  root.dataset.theme = dark ? 'dark' : 'light'
+  root.classList.toggle('dark', dark)
+  if (compact) root.dataset.xuiDensity = 'compact'
   parsed.head.insertAdjacentHTML('afterbegin', inspectorPrefix)
-  // The host header owns the title, filters and menu; omit the renderer's duplicate title bar.
-  parsed.head.insertAdjacentHTML('beforeend', '<style data-dashboard-layout>.analytics-top-bar{display:none}</style>')
   parsed.head.insertAdjacentHTML('beforeend', standardThemeStyle(theme))
-  return '<!doctype html>' + parsed.documentElement.outerHTML
+  return '<!doctype html>' + root.outerHTML
 }

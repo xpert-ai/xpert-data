@@ -158,7 +158,7 @@ Scan the QR code with WeChat to add the XpertAI support account, then ask to be 
 
 Issues and PRs are welcome: share a use case, report a bug, or improve dashboards, providers and documentation. Start with [CONTRIBUTING.md](CONTRIBUTING.md). Use this repository's [Issues](https://github.com/xpert-ai/xpert-data/issues) for Live Dashboard work; generic platform problems belong in [Xpert](https://github.com/xpert-ai/xpert/issues).
 
-Next priorities: recover the original renderer source/build, maintain documented host compatibility, and expand reproducible provider examples. See [migration provenance](docs/migration.md) and [security reporting](SECURITY.md).
+Next priorities include maintaining host compatibility and expanding reproducible provider examples. See [migration provenance](docs/migration.md) and [security reporting](SECURITY.md).
 
 If OpenXpertData is useful to you, a star helps others discover it.
 
@@ -168,4 +168,4 @@ If OpenXpertData is useful to you, a star helps others discover it.
 
 ## License
 
-The Xpert Data application, analytics providers and UI are licensed under [MIT](LICENSE). Bundled third-party components and assets retain their own licenses and notices, including the [renderer](packages/dashboard-renderer/LICENSE), [icons](packages/live-dashboard/skills/live-dashboard/themes/trend-workspace/ICON_LICENSE.txt) and [Superstore example](packages/live-dashboard/skills/live-dashboard/examples/superstore/THIRD_PARTY_LICENSE.txt). [Xpert Platform](https://github.com/xpert-ai/xpert/blob/develop/LICENSES.md) is a separate project with its own license terms.
+The Xpert Data application, analytics providers and UI are licensed under [MIT](LICENSE). Bundled third-party components and assets retain their own licenses and notices, including the [icons](packages/live-dashboard/skills/live-dashboard/themes/trend-workspace/ICON_LICENSE.txt) and [Superstore example](packages/live-dashboard/skills/live-dashboard/examples/superstore/THIRD_PARTY_LICENSE.txt). [Xpert Platform](https://github.com/xpert-ai/xpert/blob/develop/LICENSES.md) is a separate project with its own license terms.

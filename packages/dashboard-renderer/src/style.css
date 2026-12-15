@@ -1,0 +1,95 @@
+:root { font-family: var(--font-sans); background: var(--background); color: var(--foreground); }
+:root[data-xui-density="compact"] { font-size: var(--xui-density-root-font-size, 14px); }
+body { margin: 0; }
+main { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; padding: 1rem; }
+.panel { min-width: 0; border: 1px solid var(--border); border-radius: calc(var(--radius) + 3px); background: var(--card); color: var(--card-foreground); }
+.details, .panel:only-child, .panel:nth-child(odd):last-of-type[data-layout-block-id^="chart:"] { grid-column: 1 / -1; }
+main > .panel:has(+ .details):nth-child(odd) { grid-column: 1 / -1; }
+header { display: flex; align-items: center; padding: .8rem .8rem .5rem 1.15rem; gap: .5rem; min-height: 3.5rem; }
+h2 { flex: 1; margin: 0; font-size: 1.05rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+header button, header [role="status"] { color: var(--muted-foreground); }
+header [role="status"] { font-size: .825rem; }
+.plot { height: clamp(18rem, 35vh, 27rem); position: relative; margin: .3rem .7rem .9rem; }
+.plot-canvas, .placeholder { position: absolute; inset: 0; }
+.placeholder, .empty { display: grid; place-items: center; text-align: center; color: var(--muted-foreground); padding: 1rem; font-size: .9rem; }
+.empty { min-height: 7rem; grid-column: 1 / -1; }
+.chart-menu { min-width: 12rem; }
+.chart-dialog { width: min(56rem, calc(100% - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); overflow: auto; grid-template-columns: minmax(0, 1fr); }
+.chart-dialog [data-slot="dialog-title"] { padding-right: 2rem; overflow-wrap: anywhere; }
+.chart-dialog [data-slot="dialog-description"] { margin-top: -.5rem; overflow-wrap: anywhere; }
+.chart-dialog img { max-height: 60vh; margin: auto; object-fit: contain; }
+.chart-dialog .plot { height: clamp(12rem, 46vh, 31rem); margin: 0; }
+.options, .options label, footer { display: flex; align-items: center; gap: .6rem; }
+.options { gap: 1.25rem; flex-wrap: wrap; }
+footer { justify-content: flex-end; }
+.dataset { min-width: 0; font-variant-numeric: tabular-nums; }
+.dataset [data-slot="table-container"] { max-height: 55vh; border-radius: 0 0 var(--radius) var(--radius); }
+.dataset th, .dataset td { padding: .67rem 1.15rem; max-width: 35rem; white-space: normal; overflow-wrap: anywhere; }
+.dataset th { position: sticky; top: 0; background: var(--muted); color: var(--muted-foreground); font-weight: 500; }
+.dataset [data-number="true"] { text-align: right; }
+.dataset footer { padding: .8rem 1rem; font-size: .85rem; color: var(--muted-foreground); }
+.dataset footer span { margin-right: auto; }
+@media (max-width: 680px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: .7rem; padding: .7rem; }
+  .dataset th, .dataset td { padding: .6rem .8rem; }
+}
+
+/* Keep the saved view and editor on the same 12-column, 48px row grid. */
+.placed-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 48px; gap: 12px; }
+.placed-view { min-width: 0; min-height: 0; }
+:is(.placed-grid, .layout-editor) .panel { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+:is(.placed-grid, .layout-editor) header { flex: none; }
+:is(.placed-grid, .layout-editor) h2 { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:is(.placed-grid, .layout-editor) .plot { flex: 1; min-height: 0; height: auto; }
+:is(.placed-grid, .layout-editor) .dataset { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+:is(.placed-grid, .layout-editor) .dataset [data-slot="table-container"] { min-height: 0; flex: 1; max-height: none; overflow: auto; }
+:is(.placed-grid, .layout-editor) .dataset footer { flex-wrap: wrap; }
+@media (max-width: 680px) {
+  .placed-grid { grid-template-columns: minmax(0, 1fr); grid-auto-rows: auto; }
+  .placed-view { grid-area: auto !important; }
+  .placed-view .panel { height: auto; }
+  .placed-view .panel .plot { flex: none; height: clamp(18rem, 35vh, 27rem); }
+  .placed-view .panel .dataset { flex: none; max-height: 65vh; }
+}
+
+.layout-editor { display: block; overflow-x: auto; background: var(--muted); min-height: 100vh; }
+.layout-surface {
+  position: relative;
+  min-width: 720px;
+  min-height: calc(100vh - 2rem);
+  padding-bottom: min(360px, 50vh);
+}
+/* Anchor the larger dots in the middle of each 12px gutter, including the outer edges. */
+.layout-surface::before {
+  content: "";
+  position: absolute;
+  inset: -9px;
+  pointer-events: none;
+  --anchor: color-mix(in srgb, var(--foreground) 38%, transparent);
+  --dot: color-mix(in srgb, var(--foreground) 18%, transparent);
+  --column-step: calc((100% - 6px) / 12);
+  --row-step: 60px;
+  background-image:
+    radial-gradient(circle at 3px 3px, var(--anchor) 1.5px, transparent 2px),
+    radial-gradient(circle at 3px 3px, var(--dot) .8px, transparent 1.3px);
+  background-size: var(--column-step) var(--row-step), calc(var(--column-step) / 4) calc(var(--row-step) / 3);
+}
+.layout-surface:has(.react-draggable-dragging, .resizing)::before {
+  --anchor: color-mix(in srgb, var(--primary) 70%, transparent);
+}
+.layout-editor .react-grid-item { border-radius: calc(var(--radius) + 3px); }
+.layout-editor .react-grid-item:is(:hover, :focus-visible, .resizing, .react-draggable-dragging) { outline: 2px solid var(--ring); outline-offset: 1px; }
+.layout-editor .react-grid-placeholder { background: var(--primary); opacity: .16; }
+.layout-editor .react-grid-item > .react-resizable-handle { opacity: 1; width: 26px; height: 26px; touch-action: none; }
+.layout-editor .react-grid-item > .react-resizable-handle::after { width: 9px; height: 9px; right: 6px; bottom: 6px; border-color: var(--primary); }
+.layout-editor header, .layout-grip { touch-action: none; cursor: grab; user-select: none; }
+.layout-editor header { padding: .5rem 4.5rem .5rem 2rem; border-bottom: 1px solid var(--border); }
+.layout-editor .plot-canvas { pointer-events: none; }
+.layout-editor header button { display: none; }
+.layout-editor .react-draggable-dragging header { cursor: grabbing; }
+.layout-grip, .layout-size { position: absolute; top: 1.75rem; transform: translateY(-50%); color: var(--muted-foreground); }
+.layout-grip { left: .5rem; width: 1.15rem; height: 1.15rem; }
+.layout-size { right: .75rem; font-size: .8rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .layout-editor :is(.react-grid-item, .react-grid-layout) { transition: none; }
+}

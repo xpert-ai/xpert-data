@@ -109,7 +109,10 @@ export function createEditingTools(service: DashboardService, scope: XpertResolv
         presentation = { ...presentation, dependencies: await libraryLocks(libraries) }
       }
       assertHtmlPreserved(saved.manifest.presentation, presentation, removals?.htmlElementIds)
-      const manifest = dashboardSchema.parse({ ...saved.manifest, ...changes, bindings, controls, charts, tables,
+      const { layout, ...previous } = saved.manifest
+      const manifest = dashboardSchema.parse({ ...previous,
+        ...(!presentation && layout ? { layout: layout.filter(item => !removals?.viewIds.includes(item.id)) } : {}),
+        ...changes, bindings, controls, charts, tables,
         ...(sourceMetadata.length || saved.manifest.sourceMetadata ? { sourceMetadata } : {}), ...(components.length || saved.manifest.components ? { components } : {}),
         ...(presentation ? { presentation } : {}) })
       validateFinal(manifest, previewIds !== undefined, changedBindings?.map(item => item.id))
@@ -122,7 +125,7 @@ export function createEditingTools(service: DashboardService, scope: XpertResolv
       const result = await service.update(scope, editId, expectedRevision, update, expectedCurrentVersionId)
       const resourceCard = await emitDashboardCard(scope, { ...result, state: 'draft', revision: result.draftRevision }, config, service)
       return JSON.stringify({ dashboard: result, resourceCard, ...(sourceFile ? { sourceFile } : {}) })
-    }, { name: 'dashboard_update', description: 'Update the opened dashboard in place, preserving its Artifact ID and version history. Supply stable editId and expectedRevision from dashboard_open, the explicit current or requested title, plus only other changed fields. Saves a persistent draft; does not publish. For an HTML rename, send title and htmlPath together; HTML headings do not rename the Artifact. htmlPath replaces the page; omitted previewIds preserves bindings, while supplied previewIds upserts changed bindings by stable ID. Controls/charts/tables also upsert by ID. Use removals only for explicitly requested deletions. Preserve HTML IDs unless their removal is requested. Conflicting edits fail instead of overwriting.',
+    }, { name: 'dashboard_update', description: 'Update the opened dashboard in place, preserving its Artifact ID and version history. Supply stable editId and expectedRevision from dashboard_open, the explicit current or requested title, plus only other changed fields. Saves a persistent draft; does not publish. For an HTML rename, send title and htmlPath together; HTML headings do not rename the Artifact. htmlPath replaces the page; omitted previewIds preserves bindings, while supplied previewIds upserts changed bindings by stable ID. Controls/charts/tables also upsert by ID. For standard dashboards, supply the full layout to reposition or resize views. Use removals only for explicitly requested deletions. Preserve HTML IDs unless their removal is requested. Conflicting edits fail instead of overwriting.',
       schema: updateToolSchema, verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_update', activity: { kind: 'content', action: 'update' } }, toolName: { en_US: 'Save dashboard changes', zh_Hans: '保存看板修改' } } })
   ]
 }
