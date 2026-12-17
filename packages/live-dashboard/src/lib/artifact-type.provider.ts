@@ -1,3 +1,4 @@
+import { copy } from './i18n'
 import { readDashboardArtifact } from './dashboard-artifact'
 import { validateControls } from './dashboard-queries'
 import { DashboardService } from './dashboard.service'
@@ -25,7 +26,7 @@ export class DashboardArtifactType implements IArtifactTypeProvider {
     icon: dashboardIcon,
     contentTypeId: DASHBOARD_CONTENT_TYPE,
     versioning: { mode: 'draft-only' },
-    title: { en_US: 'Live dashboard', zh_Hans: '实时看板' },
+    title: copy('artifact.dashboard'),
     kinds: ['file'], content: { mimeTypes: ['application/json'], maxBytes: MAX_DASHBOARD_PACKAGE_BYTES },
     collection: { allowCopy: false },
     useGrants: { audience: 'group', permission: 'read', queryOperations: ['query', 'query-binding'] },

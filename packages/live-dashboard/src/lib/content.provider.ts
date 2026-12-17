@@ -1,3 +1,4 @@
+import { copy } from './i18n'
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import type { ContentResourceSnapshot, ResourceContentEditorRegistration, XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import { ContentResourceProvider, ContentEditorProvider, ArtifactsRuntimeCapability, ArtifactDraftsRuntimeCapability,
@@ -15,17 +16,17 @@ const context = (scope: ContentDocumentScope): XpertResolvedViewHostContext => (
 @Injectable()
 @ContentEditorProvider(EDITOR)
 export class DashboardContentEditor {
-  readonly descriptor: ResourceContentEditorRegistration = { kind: 'resource', protocolVersion: 2, key: EDITOR, title: 'Live Dashboard',
+  readonly descriptor: ResourceContentEditorRegistration = { kind: 'resource', protocolVersion: 2, key: EDITOR, title: copy('app.name').en_US,
     view: { providerKey: 'live-dashboard', viewKey: 'dashboard', entry: 'dashboard' }, supports: [{ ...MODEL, access: ['view', 'edit'] }] }
 }
 @Injectable()
 @ContentResourceProvider(DASHBOARD_CONTENT_PROVIDER)
 export class DashboardContentProvider implements IContentResourceProvider {
-  readonly title = 'Live Dashboard'
+  readonly title = copy('app.name').en_US
   constructor(private readonly service: DashboardService, @Inject(XPERT_RUNTIME_CAPABILITIES_TOKEN) private readonly runtime: RuntimeCapabilityRegistry) {}
   readonly catalog: ContentCatalogProvider = {
-    types: [{ ...MODEL, icon: dashboardIcon, title: { en_US: 'Live dashboards', zh_Hans: '实时看板' }, implementationKey: 'live-dashboard',
-      implementationTitle: { en_US: 'Live Dashboard', zh_Hans: '实时看板' }, defaultEditorKey: EDITOR }],
+    types: [{ ...MODEL, icon: dashboardIcon, title: copy('capability.label'), implementationKey: 'live-dashboard',
+      implementationTitle: copy('app.name'), defaultEditorKey: EDITOR }],
     discover: async scope => {
       const access = await this.service.access(context(scope))
       const page = Number(scope.cursor ?? 1)

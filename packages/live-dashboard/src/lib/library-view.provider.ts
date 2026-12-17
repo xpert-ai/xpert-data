@@ -1,3 +1,4 @@
+import { copy } from './i18n'
 import { DashboardDataSourceService } from './data-source.service'
 import { connectionInspectSchema, connectionRegisterSchema, sourceUseSchema, dataUploadSchema } from './data-source.schema'
 import { BadRequestException, ForbiddenException } from '@nestjs/common'
@@ -27,8 +28,8 @@ import { LibraryDirectoryService } from './library/directory.service'
 import { directoryQuerySchema } from './library/directory-contract'
 
 export const LIBRARY_PROVIDER = 'live-dashboard-library'
-const titles = { explore: { en_US: 'Explore examples', zh_Hans: '探索示例', zh_Hant: '探索範例' }, templates: { en_US: 'Template library', zh_Hans: '模板库', zh_Hant: '範本庫' }, data: { en_US: 'Add data', zh_Hans: '添加数据', zh_Hant: '新增資料' } }
-const actions = ['data-connections', 'data-inspect', 'data-register', 'data-use-source', 'data-use-dataset', 'data-upload', 'resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'dashboard-bindings']
+const titles = { explore: copy('view.explore'), templates: copy('view.templates'), data: copy('view.data') }
+const actions = ['data-connections', 'data-inspect', 'data-register', 'data-use-source', 'data-use-dataset', 'data-upload', 'resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'dashboard-bindings'] as const
 function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages.some(page => page === key)) throw new BadRequestException('DASHBOARD_VIEW_UNSUPPORTED') }
 
 /**
@@ -51,7 +52,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       dataSource: { mode: 'platform', querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 30 }, cache: { enabled: false } },
       clientCommands: [{ key: WORKBENCH_NAVIGATION_OPEN_COMMAND }, { key: 'assistant.composer.insert' }, ...(key === 'data' ? ['platform.data-source.create', 'platform.data-source.edit', 'platform.data-source.types'].map(key => ({ key, permissions: [PermissionsEnum.DATA_SOURCE_EDIT] })) : [])],
       fileAccess: { purposes: ['download'] },
-      actions: [...actions, ...resourceActions].map(key => ({ key, label: { en_US: key, zh_Hans: key }, actionType: 'invoke',
+      actions: [...actions, ...resourceActions].map(key => ({ key, label: copy(`operation.${key}`), actionType: 'invoke',
         ...((resourceFileActions.includes(key) || key === 'data-upload') ? { transport: 'file' as const } : {}) })) }))
   }
   getRemoteComponentEntry(_context: XpertResolvedViewHostContext, entry: string) { assertPage(entry); return dashboardRemoteEntry(false, entry) }
@@ -99,7 +100,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
     // Only the Agent may create instances, preserving middleware provider restrictions.
     if (action === 'resource-execution-status') return { success: true,
       data: await this.execution.status(context, executionTargetSchema.parse(request.input).executionId), refresh: false }
-    if (resourceActions.includes(action)) return { success: true,
+    if (resourceActions.some(key => key === action)) return { success: true,
       data: await executeResourceAction(this.resources, this.transfers, context, action, request.input), refresh: false }
     if (!(await this.dashboards.access(context)).canEdit) throw new ForbiddenException('DASHBOARD_DEFINITION_ACCESS_DENIED')
     let data: unknown

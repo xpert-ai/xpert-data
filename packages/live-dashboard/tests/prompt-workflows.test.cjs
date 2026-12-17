@@ -1,5 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { RequestContext } = require('@xpert-ai/plugin-sdk')
 const { DashboardMiddleware } = require('../dist/lib/middleware.js')
 const { dashboardWorkspacePrompts } = require('../dist/lib/prompt-workflows.js')
 const { dashboardAssistantTemplate } = require('../dist/lib/assistant-template.js')
@@ -9,14 +10,18 @@ const strategy = new DashboardMiddleware({})
 const commands = strategy.meta.slashCommands
 const prompt = name => commands.find(command => command.name === name).action.template
 
-test('assistant template contributes editable shortcuts without middleware name collisions', () => {
+test('assistant template contributes editable shortcuts without middleware name collisions', async t => {
+  t.mock.method(RequestContext, 'getLanguageCode', () => 'zh-Hans')
+  const localized = strategy.meta.slashCommands
   assert.equal(dashboardWorkspacePrompts.length, 12)
   assert.equal(dashboardAssistantTemplate.promptWorkflows, dashboardWorkspacePrompts)
   const names = new Set(commands.map(command => command.name))
   for (const workflow of dashboardWorkspacePrompts) {
     assert.ok(!names.has(workflow.name), 'middleware commands take precedence in the host')
     assert.equal(workflow.actionType, 'insert_text')
-    assert.equal(workflow.template, prompt(workflow.name.slice('live-'.length)))
+    const command = localized.find(entry => entry.name === workflow.name.slice('live-'.length))
+    assert.equal(workflow.template, command.action.template)
+    assert.equal(workflow.argsHint, command.argsHint)
     assert.equal(workflow.runtimeCapabilities, undefined, 'resource must not persist another Assistant node identity')
   }
   const dsl = JSON.parse(dashboardAssistantTemplate.dslContent)
@@ -28,8 +33,9 @@ test('assistant template contributes editable shortcuts without middleware name 
     assert.ok(dsl.connections.some(connection => connection.from === agent.key && connection.to === node.key))
   }
   const plugin = require('../dist/index.js').default
-  assert.equal(plugin.templates[0], dashboardAssistantTemplate)
-  assert.equal(plugin.templates.filter(template => template.key === dashboardAssistantTemplate.key).length, 1)
+  const catalog = await plugin.templates.listTemplates({})
+  assert.equal(catalog.filter(template => template.key === dashboardAssistantTemplate.key).length, 1)
+  assert.deepEqual(await plugin.templates.resolveTemplate({}, dashboardAssistantTemplate.key, 'zh-Hans'), dashboardAssistantTemplate)
   const contents = plugin.meta.targetAppMeta.xpert.marketplace.contents
   assert.ok(contents.some(content => content.type === 'assistant-template' && content.name === dashboardAssistantTemplate.key))
   assert.ok(contents.some(content => content.appConfig?.assistantTemplateKey === dashboardAssistantTemplate.key))

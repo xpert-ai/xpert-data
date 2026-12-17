@@ -1,3 +1,4 @@
+import { copy } from './i18n'
 import type { IconDefinition } from '@xpert-ai/contracts'
 
 const palette = { tile: '#EAF0FA', chart: '#3659A2', live: '#178577' }
@@ -5,7 +6,7 @@ const palette = { tile: '#EAF0FA', chart: '#3659A2', live: '#178577' }
 /** Rising data columns with a detached live signal, legible without host fonts or CSS. */
 export const dashboardIcon = {
   type: 'svg',
-  alt: 'Live dashboards',
+  alt: copy('capability.label').en_US,
   value: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
     <rect x="24" y="24" width="208" height="208" rx="40" fill="${palette.tile}"/>
     <rect x="66" y="144" width="26" height="44" rx="7" fill="${palette.chart}"/>

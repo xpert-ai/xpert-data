@@ -1,3 +1,4 @@
+import { copy } from './i18n'
 import { ForbiddenException, Inject } from '@nestjs/common'
 import { ArtifactTypeProvider, ProjectAccessRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN,
   type RuntimeCapabilityRegistry, type ArtifactTypeDefinition, type ArtifactTypeSource, type ArtifactTypeActor, type ContentOperation, type IArtifactTypeProvider } from '@xpert-ai/plugin-sdk'
@@ -13,7 +14,7 @@ import { PLUGIN_NAME } from './dashboard.service'
 export class DashboardDatasetArtifactType implements IArtifactTypeProvider {
   constructor(@Inject(XPERT_RUNTIME_CAPABILITIES_TOKEN) private readonly runtime: RuntimeCapabilityRegistry) {}
   readonly definition: ArtifactTypeDefinition = {
-    versioning: { mode: 'draft-only' }, title: { en_US: 'Reusable dashboard dataset', zh_Hans: '看板数据集' }, kinds: ['file'],
+    versioning: { mode: 'draft-only' }, title: copy('artifact.dataset'), kinds: ['file'],
     content: { mimeTypes: ['application/json'], maxBytes: 200_000 }, collection: { allowCopy: false }, presentation: { mode: 'file' }
   }
   async authorize(source: ArtifactTypeSource, actor: ArtifactTypeActor, _operation: ContentOperation) {

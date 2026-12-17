@@ -1,3 +1,4 @@
+import { copy } from '../i18n'
 import { ForbiddenException } from '@nestjs/common'
 import { ArtifactTypeProvider, type IArtifactTypeProvider, type ArtifactTypeDefinition, type ArtifactTypeSource, type ArtifactTypeActor } from '@xpert-ai/plugin-sdk'
 import { PLUGIN_NAME } from '../dashboard.service'
@@ -8,7 +9,7 @@ import { validateAssetContent } from './asset-validation'
 @ArtifactTypeProvider(LIBRARY_FILE_TYPE)
 export class LibraryFileArtifactType implements IArtifactTypeProvider {
   readonly definition: ArtifactTypeDefinition = {
-    title: { en_US: 'Dashboard library attachment', zh_Hans: '看板资源库附件' }, kinds: ['file'],
+    title: copy('artifact.attachment'), kinds: ['file'],
     content: { mimeTypes: assetSchema.shape.mimeType.options, maxBytes: limits.assetBytes }, collection: { allowCopy: true },
     sharing: { accessModes: ['owner_only'], versionModes: ['version'], allowDownload: true, mutableLinks: false, descriptor: false },
     presentation: { mode: 'file' }

@@ -1,8 +1,8 @@
 import { z } from 'zod/v3'
-import welcome from '../../skills/live-dashboard/examples/welcome.json'
+import starterExamples from '../../skills/live-dashboard/examples/welcome.json'
 import recipes from '../../skills/live-dashboard/examples/verification.json'
 
-export const starterExamples = welcome.flatMap(entry => entry.starter ? [entry.starter] : [])
+export { starterExamples }
 
 /** Only bundled verification plans can identify a guided draft. */
 export function exampleRecipe(example?: { id: string; version: number } | null) {

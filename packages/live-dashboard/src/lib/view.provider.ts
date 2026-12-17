@@ -1,3 +1,4 @@
+import { copy } from './i18n'
 import { DashboardThumbnailService } from './thumbnail.service'
 import { thumbnailInputSchema } from './thumbnail.schema'
 import { createHash } from 'node:crypto'
@@ -28,7 +29,6 @@ export const DOCUMENT_VIEW_KEY = 'dashboard'
 export const VIEW_KEY = 'live-dashboard'
 export const VIEW_PROVIDER = 'live-dashboard'
 export const FEATURE = 'live_dashboard'
-const text = (en_US: string, zh_Hans: string) => ({ en_US, zh_Hans })
 
 @ViewExtensionProvider(VIEW_PROVIDER)
 export class DashboardViewProvider implements IXpertViewExtensionProvider {
@@ -37,44 +37,44 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench', 'agent.workbench.fixed', 'agent.workbench.main'].includes(slot)) return []
     const navigationEnabled = context.capabilities?.features?.includes(FEATURE) === true
-    const collection: XpertExtensionViewManifest = { key: VIEW_KEY, title: text('Asset library', '资产库'), hostType: context.hostType, slot, order: 35,
+    const collection: XpertExtensionViewManifest = { key: VIEW_KEY, title: copy('view.assets'), hostType: context.hostType, slot, order: 35,
       icon: dashboardIcon, refreshable: true, activation: { projectResource: true, requiredFeatures: [FEATURE] },
       source: { provider: VIEW_PROVIDER, plugin: PLUGIN_NAME },
-      workbench: { projectType: DASHBOARD_PROJECT_TYPE, fixed: true, openMode: 'on-demand', menu: { enabled: navigationEnabled, label: text('Asset library', '资产库'), icon: dashboardIcon, order: 35 } },
+      workbench: { projectType: DASHBOARD_PROJECT_TYPE, fixed: true, openMode: 'on-demand', menu: { enabled: navigationEnabled, label: copy('view.assets'), icon: dashboardIcon, order: 35 } },
       view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: VIEW_KEY }, dataSource: { mode: 'platform' } },
       dataSource: { mode: 'platform', querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 50 }, cache: { enabled: false } },
       fileAccess: { purposes: ['download', 'preview'] },
-      clientCommands: [{ key: WORKBENCH_FILE_OPEN_COMMAND }, { key: 'workbench.resource.open', label: text('Open authorized resource', '打开授权资源') }, { key: 'artifact.use-grants.manage', label: text('Manage group authorization', '管理群聊授权') }, { key: 'workbench.content.close' }, { key: 'workbench.content.status' }, { key: 'workbench.content.resolve' }, { key: ASSISTANT_CONTEXT_SET_COMMAND, label: text('Select dashboard for Assistant', '设置助理当前看板') },
-        { key: 'artifact.token-shares.manage', label: text('Manage token sharing', '管理 Token 分享') },
-        { key: ASSISTANT_COMPOSER_INSERT_COMMAND, label: text('Continue with your data', '继续使用自己的数据') },
-        { key: ASSISTANT_CHAT_SEND_MESSAGE_COMMAND, label: text('Create with Assistant', '交给助理制作') },
-        { key: ARTIFACT_PRESENTATION_OPEN_COMMAND, label: text('Open shared page', '打开独立页面') },
-        { key: WORKBENCH_NAVIGATION_OPEN_COMMAND, label: text('Open dashboard', '打开看板') }],
+      clientCommands: [{ key: WORKBENCH_FILE_OPEN_COMMAND }, { key: 'workbench.resource.open', label: copy('action.authorizedResource') }, { key: 'artifact.use-grants.manage', label: copy('action.manageGroup') }, { key: 'workbench.content.close' }, { key: 'workbench.content.status' }, { key: 'workbench.content.resolve' }, { key: ASSISTANT_CONTEXT_SET_COMMAND, label: copy('action.selectForAssistant') },
+        { key: 'artifact.token-shares.manage', label: copy('action.manageTokens') },
+        { key: ASSISTANT_COMPOSER_INSERT_COMMAND, label: copy('action.continueWithData') },
+        { key: ASSISTANT_CHAT_SEND_MESSAGE_COMMAND, label: copy('action.askAssistant') },
+        { key: ARTIFACT_PRESENTATION_OPEN_COMMAND, label: copy('action.sharedPage') },
+        { key: WORKBENCH_NAVIGATION_OPEN_COMMAND, label: copy('action.open') }],
       hostEvents: { subscriptions: [{ key: 'dashboard-created', event: 'assistant.tool.completed',
         filter: { toolNames: DASHBOARD_MUTATION_TOOLS }, action: { type: 'forward', debounceMs: 0 } }] },
       actions: [
-        ...['asset-context', 'asset-files', 'asset-folder', 'dashboard-thumbnail'].map(key => ({ key, label: text('Asset library', '资产库'), actionType: 'invoke' as const })),
-        { key: 'asset-upload', label: text('Upload file', '上传文件'), actionType: 'invoke', transport: 'file' },
-        ...groupGrantAction.options.map(key => ({ key, label: text('Group authorization', '群聊授权'), actionType: 'invoke' as const })),
-        { key: 'import-preview', label: text('Import dashboard file', '导入看板文件'), actionType: 'invoke', transport: 'file' },
-        ...['import-commit', 'import-discard', 'import-browse', 'save-wait', 'save-status'].map(key => ({ key, label: text('Import dashboard', '导入看板'), actionType: 'invoke' as const })),
+        ...['asset-context', 'asset-files', 'asset-folder', 'dashboard-thumbnail'].map(key => ({ key, label: copy('view.assets'), actionType: 'invoke' as const })),
+        { key: 'asset-upload', label: copy('action.upload'), actionType: 'invoke', transport: 'file' },
+        ...groupGrantAction.options.map(key => ({ key, label: copy('action.groupAccess'), actionType: 'invoke' as const })),
+        { key: 'import-preview', label: copy('action.importFile'), actionType: 'invoke', transport: 'file' },
+        ...['import-commit', 'import-discard', 'import-browse', 'save-wait', 'save-status'].map(key => ({ key, label: copy('action.import'), actionType: 'invoke' as const })),
         ...[
-          { key: 'dashboards', label: text('Select dashboard', '选择看板') },
-          { key: 'available-dashboards', label: text('Find available dashboards', '查找可用看板') },
-          { key: 'projects', label: text('Select project', '选择项目') },
-          { key: 'share-status', label: text('Sharing status', '分享状态') },
-          { key: 'share-recipients', label: text('Choose share recipients', '选择分享接收人') },
-          { key: 'share', label: text('Team sharing', '团队分享') },
-          { key: 'revoke-share', label: text('Revoke sharing', '撤销分享') }
+          { key: 'dashboards', label: copy('action.select') },
+          { key: 'available-dashboards', label: copy('action.search') },
+          { key: 'projects', label: copy('action.project') },
+          { key: 'share-status', label: copy('action.shareStatus') },
+          { key: 'share-recipients', label: copy('action.recipients') },
+          { key: 'share', label: copy('action.teamShare') },
+          { key: 'revoke-share', label: copy('action.revoke') }
         ].map(({ key, label }) => ({ key, label, actionType: 'invoke' as const, placement: 'toolbar' as const, inputSchema: { type: 'object' as const, properties: {}, additionalProperties: true } })),
-        { key: 'delete', label: text('Delete dashboard', '删除看板'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
-        { key: 'publish', label: text('Publish draft', '发布草稿'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
-        { key: 'save', label: text('Save', '保存'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
-        { key: 'restore-version', label: text('Restore as draft', '恢复为草稿'), actionType: 'invoke' },
-        { key: 'query', label: text('Refresh', '刷新'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
-        { key: 'query-binding', label: text('Query binding', '查询绑定'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } }
+        { key: 'delete', label: copy('action.delete'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
+        { key: 'publish', label: copy('action.publish'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
+        { key: 'save', label: copy('action.save'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
+        { key: 'restore-version', label: copy('action.restore'), actionType: 'invoke' },
+        { key: 'query', label: copy('action.refresh'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } },
+        { key: 'query-binding', label: copy('action.queryBinding'), actionType: 'invoke', placement: 'toolbar', inputSchema: { type: 'object', properties: {}, additionalProperties: true } }
       ] }
-    return [collection, { ...collection, key: DOCUMENT_VIEW_KEY, title: text('Dashboard', '看板'),
+    return [collection, { ...collection, key: DOCUMENT_VIEW_KEY, title: copy('view.dashboard'),
       workbench: { ...collection.workbench, fixed: true, openMode: 'on-demand', menu: { enabled: false } },
       view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: DOCUMENT_VIEW_KEY }, dataSource: { mode: 'platform' } } }]
   }

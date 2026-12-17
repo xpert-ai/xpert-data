@@ -1,14 +1,11 @@
+import { dashboardMessages } from './i18n'
 import type { AnalyticalDataset, AnalyticsValue, TMessageComponentWidget } from '@xpert-ai/contracts'
 import type { AnalysisSceneInput } from './analysis-scene.schema'
 import { analysisSceneChart, chartNumber } from './analysis-scene-chart'
 
-const copy = {
-  en: { empty: 'No rows returned for this query.', partial: 'Partial result', complete: 'Complete query result', rows: 'Displayed rows', fetched: 'Source fetched', query: 'Query executed', dataset: 'Dataset', null: 'No value', details: 'Exact values' },
-  zh: { empty: '本次查询没有返回数据。', partial: '部分查询结果', complete: '完整查询结果', rows: '展示行数', fetched: '数据获取时间', query: '查询时间', dataset: '数据集', null: '无值', details: '精确数值' }
-}
 /** Build one inert Widget using only the selected, authorized Dataset fields. Never copy Binding payloads or audit secrets. */
 export function analysisSceneWidget(input: AnalysisSceneInput, dataset: AnalyticalDataset, id: string, locale: string): TMessageComponentWidget {
-  const t = (input.language ?? locale).startsWith('zh') ? copy.zh : copy.en
+  const t = dashboardMessages(input.language ?? locale)
   const fields = input.fields.map(id => {
     const field = dataset.fields.find(field => field.id === id)
     if (!field) throw new Error('ANALYSIS_SCENE_FIELD: choose exact field IDs from the verified dataset.')
@@ -17,7 +14,7 @@ export function analysisSceneWidget(input: AnalysisSceneInput, dataset: Analytic
   if (input.view === 'metrics' && dataset.rows.length > 1) throw new Error('ANALYSIS_SCENE_AGGREGATE_REQUIRED: metrics requires one already-aggregated row; use table or query the intended aggregate.')
   const rows = selectedSceneRows(input, dataset)
   const partial = dataset.completeness.truncated || dataset.completeness.scope !== 'full_query_result' || rows.length < dataset.rows.length
-  const text = (value: AnalyticsValue) => value === null ? t.null : String(value)
+  const text = (value: AnalyticsValue) => value === null ? t['result.null'] : String(value)
   const escape = (value: string) => value.replace(/[\\`*_{}\[\]<>|!#]/g, '\\$&').replace(/[\r\n]+/g, ' ')
   type Component = NonNullable<NonNullable<TMessageComponentWidget['widgets'][number]['messages']>[number]['surfaceUpdate']>['components'][number]
   const components: Component[] = []
@@ -27,7 +24,7 @@ export function analysisSceneWidget(input: AnalysisSceneInput, dataset: Analytic
     components.push({ id: key, component: { Text: { text: { literalString: value }, usageHint } } })
   }
   addText('title', escape(input.title), 'h3')
-  if (!rows.length) addText('empty', t.empty)
+  if (!rows.length) addText('empty', t['result.empty'])
   else if (input.view === 'metrics') {
     const metrics: string[] = []
     for (const [index, field] of fields.entries()) {
@@ -36,7 +33,7 @@ export function analysisSceneWidget(input: AnalysisSceneInput, dataset: Analytic
       metrics.push(metricId)
       components.push(
         { id: parts[0], component: { Text: { text: { literalString: escape(field.label) }, usageHint: 'caption' } } },
-        { id: parts[1], component: { Text: { text: { literalString: escape(metricValue(rows[0][field.id], field.logicalType, t.null)) }, usageHint: 'h2' } } }
+        { id: parts[1], component: { Text: { text: { literalString: escape(metricValue(rows[0][field.id], field.logicalType, t['result.null'])) }, usageHint: 'h2' } } }
       )
       if (field.unit) {
         parts.push(`${metricId}-unit`)
@@ -57,20 +54,20 @@ export function analysisSceneWidget(input: AnalysisSceneInput, dataset: Analytic
       children.push('chart')
       components.push({ id: 'chart', component: { Image: { url: { literalString: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg) }, alt: { literalString: input.title }, fit: 'contain' } } })
     }
-    addText('details-label', t.details, 'caption')
+    addText('details-label', t['result.details'], 'caption')
     const table = [`| ${fields.map(field => escape(field.label)).join(' | ')} |`, `| ${fields.map(() => '---').join(' | ')} |`, ...rows.map(row => `| ${fields.map(field => escape(text(row[field.id]))).join(' | ')} |`)].join('\n')
     addText('details', table)
   }
   components.unshift({ id: 'root', component: { Column: { children: { explicitList: children } } } })
   const widget: TMessageComponentWidget = { id, category: 'Dashboard', type: 'Widget', widgets: [{ name: input.title,
     presentation: {
-      summary: partial ? t.partial : t.complete,
+      summary: partial ? t['result.partial'] : t['result.complete'],
       timestamp: dataset.freshness.executedAt,
-      timestampLabel: t.query,
+      timestampLabel: t['result.query'],
       details: [
-        { label: t.dataset, value: dataset.datasetId },
-        { label: t.rows, value: `${rows.length}/${dataset.rows.length}` },
-        { label: t.fetched, value: dataset.freshness.sourceFetchedAt }
+        { label: t['result.dataset'], value: dataset.datasetId },
+        { label: t['result.rows'], value: `${rows.length}/${dataset.rows.length}` },
+        { label: t['result.fetched'], value: dataset.freshness.sourceFetchedAt }
       ]
     }, messages: [
     { surfaceUpdate: { surfaceId: id, components } }, { beginRendering: { surfaceId: id, root: 'root' } }

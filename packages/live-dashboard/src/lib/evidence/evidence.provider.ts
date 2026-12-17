@@ -1,3 +1,4 @@
+import { copy } from '../i18n'
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common'
 import { ArtifactTypeProvider, ContentResourceProvider, type ArtifactTypeSource, type ArtifactTypeActor, type ContentOperation,
   type IArtifactTypeProvider, type ContentCatalogProvider, type IContentResourceProvider, type ContentResourceRequest } from '@xpert-ai/plugin-sdk'
@@ -10,7 +11,7 @@ const model = { typeId: 'analysis-evidence', modelId: 'xpert.analysis-evidence',
 @ArtifactTypeProvider(EVIDENCE_TYPE)
 export class AnalysisEvidenceArtifactType implements IArtifactTypeProvider {
   constructor(private readonly evidence: AnalysisEvidenceService) {}
-  readonly definition = { versioning: { mode: 'draft-only' as const }, title: { en_US: 'Analysis evidence', zh_Hans: '分析证据快照' },
+  readonly definition = { versioning: { mode: 'draft-only' as const }, title: copy('artifact.evidence'),
     kinds: ['file' as const], content: { mimeTypes: ['application/json'], maxBytes: 2_000_000 }, collection: { allowCopy: false }, presentation: { mode: 'file' as const } }
   async authorize(source: ArtifactTypeSource, actor: ArtifactTypeActor, operation: ContentOperation) {
     if (!actor.tenantId || !actor.userId || actor.tenantId !== source.tenantId || !source.organizationId || !source.projectId ||
@@ -29,8 +30,8 @@ export class AnalysisEvidenceContent implements IContentResourceProvider {
   readonly title = 'Immutable analysis evidence'
   constructor(private readonly evidence: AnalysisEvidenceService) {}
   readonly catalog: ContentCatalogProvider = {
-    types: [{ ...model, title: { en_US: 'Analysis evidence', zh_Hans: '分析证据快照' }, implementationKey: EVIDENCE_TYPE,
-      defaultEditorKey: EVIDENCE_EDITOR, implementationTitle: { en_US: 'Captured query results', zh_Hans: '已保存查询结果' }, creatable: false }],
+    types: [{ ...model, title: copy('artifact.evidence'), implementationKey: EVIDENCE_TYPE,
+      defaultEditorKey: EVIDENCE_EDITOR, implementationTitle: copy('artifact.queryResults'), creatable: false }],
     discover: async scope => { const page = await this.evidence.list(evidenceContext(scope), Number(scope.cursor ?? 0));
       return { resourceIds: page.items.map(item => item.id), ...(page.nextCursor === undefined ? {} : { nextCursor: String(page.nextCursor) }) } },
     describe: async scope => {

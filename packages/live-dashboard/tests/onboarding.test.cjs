@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { dashboardApp, DASHBOARD_PROJECT_TYPE } = require('../dist/lib/project')
 const { dashboardTemplates } = require('../dist/lib/templates')
+const { DashboardLibraryViewProvider } = require('../dist/lib/library-view.provider')
 const root = path.resolve(__dirname, '../skills/live-dashboard/examples')
 const catalog = JSON.parse(fs.readFileSync(path.join(root, 'catalog.json')))
 
@@ -33,6 +34,30 @@ test('App links one project-required author template with runnable file and skil
   assert.deepEqual(graph.team.features.opener.questions.map(item => item.label), [uiPrompts.regionalTitle, uiPrompts.realDataTitle])
   assert.ok(!author.startPrompts.some(prompt => /SuperstoreOrders|sales-overview|production-quality/.test(prompt)))
   assert.deepEqual(JSON.parse(dashboardTemplates.find(t=>t.key==='live-dashboard-monitor').dslContent).team.options.workspaceScope, {mode:'project-required',projectType:DASHBOARD_PROJECT_TYPE})
+})
+
+test('the author template selects Explore before project creation and shares its avatar with the primary Agent', () => {
+  const author = dashboardTemplates.find(t => t.key === dashboardApp.appConfig.assistantTemplateKey)
+  const { team, nodes } = JSON.parse(author.dslContent)
+  const views = new DashboardLibraryViewProvider().getViewManifests(
+    { hostType: 'agent', hostId: 'author', capabilities: { features: ['live_dashboard'] } }, 'agent.workbench'
+  )
+  const explore = views.find(view => view.key === 'explore')
+  assert.equal(explore.workbench.openMode, 'auto')
+  assert.deepEqual(team.options.workbench, {
+    initialLayout: 'workbench-maximized',
+    defaultViewKey: `${explore.source.provider}__${explore.key}`
+  })
+  assert.equal(team.version, '9')
+  assert.match(author.avatar.url, /^data:image\/svg\+xml;base64,/)
+  assert.equal(Buffer.from(author.avatar.url.split(',')[1], 'base64').toString('utf8'), author.icon.value)
+  assert.deepEqual(team.avatar, author.avatar)
+  assert.deepEqual(nodes.find(node => node.key === team.agent.key).entity.avatar, author.avatar)
+  const monitor = dashboardTemplates.find(t => t.key === 'live-dashboard-monitor')
+  const monitoring = JSON.parse(monitor.dslContent)
+  assert.equal(monitoring.team.options.workbench, undefined)
+  assert.equal(monitoring.team.avatar, undefined)
+  assert.equal(monitor.avatar, undefined)
 })
 
 test('catalog packages complete recipes and declared screenshot assets', () => {
