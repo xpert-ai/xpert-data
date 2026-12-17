@@ -101,7 +101,10 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       return pending
     }
     const filterEvidence = createFilterEvidence(this.service, scope, previews)
-    const created = new Map<string, { manifest: DashboardManifest; receipt: Awaited<ReturnType<DashboardService['save']>> }>()
+    const created = new Map<string, { manifest: DashboardManifest; requestId: string; receipt: Awaited<ReturnType<DashboardService['save']>> }>()
+    // Keep distinct creation intents separate even when their contents match.
+    const candidates = new Map<string, { id: string; requestId: string }>()
+    const creating = new Map<string, { key: string; result: Promise<string> }>()
     const preview = async (binding: AnalyticsBinding) => {
       const contract = await ensureContract(binding)
       validateAnalyticsPayload(binding.payload, contract.payloadSchema)
@@ -142,27 +145,43 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
     const save = async (input: z.infer<typeof createToolSchema>, config?: RunnableConfig, html?: string, dependencies: ArtifactDocumentDependencyLock[] = [], sourceFile?: { path: string; sha256: string }) => {
       const { previewIds, supersedesPaths, creationIntent, ...definition } = input
       const bindings = resolvePreviews(previewIds)
-      const manifest = dashboardSchema.parse({ ...definition, bindings, schema: 'xpert.live-dashboard', id: randomUUID(),
+      const key = hash({ input: { ...definition, previewIds }, html, dependencies, path: sourceFile?.path, creationIntent })
+      const candidateKey = sourceFile ? hash({ path: sourceFile.path, title: definition.title, creationIntent }) : key
+      const candidate = candidates.get(candidateKey) ?? (sourceFile && !creationIntent && scope.runtimeScope?.projectId
+        ? projectFileCandidate(scope, candidateKey) : { id: randomUUID(), requestId: randomUUID() })
+      const manifest = dashboardSchema.parse({ ...definition, bindings, schema: 'xpert.live-dashboard', id: candidate.id,
         ...(html ? { presentation: { type: 'html', html, ...(dependencies.length ? { dependencies } : {}) } } : {}) })
       validateFinal(manifest, true)
-      const key = hash({ input: { ...definition, previewIds }, html, dependencies })
       const previous = created.get(key)
       const active = editing.resolve(config)
       if (active && !creationIntent && (!previous || previous.receipt.artifactId !== active.artifactId))
         throw new Error('DASHBOARD_EDIT_TARGET_ACTIVE: use dashboard_open/update for the active dashboard. Creating a new Artifact requires an explicit user request and creationIntent=new or copy.')
       if (previous) {
-        const receipt = await this.service.save(scope, previous.manifest, previous.receipt.baseVersionId, previous.receipt.draftRevision)
-        created.set(key, { manifest: previous.manifest, receipt })
+        const receipt = await this.service.save(scope, previous.manifest, previous.receipt.baseVersionId, previous.receipt.draftRevision,
+          undefined, { requestId: previous.requestId })
+        created.set(key, { ...previous, receipt })
         const resourceCard = await emitDashboardCard(scope, { ...receipt, state: 'draft', revision: receipt.draftRevision }, config, this.service)
         return JSON.stringify({ dashboard: receipt, resourceCard })
       }
       const sameTitle = [...created.values()].find(item => item.manifest.title === manifest.title)
       if (sameTitle && !creationIntent) throw new Error(`DASHBOARD_ALREADY_CREATED: this run already saved this dashboard. Use dashboard_open with artifactId ${sameTitle.receipt.artifactId}, then dashboard_update with fresh previewIds for data changes; preserve the Artifact instead of creating another one.`)
-      if (this.saveRequests && bindings.length > 8) return JSON.stringify(await this.saveRequests.submit(scope, manifest, null, 0, `${runId}/${key}`, sourceFile))
-      const result = await this.service.save(scope, manifest, null)
-      created.set(key, { manifest, receipt: result })
-      const resourceCard = await emitDashboardCard(scope, { ...result, state: 'draft', revision: result.draftRevision }, config, this.service)
-      return JSON.stringify({ dashboard: result, resourceCard })
+      const pending = creating.get(candidateKey)
+      if (pending) {
+        if (pending.key !== key) throw new Error('DASHBOARD_CREATE_IN_PROGRESS: this file has a pending save. Check its result before submitting changes.')
+        return pending.result
+      }
+      candidates.set(candidateKey, candidate)
+      const persist = async () => {
+        if (this.saveRequests && bindings.length > 8) return JSON.stringify(await this.saveRequests.submit(scope, manifest, null, 0, `${runId}/${key}`, sourceFile))
+        const result = await this.service.save(scope, manifest, null, 0, undefined, { requestId: candidate.requestId })
+        created.set(key, { manifest, requestId: candidate.requestId, receipt: result })
+        candidates.delete(candidateKey)
+        const resourceCard = await emitDashboardCard(scope, { ...result, state: 'draft', revision: result.draftRevision }, config, this.service)
+        return JSON.stringify({ dashboard: result, resourceCard })
+      }
+      const result = persist()
+      creating.set(candidateKey, { key, result })
+      try { return await result } finally { creating.delete(candidateKey) }
     }
     const evidence = dashboardSaveEvidence(() => {
       const files = context.runtime?.capabilities?.require(WorkspaceFilesRuntimeCapability)
@@ -386,6 +405,23 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         metadata: { toolDisplay: { tool: 'dashboard_create_html', activity: { kind: 'content', action: 'save' } }, toolName: { en_US: 'Save HTML dashboard', zh_Hans: '保存自由样式看板' } } })
     ]) }
   }
+}
+// Retrying a project file in a fresh conversation must find the original reservation.
+// The path and title only identify the candidate. DashboardService checks the actor,
+// draft revision, version and exact package digest before returning a saved receipt.
+function projectFileCandidate(scope: XpertResolvedViewHostContext, candidateKey: string) {
+  const bytes = createHash('sha256').update(JSON.stringify([
+    'xpert.live-dashboard/project-file', scope.tenantId, scope.organizationId, scope.runtimeScope?.projectId,
+    scope.userId, scope.hostId, candidateKey
+  ])).digest()
+  const uuid = (part: Buffer) => {
+    // RFC 9562 UUIDv8 for application-defined, deterministic identifiers.
+    part[6] = (part[6] & 0x0f) | 0x80
+    part[8] = (part[8] & 0x3f) | 0x80
+    const hex = part.toString('hex')
+    return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-')
+  }
+  return { id: uuid(bytes.subarray(0, 16)), requestId: uuid(bytes.subarray(16)) }
 }
 function previewKey(binding: AnalyticsBinding, controls: Record<string, AnalyticsValue>) {
   return hash({ binding, controls: Object.fromEntries(binding.parameters.map((parameter) => [parameter.controlId, Object.hasOwn(controls, parameter.controlId) ? controls[parameter.controlId] : parameter.defaultValue ?? null])) })

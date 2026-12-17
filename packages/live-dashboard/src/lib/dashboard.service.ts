@@ -24,7 +24,7 @@ export const PLUGIN_NAME = '@xpert-ai/plugin-live-dashboard'
 const RESOURCE_TYPE = 'live-dashboard'
 const MIME_TYPE = 'application/json'
 export type SaveProgress = (stage: string, completed: number, total: number) => Promise<void>
-export type SaveOptions = { requestId: string; progress: SaveProgress }
+export type SaveOptions = { requestId: string; progress?: SaveProgress }
 
 @Injectable()
 export class DashboardService {
@@ -85,8 +85,11 @@ export class DashboardService {
     const result = await this.runtime.require(ArtifactsRuntimeCapability).listArtifacts({ pluginName: PLUGIN_NAME, resourceType: RESOURCE_TYPE, resourceIdPrefix: hostPrefix(context), status: 'active', page, pageSize, includeCurrentVersion: true })
     const items = result.items.filter((item) => item.resourceId.startsWith(hostPrefix(context)) && (item.userId === context.userId || !item.userId && item.projectId === projectId(context)))
     const drafts = new Map((access.canReadDraft ? await this.runtime.require(ArtifactDraftsRuntimeCapability).list(items.map(item => item.id)) : []).map(draft => [draft.artifactId, draft]))
+    // In projects a failed allocation remains addressable by source for recovery
+    // until a successful upload supplies the first readable draft.
+    const visible = items.filter(item => item.currentVersionId || (access.canReadDraft && (!access.project || drafts.has(item.id))))
     return { page, pageSize, hasMore: page * pageSize < result.total, items: await Promise.all(
-      items.filter(item => access.canReadDraft || !!item.currentVersionId).map(item => this.pickerSummary(item, drafts.get(item.id), access))
+      visible.map(item => this.pickerSummary(item, drafts.get(item.id), access))
     ) }
   }
   async searchPage(context: XpertResolvedViewHostContext, input: { search: string; page: number }) {
@@ -147,14 +150,15 @@ export class DashboardService {
     return { artifactId: artifact.id, draftId: draft.id, draftRevision: draft.revision, baseVersionId: draft.baseVersionId, status: 'draft' as const, title: draft.title ?? artifact.title ?? '' }
   }
   async save(context: XpertResolvedViewHostContext, manifest: DashboardManifest, expectedVersionId: string | null, expectedRevision = 0, importedDependencies?: ArtifactDocumentDependencyAsset[], task?: SaveOptions, restoreVersionId?: string) {
-    await task?.progress('authorization', 0, manifest.bindings.length)
+    await task?.progress?.('authorization', 0, manifest.bindings.length)
     await this.authorizeProject(context, 'write')
     const scopedActor = actor(context)
     const parsed = dashboardSchema.parse(manifest)
     assertComponentElements(parsed)
     const artifacts = this.runtime.require(ArtifactsRuntimeCapability)
     const source = { pluginName: PLUGIN_NAME, resourceType: RESOURCE_TYPE, resourceId: `${hostPrefix(context)}${parsed.id}` }
-    const existing = await artifacts.findArtifactBySource(source)
+    // A retry must not recreate a deleted or archived dashboard.
+    const existing = await artifacts.findArtifactBySource({ ...source, includeDeleted: true })
     if (existing) { assertOwned(context, existing); if (existing.status !== 'active') throw new ForbiddenException('DASHBOARD_ARCHIVED') }
     // A failed first upload can leave an Artifact with no saved content; revision 0 initializes it.
     const previous = existing && (existing.currentVersionId || expectedRevision > 0) ? await this.openDocument(context, existing.id) : null
@@ -169,8 +173,13 @@ export class DashboardService {
     const digest = createHash('sha256').update(buffer).digest('hex')
     if (existing && task) {
       const draft = await this.runtime.require(ArtifactDraftsRuntimeCapability).get(existing.id)
-      if (draft?.metadata?.saveRequestId === task.requestId && draft.sha256 === digest && draft.revision === expectedRevision + 1)
+      // A caller can have missed the commit response or already hold its receipt.
+      // Only acknowledge the exact authorized draft, never another writer's revision.
+      if (draft?.metadata?.saveRequestId === task.requestId && draft.sha256 === digest &&
+        draft.baseVersionId === expectedVersionId && (existing.currentVersionId ?? null) === expectedVersionId &&
+        (draft.revision === expectedRevision + 1 || draft.revision === expectedRevision))
         return { artifactId: existing.id, draftId: draft.id, draftRevision: draft.revision, baseVersionId: draft.baseVersionId, status: 'draft' as const, title: parsed.title }
+      if (draft && expectedRevision === 0) throw new ConflictException('DASHBOARD_DRAFT_CONFLICT')
     }
     if ((existing?.currentVersionId ?? null) !== expectedVersionId) throw new ConflictException('DASHBOARD_VERSION_CONFLICT')
     // Only the authorized, exact draft can supply the baseline. Never trust an editor hint.
@@ -178,7 +187,7 @@ export class DashboardService {
     const layoutOnly = !restoreVersionId && !importedDependencies && previous?.draftRevision &&
       isLayoutOnlyChange(previous.manifest, parsed)
     const htmlValidation = layoutOnly ? null : await this.validateSaveData(context, parsed, dependencies, task)
-    await task?.progress('save', 0, 1)
+    await task?.progress?.('save', 0, 1)
     const artifact = existing ?? await artifacts.createArtifact({ source, type: { pluginName: PLUGIN_NAME, resourceType: RESOURCE_TYPE }, kind: 'file', title: parsed.title,
       scope: { ...scopedActor, ...(projectId(context) ? { projectId: projectId(context), userId: null } : { xpertId: context.hostId }) } })
     const reference = await this.runtime.require(ArtifactContentRuntimeCapability).write({ artifactId: artifact.id, buffer })
@@ -189,17 +198,18 @@ export class DashboardService {
   }
   private async validateSaveData(context: XpertResolvedViewHostContext, parsed: DashboardManifest,
     dependencies: ArtifactDocumentDependencyAsset[], task?: SaveOptions) {
+    const progress = task?.progress
     const preview = await queryDashboard(this.runtime, actor(context), parsed, Object.fromEntries(parsed.controls.filter((control) => control.defaultValue !== undefined).map((control) => [control.controlId, control.defaultValue ?? null])),
-      task ? completed => task.progress('queries', completed, parsed.bindings.length) : undefined)
+      progress ? completed => progress('queries', completed, parsed.bindings.length) : undefined)
     if (!parsed.presentation) toDataAnalyticsPayload(parsed, preview)
     let completedFilters = 0
     await boundedMap(parsed.bindings, async binding => {
       await this.probeControls(context, binding,
         Object.fromEntries(parsed.controls.filter((control) => control.defaultValue !== undefined).map((control) => [control.controlId, control.defaultValue ?? null])),
-        task ? () => task.progress('filters', completedFilters, parsed.bindings.length) : undefined)
-      await task?.progress('filters', ++completedFilters, parsed.bindings.length)
+        progress ? () => progress('filters', completedFilters, parsed.bindings.length) : undefined)
+      await progress?.('filters', ++completedFilters, parsed.bindings.length)
     })
-    await task?.progress('html', 0, 1)
+    await progress?.('html', 0, 1)
     return this.htmlValidation.validate(context, parsed, preview, dependencies)
   }
   async open(context: XpertResolvedViewHostContext, artifactId: string, versionId?: string, draftRevision?: number, mode: DashboardMode = 'draft') {

@@ -27,12 +27,20 @@ export class DashboardContentProvider implements IContentResourceProvider {
     types: [{ ...MODEL, icon: dashboardIcon, title: { en_US: 'Live dashboards', zh_Hans: '实时看板' }, implementationKey: 'live-dashboard',
       implementationTitle: { en_US: 'Live Dashboard', zh_Hans: '实时看板' }, defaultEditorKey: EDITOR }],
     discover: async scope => {
-      await this.service.authorizeProject(context(scope))
+      const access = await this.service.access(context(scope))
       const page = Number(scope.cursor ?? 1)
       if (!Number.isSafeInteger(page) || page < 1) throw new BadRequestException('DASHBOARD_INVALID_CURSOR')
       const result = await this.runtime.require(ArtifactsRuntimeCapability).listArtifacts({ pluginName: PLUGIN_NAME,
         resourceType: 'live-dashboard', resourceIdPrefix: `project/${scope.projectId}/`, page, pageSize: 100, status: 'all' })
-      return { resourceIds: result.items.filter(item => !item.userId && item.projectId === scope.projectId && item.status !== 'deleted').map(item => item.id),
+      // An interrupted first upload has no document for the host to describe.
+      // Keep recycle-bin entries separate: the batch draft API only reads active artifacts.
+      const items = result.items.filter(item => !item.userId && item.projectId === scope.projectId && item.status !== 'deleted')
+      const unpublished = items.filter(item => item.status === 'active' && !item.currentVersionId)
+      const drafts = new Set(access.canReadDraft && unpublished.length
+        ? (await this.runtime.require(ArtifactDraftsRuntimeCapability).list(unpublished.map(item => item.id))).map(draft => draft.artifactId)
+        : [])
+      const visible = items.filter(item => item.status === 'archived' ? access.canReadDraft : item.currentVersionId || drafts.has(item.id))
+      return { resourceIds: visible.map(item => item.id),
         ...(result.items.length === 100 ? { nextCursor: String(page + 1) } : {}) }
     },
     describe: input => this.describe(input),
@@ -112,7 +120,7 @@ export class DashboardContentProvider implements IContentResourceProvider {
     const artifact = await this.runtime.require(ArtifactsRuntimeCapability).getArtifact(input.sourceResourceId)
     if (artifact.projectId !== input.projectId || artifact.status === 'deleted') throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     const draft = access.role !== 'member' ? await this.runtime.require(ArtifactDraftsRuntimeCapability).get(input.sourceResourceId, { includeArchived: true }) : null
-    if (access.role === 'member') {
+    if (access.role === 'member' || (!draft && artifact.status === 'active' && artifact.currentVersionId)) {
       const saved = await this.service.open(context(input), input.sourceResourceId, undefined, undefined, 'published')
       return { ...MODEL, projectId: input.projectId, title: saved.manifest.title, revision: String(saved.versionNumber),
         updatedAt: new Date(saved.updatedAt ?? 0).toISOString(), deleted: false, defaultEditorKey: EDITOR, allowedActions: [],

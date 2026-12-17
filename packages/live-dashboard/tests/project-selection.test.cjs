@@ -4,6 +4,7 @@ const { randomUUID } = require('node:crypto')
 const { setup } = require('./service-fixture.cjs')
 const { DashboardViewProvider } = require('../dist/lib/view.provider')
 const { DashboardArtifactType } = require('../dist/lib/artifact-type.provider')
+const { DashboardContentProvider } = require('../dist/lib/content.provider')
 const { DashboardProjectsService } = require('../dist/lib/projects.service')
 const { DashboardMonitor } = require('../dist/lib/monitor')
 const { dashboardApp, DASHBOARD_PROJECT_TYPE } = require('../dist/lib/project')
@@ -58,20 +59,65 @@ test('dashboard picker summaries follow draft publication and preserve member vi
   await expectSummary(false, 2, undefined, 'Unpublished change')
 })
 
-test('unsaved metadata is not presented as a usable draft or a deletable saved dashboard', async () => {
+test('unsaved reservations are hidden from project lists but remain recoverable by source', async () => {
   const f = projectFixture()
   f.calls.failUpload = true
   await assert.rejects(f.service.save(f.context, example, null), /UPLOAD_FAILED/)
-  const page = await f.service.listPage(f.context)
-  assert.equal(page.items.length, 1)
-  const selected = await f.service.selectedSummary(f.context, page.items[0].artifactId)
-  for (const item of [page.items[0], selected]) {
-    assert.equal(item.isEmpty, true)
-    assert.equal(item.isDraft, false)
-    assert.equal(item.canDelete, false)
-    assert.equal(item.draftRevision, undefined)
-    assert.equal(item.versionNumber, undefined)
+  const [artifactId] = f.artifacts.keys()
+  assert.deepEqual((await f.service.listPage(f.context)).items, [])
+  assert.deepEqual((await f.service.searchPage(f.context, { search: '', page: 1 })).items, [])
+  const selected = await f.service.selectedSummary(f.context, artifactId)
+  assert.equal(selected.isEmpty, true)
+  assert.equal(selected.isDraft, false)
+  assert.equal(selected.canDelete, false)
+  assert.equal(selected.draftRevision, undefined)
+  assert.equal(selected.versionNumber, undefined)
+  f.calls.failUpload = false
+  const saved = await f.service.save(f.context, example, null)
+  assert.equal(saved.artifactId, artifactId)
+  assert.deepEqual((await f.service.list(f.context)).map(item => item.artifactId), [artifactId])
+})
+
+test('project catalog skips four failed uploads but preserves distinct same-title documents and published-only history', async () => {
+  const f = projectFixture()
+  const { tenantId, organizationId, userId } = f.context
+  const scope = { actor: { tenantId, organizationId, userId }, projectId: f.projectId }
+  const { catalog } = new DashboardContentProvider(f.service, f.runtime)
+  const create = () => f.service.save(f.context, { ...example, id: randomUUID() }, null)
+  f.calls.failUpload = true
+  for (let i = 0; i < 4; i++) await assert.rejects(create(), /UPLOAD_FAILED/)
+  f.calls.failUpload = false
+  const published = await create()
+  await f.service.publish(f.context, published.artifactId, 1, null)
+  f.drafts.delete(published.artifactId)
+  const draft = await create()
+  const ids = [published.artifactId, draft.artifactId]
+  assert.deepEqual((await f.service.searchPage(f.context, { search: example.title, page: 1 })).items.map(item => item.artifactId), ids)
+  assert.deepEqual((await catalog.discover(scope)).resourceIds, ids)
+  for (const sourceResourceId of ids) {
+    const description = await catalog.describe({ ...scope, sourceResourceId })
+    assert.equal(description.title, example.title)
+    assert.equal(description.deleted, false)
   }
+  assert.equal(f.artifacts.size, 6)
+  f.role('member')
+  f.capabilities['platform.artifact-drafts'].list = async () => assert.fail('members cannot read drafts')
+  assert.deepEqual((await catalog.discover(scope)).resourceIds, [published.artifactId])
+  f.revoke()
+  await assert.rejects(catalog.discover(scope), /DASHBOARD_ACCESS_DENIED/)
+})
+
+test('a save receipt cannot acknowledge a changed payload, a later publication or revoked project access', async () => {
+  const f = projectFixture(), request = { requestId: randomUUID() }
+  const save = (manifest = example) => f.service.save(f.context, manifest, null, 0, undefined, request)
+  const first = await save()
+  assert.deepEqual(await save(), first)
+  await assert.rejects(save({ ...example, title: 'Different' }), /DASHBOARD_DRAFT_CONFLICT/)
+  await f.service.publish(f.context, first.artifactId, 1, null)
+  await assert.rejects(save(), /DASHBOARD_DRAFT_CONFLICT|DASHBOARD_VERSION_CONFLICT/)
+  f.revoke()
+  await assert.rejects(save(), /REVOKED/)
+  assert.equal(f.drafts.get(first.artifactId).revision, 1)
 })
 
 test('Project members consume the published version and cannot read/edit the newer draft', async () => {
