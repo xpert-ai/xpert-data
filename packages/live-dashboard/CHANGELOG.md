@@ -1,5 +1,21 @@
 # @xpert-ai/plugin-live-dashboard
 
+## 0.12.0
+
+### Minor Changes
+
+- 088953f: Arrange charts and tables on a 12-column grid in standard dashboards. Drag, resize or use the keyboard to edit a draft. Agents can set the same layout by view ID. Saving a layout change alone keeps the current filters and results without re-running business queries. Narrow screens stack views in reading order and existing dashboards retain automatic placement.
+- 503ec1c: Render standard dashboards and thumbnails with React, shadcn UI and ECharts. Chart menus follow the host language, theme and density. Existing dashboards use their saved bindings and v1 snapshots without migration.
+
+### Patch Changes
+
+- 540306a: Show dataset labels and units on chart axes so users can read business field names instead of internal field IDs.
+- 4f5f269: Open Explore examples in a maximized workbench for newly initialized Live Dashboard Assistants and use the dashboard chart icon as the Assistant avatar.
+
+  Localize Live Dashboard setup, Assistant greetings, shortcuts, tool names and workbench actions in English, Simplified Chinese and Traditional Chinese. The Assistant uses the language selected at installation.
+
+- fc0d41e: Recover interrupted project dashboard uploads when the same author retries an HTML file with the same title and assistant. Keep empty uploads out of project lists and avoid duplicate drafts on repeated saves.
+
 ## 0.11.0
 
 ### Minor Changes
