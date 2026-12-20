@@ -19,6 +19,10 @@ export function createDataXpertDatasetId(payload: JSONValue, requestedId?: strin
   return `dataset_${createHash('sha256').update(JSON.stringify(payload)).digest('hex')}`
 }
 
+export function createDataXpertOutputId(key: string) {
+  return `field_${createHash('sha256').update(key).digest('hex')}`
+}
+
 export function createDataXpertOutput(datasetId: string, columns: z.output<typeof dataXpertResultColumnSchema>[]) {
   if (columns.length === 0 || columns.length > 80)
     throw new Error('DATAX_RESULT_SCHEMA_UNAVAILABLE: expected 1 to 80 declared columns')
@@ -31,7 +35,7 @@ export function createDataXpertOutput(datasetId: string, columns: z.output<typeo
     const semanticRef = columns.filter(item => item.semanticRef === column.semanticRef).length === 1
       ? column.semanticRef : undefined
     return {
-      id: `field_${createHash('sha256').update(column.key).digest('hex')}`,
+      id: createDataXpertOutputId(column.key),
       sourceField: column.key, label: column.label ?? column.key.slice(0, 160),
       logicalType: column.logicalType, role: column.role, nullable: column.nullable,
       ...(semanticRef === undefined ? {} : { semanticRef }),

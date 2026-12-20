@@ -427,3 +427,162 @@ test('only transports valid source-issued certification and preserves absence fo
   response.certification = { kind: 'business_metric', status: 'legacy_unverified', subjectId: 'metric', verifiedAt: '2026-11-12T01:00:00Z' }
   assert.equal((await provider.execute(simpleBinding, {}, context)).certification.status, 'legacy_unverified')
 })
+
+async function cubeFixture(t) {
+  const target = { entityTypeCode: 'semantic_cube', entityRef: 'model::orders' }
+  const resourceId = 'model-resource'
+  const action = 'sql.query_cube_slice'
+  const selectors = { type: 'array', items: { type: 'string' } }
+  const metadata = { actionTypeCode: action, resourceId, target, inputSchema: { properties: {
+    dimensions: selectors, measures: selectors, filters: { type: 'array' }, limit: { type: 'integer' }
+  } } }
+  const analysisContract = { cubeId: target.entityRef, dimensions: [{ name: 'Region', label: '区域' }, { name: 'Channel' }],
+    measures: [{ name: 'Sales', type: 'sum' }, { name: 'Orders', type: 'distinct-count' }], filterableFields: ['Region'] }
+  const definition = { adapterId: 'semantic_model', contractVersion: 1, metadata: { analysisContract } }
+  const allowed = { items: [{ id: action, name: 'SQL Slice', kind: 'dataset', metadata }] }
+  const effect = { ...effectResponse().effect, columns: [
+    { key: 'amount', semanticRef: 'Sales', logicalType: 'decimal', role: 'measure', nullable: true, unit: 'USD' },
+    { key: 'Region', logicalType: 'string', role: 'dimension', nullable: false },
+    { key: 'Channel', logicalType: 'string', role: 'dimension', nullable: true }
+  ], rows: [{ Region: 'West', Channel: 'Direct', amount: '9007199254740993.75' }] }
+  const resources = { items: [{ id: resourceId, name: 'Model', kind: 'collection',
+    inspectRequest: { kind: 'entities', resourceId },
+    metadata: { adapterId: 'semantic_model', entityTypes: ['semantic_cube'] } }] }
+  const { provider, context, state } = await fixture(t, (_, response, body) => {
+    const result = body.request?.kind === 'resources' ? resources : body.request?.kind === 'entities'
+      ? { items: [{ id: target.entityRef, kind: 'dataset', name: 'Orders', metadata: { definition, target } }] }
+      : body.request?.kind === 'actions' ? allowed : { ...effectResponse(), effect }
+    response.end(JSON.stringify(result))
+  })
+  context.source = { kind: 'definition', definitionId: '11111111-1111-4111-8111-111111111111', versionId: '22222222-2222-4222-8222-222222222222' }
+  const inspect = async () => (await provider.discover({ kind: 'actions', resourceId, target }, context)).items[0]?.metadata.queryPreparation
+  const example = { id: 'summary', dimensions: ['Channel'], measures: ['Sales'], filters: [{ column: 'Region' }] }
+  const prepare = async (intent = example, scope = { resourceId }) => (await provider.discover({
+    datasetId: target.entityRef, prepareQuery: { version: 1, context: scope, intent }
+  }, context)).items[0].metadata.queryPreparation.result
+  return { allowed, example, context, provider, prepare, inspect, effect, state, target, analysisContract, definition, metadata, resources }
+}
+
+test('SQL cube discovery scopes preparation to an authorized target and declared Action inputs', async t => {
+  const { inspect, target, metadata } = await cubeFixture(t)
+  const advert = await inspect()
+  assert.equal(advert.datasetId, target.entityRef)
+  assert.equal(advert.tool, 'dashboard_prepare_query')
+  assert.deepEqual(advert.context, { resourceId: 'model-resource' })
+  metadata.actionTypeCode = 'mdx.query_cube_slice'
+  assert.equal(await inspect(), undefined)
+  metadata.actionTypeCode = 'sql.query_cube_slice'
+  delete metadata.inputSchema.properties.filters
+  assert.equal(await inspect(), undefined)
+})
+
+test('prepared SQL slice revalidates access, uses real declarations and grain, then binds typed scalar filters', async t => {
+  const { context, prepare, provider, state, target } = await cubeFixture(t)
+  const { binding, status } = await prepare()
+  assert.equal(status, 'ready')
+  assert.deepEqual(binding.source, context.source)
+  assert.deepEqual(binding.output.grain, ['Channel', 'Region'])
+  assert.deepEqual(binding.payload.target, target)
+  assert.deepEqual(binding.payload.parameterPaths, { Region: ['filters', '0', 'value'] })
+  assert.deepEqual(binding.parameters, [{ name: 'Region', controlId: 'Region', type: 'string', defaultValue: null, required: false }])
+  assert.deepEqual(binding.output.fields[0], { id: 'Sales', sourceField: 'amount', label: 'amount', semanticRef: 'Sales',
+    logicalType: 'decimal', nullable: true, role: 'measure', unit: 'USD' })
+  assert.equal(binding.output.fields[1].label, '区域')
+  assert.deepEqual(state.requests.map(r => r.body.request?.kind ?? 'query'), ['entities','actions','query'])
+  assert.deepEqual(state.requests[2].body.binding.params, { dimensions: ['Channel','Region'], measures: ['Sales'],
+    filters: [{ field: 'Region', op: 'eq', value: null }], limit: 100 })
+  assert.equal(JSON.stringify(binding).includes('West'), false)
+  for (const Region of ['West', '', null]) {
+    const result = await provider.execute(binding, { Region }, context)
+    assert.equal(state.requests.at(-1).body.binding.params.filters[0].value, Region)
+    assert.equal(normalizeAnalyticsResult(binding, result, 'run', 100).rows[0].Sales, '9007199254740993.75')
+  }
+  assert.equal(binding.payload.params.filters[0].value, null)
+})
+
+test('SQL intent cannot inject native inputs, cross a model grant or override the identity', async t => {
+  const { context, prepare, example, state } = await cubeFixture(t)
+  assert.equal((await prepare({ id: 'summary' })).status, 'needs_input')
+  assert.equal((await prepare({ ...example, params: {} })).status, 'invalid')
+  await assert.rejects(prepare(example, { resourceId: 'model-resource', actor: 'other' }))
+  context.options.resourceId = 'other'
+  await assert.rejects(prepare(), /DATAX_MODEL_UNAVAILABLE/)
+  assert.equal(state.tokens, 0)
+})
+
+test('SQL rejects missing or ambiguous selectors, unsafe rollups and stale capabilities before any query', async t => {
+  const { prepare, example, definition, analysisContract, allowed, state } = await cubeFixture(t)
+  for (const patch of [{ measures: ['missing'] }, { measures: ['Sales','Sales'] }, { dimensions: ['Channel','Channel'] },
+    { filters: [{ column: 'Channel' }] }, { filters: [{ column: 'Region' }, { column: 'Region' }] }])
+    assert.equal((await prepare({ ...example, ...patch })).status, 'invalid')
+  assert.equal((await prepare({ ...example, measures: ['Orders'] })).status, 'unsupported')
+  analysisContract.dimensions.push({ name: 'Territory', dimensionId: 'Region' })
+  assert.equal((await prepare()).status, 'invalid')
+  analysisContract.dimensions.pop()
+  definition.contractVersion = 2
+  assert.equal((await prepare()).status, 'unsupported')
+  definition.contractVersion = 1
+  allowed.items = []
+  assert.equal((await prepare()).status, 'unsupported')
+  assert(state.requests.every(r => !r.body.binding))
+})
+
+test('SQL fails closed on partial pages, hitting the native cap, missing metadata and projection drift', async t => {
+  const { prepare, effect, context } = await cubeFixture(t)
+  effect.summary.truncated = true
+  assert.equal((await prepare()).status, 'needs_input')
+  effect.summary.truncated = false
+  context.maxRows = 1
+  assert.equal((await prepare()).status, 'needs_input')
+  context.maxRows = 500
+  effect.rows = Array(100).fill(effect.rows[0])
+  effect.summary = { truncated: false, rowCount: 100, returnedRowCount: 100 }
+  assert.equal((await prepare()).status, 'needs_input')
+  effect.rows = effect.rows.slice(0, 1)
+  effect.summary = { truncated: false, rowCount: 1, returnedRowCount: 1 }
+  effect.columns[1].role = 'measure'
+  assert.equal((await prepare()).status, 'unsupported')
+  effect.columns[1].role = 'dimension'
+  delete effect.columns[0].nullable
+  assert.equal((await prepare()).status, 'unsupported')
+  effect.columns.shift()
+  assert.equal((await prepare()).status, 'unsupported')
+})
+
+test('localized dimensions receive stable safe IDs and the exact native parameter target', async t => {
+  const { prepare, example, analysisContract, effect } = await cubeFixture(t)
+  analysisContract.dimensions[0].name = '销售区域'
+  analysisContract.filterableFields[0] = '销售区域'
+  effect.columns[1].key = '销售区域'
+  const intent = { ...example, filters: [{ column: '销售区域' }] }
+  const { binding } = await prepare(intent)
+  const id = binding.parameters[0].name
+  assert.match(id, /^field_[a-f0-9]{64}$/)
+  assert.equal(binding.output.fields[1].id, id)
+  assert.equal(binding.output.grain[1], id)
+  assert.deepEqual(binding.payload.parameterPaths[id], ['filters','0','value'])
+  assert.equal(binding.payload.params.filters[0].field, '销售区域')
+  assert.deepEqual((await prepare(intent)).binding, binding)
+})
+
+test('single-model discovery follows only an unambiguous authorized path and never reads business rows', async t => {
+  const { provider, context, state, resources, allowed, target } = await cubeFixture(t)
+  const [item] = (await provider.discover({}, context)).items
+  const prep = item.metadata.queryPreparation
+  assert.equal(item.kind, 'collection')
+  assert.deepEqual(item.inspectRequest, resources.items[0].inspectRequest)
+  assert.equal(prep.datasetId, target.entityRef)
+  assert.equal(prep.actionTypeCode, 'sql.query_cube_slice')
+  assert.equal(prep.dimensions[0].label, '区域')
+  assert.equal(prep.measures[1].type, 'distinct-count')
+  assert.deepEqual(state.requests.map(r => r.body.request.kind), ['resources','entities','actions'])
+  allowed.items = []
+  assert.deepEqual((await provider.discover({}, context)).items, resources.items)
+  resources.nextRequest = { kind: 'resources', after: 'next' }
+  assert.deepEqual((await provider.discover({}, context)).items, resources.items)
+  delete resources.nextRequest
+  resources.items.push({ ...resources.items[0], id: 'second' })
+  assert.deepEqual((await provider.discover({}, context)).items, resources.items)
+  assert.deepEqual(state.requests.slice(3).map(r => r.body.request.kind), ['resources','entities','actions','resources','resources'])
+  assert(state.requests.every(r => !r.body.binding))
+})

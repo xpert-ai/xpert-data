@@ -2,6 +2,7 @@ import { Inject, Injectable } from '@nestjs/common'
 import { z } from 'zod/v3'
 import type { AnalyticsBinding, AnalyticsValue, JSONValue, AnalyticsDiscoveryResult } from '@xpert-ai/contracts'
 import { dataXpertDiscoveryRequestSchema, dataXpertQueryContract } from './discovery'
+import { advertiseCube, describeSingleCube, prepareCube } from './cube-preparation'
 import { dataXpertParameterError, readAnalyticsHttpError } from './diagnostic'
 import { dataXpertPayloadSchema } from './payload'
 export { dataXpertPayloadSchema } from './payload'
@@ -74,7 +75,10 @@ export class DataXpertAnalyticsClient {
       .strict()
       .parse(await boundedJson(response))
   }
-  async discover(request: JSONValue, context: DataXpertClientContext): Promise<AnalyticsDiscoveryResult> {
+  async discover(request: JSONValue, context: DataXpertClientContext & Partial<Pick<AnalyticsProviderContext, 'source'>>): Promise<AnalyticsDiscoveryResult> {
+    if (context.source && request && typeof request === 'object' && !Array.isArray(request) && 'prepareQuery' in request)
+      return prepareCube(request, context.source, context.maxRows, input => this.discover(input, context),
+        (id, payload, parameters) => this.query(id, payload, parameters, context))
     const importing = importTargetRequest.safeParse(request)
     if (importing.success) return discoverImportTargets(importing.data, (browse) => this.discover(browse, context))
     if (request && typeof request === 'object' && !Array.isArray(request) && request.kind === 'query-schema') {
@@ -105,6 +109,10 @@ export class DataXpertAnalyticsClient {
     const page = analyticsDiscoveryResultSchema.parse({ ...result, queryContract: dataXpertQueryContract })
     if (parsed.kind === 'resources' && context.options.resourceId !== undefined)
       page.items = page.items.filter((item) => item.id === context.options.resourceId)
+    if (context.source && empty && parsed.kind === 'resources')
+      return describeSingleCube(page, input => this.discover(input, context))
+    if (context.source && parsed.kind === 'actions' && parsed.target.entityTypeCode === 'semantic_cube')
+      return advertiseCube(page, parsed.resourceId, parsed.target.entityRef)
     return page
   }
   async managementRequest(
