@@ -1,3 +1,4 @@
+import { preparation, prepareQuery } from './prepare-query'
 import { fileAuthoring } from './authoring'
 import { BadRequestException, ForbiddenException, HttpException, Inject } from '@nestjs/common'
 import { createHash } from 'node:crypto'
@@ -11,11 +12,15 @@ import { queryWorker } from './worker-client'
 
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex')
 export const contractHash = (dataset: FileDataset) => hash(JSON.stringify(dataset))
-const instructions = `Use an inspected dataset's bindingPayload and columns. Never supply paths, file references, scope, URLs, SQL, scripts or reader options in Binding.payload. select contains output keys. filters are AND conditions; value is {type:"parameter",name:"region"} or {type:"literal",value:"East"}. Every parameter must appear in filters; bind it through Binding.parameters and controls. For an optional all-values filter use skipWhenNull:true, required:false and defaultValue:null; empty string is a literal value. groupBy requires aggregates. Aggregates are {key:"total",operation:"sum",column:"net_sales"} or {key:"count",operation:"count"}; use a NEW key distinct from source columns. With aggregates select contains group keys and aggregate keys only. Sum of int64 outputs decimal; sum/min/max are nullable; count is non-null int64 and has no unit. Other aggregate types/units follow the source. Output sourceField uses output keys, and logicalType/nullable/unit must match the declared columns exactly. Use the authored business descriptions, never sum incompatible units or duplicate grains. decimal/int64 values and controls use exact strings. Preview every query before saving. Input beyond file/row limits fails instead of producing partial totals. Refresh rereads the current file. Artifact versions pin queries, not source data. XLSX formula caches are not recalculated or guaranteed current. Render with Dataset/Binding; never browser fetch.`
+const instructions = `When metadata.queryPreparation is available prefer dashboard_prepare_query for new detail or aggregate queries with optional dimension selectors. For custom Bindings use an inspected dataset's bindingPayload and columns. Never supply paths, file references, scope, URLs, SQL, scripts or reader options in Binding.payload. select contains output keys. filters are AND conditions; value is {type:"parameter",name:"region"} or {type:"literal",value:"East"}. Every parameter must appear in filters; bind it through Binding.parameters and controls. For an optional all-values filter use skipWhenNull:true, required:false and defaultValue:null; empty string is a literal value. groupBy requires aggregates. Aggregates are {key:"total",operation:"sum",column:"net_sales"} or {key:"count",operation:"count"}; use a NEW key distinct from source columns. With aggregates select contains group keys and aggregate keys only. Sum of int64 outputs decimal; sum/min/max are nullable; count is non-null int64 and has no unit. Other aggregate types/units follow the source. Output sourceField uses output keys, and logicalType/nullable/unit must match the declared columns exactly. Use the authored business descriptions, never sum incompatible units or duplicate grains. decimal/int64 values and controls use exact strings. Preview every query before saving. Input beyond file/row limits fails instead of producing partial totals. Refresh rereads the current file. Artifact versions pin queries, not source data. XLSX formula caches are not recalculated or guaranteed current. Render with Dataset/Binding; never browser fetch.`
 const queryContract: AnalyticsDiscoveryResult['queryContract'] = { operation: 'query', contractVersion: 1,
   payloadSchema: jsonSchema(payloadSchema), instructions: instructions + ' metadata.binding is a complete canonical Binding; bindingPayload alone is only its payload, not a Binding. Start from metadata.binding and preserve its envelope. Raw rows do not promise uniqueness; keep grain:[] unless verified, or group first and declare the grouping field IDs as grain.' }
 
 const queryDiagnostics = new Map([
+  ['FILE_DATASET_GROUP_REQUIRES_AGGREGATE', 'groupBy requires an aggregate. Add count with a new alias or omit groupBy for detail rows.'],
+  ['FILE_DATASET_PARAMETERS_INVALID', 'Match the exact set of parameter names referenced by filters and declared in binding.parameters.'],
+  ['FILE_DATASET_AGGREGATE_ALIAS_INVALID', 'Use a distinct aggregate key that is not a source column.'],
+  ['FILE_DATASET_SUM_TYPE_INVALID', 'Only numeric source columns support sum.'],
   ['FILE_DATASET_DISCOVERY_REQUEST_INVALID', 'For discovery use an empty object or the returned inspectRequest. Pass query payloads to preview.'],
   ['FILE_DATASET_CONTRACT_CHANGED', 'Read the current dataset binding from discovery and copy its revision and contractHash before previewing.'],
   ['FILE_DATASET_COLUMN_UNAVAILABLE', 'Use column keys from the current dataset binding. Aggregate inputs use source column keys and aggregate outputs use their aliases.'],
@@ -113,6 +118,14 @@ export class FileAnalyticsProvider implements AnalyticsQueryProvider {
       const parsed = discoverySchema.safeParse(request)
       if (!parsed.success) throw new Error('FILE_DATASET_DISCOVERY_REQUEST_INVALID')
       const input = parsed.data, { datasets } = optionsSchema.parse(context.options)
+      if ('prepareQuery' in input) {
+        const definition = datasets.find(item => item.id === input.datasetId)
+        if (!definition) throw new Error('FILE_DATASET_UNAVAILABLE')
+        await this.file(definition, context)
+        const result = prepareQuery(definition, context.source, contractHash(definition), input.prepareQuery.intent)
+        return { queryContract, items: [{ id: definition.id, name: definition.name, kind: 'dataset',
+          metadata: { queryPreparation: { version: 1, result } } }] }
+      }
       const selected = input.datasetId ? datasets.filter(d => d.id === input.datasetId) : datasets.slice((input.page - 1) * 20, input.page * 20)
       if (input.datasetId && !selected.length) throw new Error('FILE_DATASET_UNAVAILABLE')
       const items: AnalyticsDiscoveryResult['items'] = []
@@ -128,7 +141,7 @@ export class FileAnalyticsProvider implements AnalyticsQueryProvider {
           const binding: AnalyticsBinding = { source: context.source, id: definition.id,
             providerId: PROVIDER, operation: 'query', contractVersion: 1, payload: JSON.parse(JSON.stringify(payload)), parameters: [],
             output: { datasetId: definition.id, grain: [], fields: definition.columns.map(({ key, path, description, nullValues, ...field }) => ({ ...field, id: key, sourceField: key })) } }
-          metadata = { ...metadata, contractHash: payload.contractHash, bindingPayload: JSON.parse(JSON.stringify(payload)),
+          metadata = { ...metadata, queryPreparation: preparation, contractHash: payload.contractHash, bindingPayload: JSON.parse(JSON.stringify(payload)),
             binding: JSON.parse(JSON.stringify(binding)), columns: definition.columns.map(({ path, nullValues, ...column }) => column) }
         }
         if (input.datasetId) {

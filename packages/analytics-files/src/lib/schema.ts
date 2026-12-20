@@ -57,7 +57,10 @@ export const payloadSchema = z.object({
   groupBy: z.array(key).max(12).default([]), aggregates: z.array(aggregateSchema).max(20).default([]),
   orderBy: z.array(z.object({ column: key, direction: z.enum(['asc', 'desc']) }).strict()).max(12).default([])
 }).strict()
-export const discoverySchema = z.object({ datasetId: key.optional(), page: z.number().int().min(1).max(5).default(1) }).strict()
+export const discoverySchema = z.union([
+  z.object({ datasetId: key.optional(), page: z.number().int().min(1).max(5).default(1) }).strict(),
+  z.object({ datasetId: key, prepareQuery: z.object({ version: z.literal(1), intent: z.record(z.unknown()) }).strict() }).strict()
+])
 export type FileDataset = z.output<typeof datasetSchema>
 export type Column = z.output<typeof columnSchema>
 export type FileQuery = z.output<typeof payloadSchema>

@@ -308,3 +308,60 @@ test('cache preflight checks actual content bytes and reauthorizes after reading
   await assert.rejects(f.provider.authorizeResultReuse(f.binding, {}, f.context), /revoked/)
   assert.equal(f.state.reads, reads)
 })
+
+test('discovery preparation derives an executable typed aggregate and dropdown without reading rows', async () => {
+  const f = fixture()
+  const listing = await f.provider.discover({}, f.context)
+  assert.equal(listing.items[0].metadata.queryPreparation.version, 1)
+  const request = { datasetId: 'sales', prepareQuery: { version: 1, intent: { id: 'totals', filters: [{ column: 'region' }],
+    measures: [{ id: 'orders', operation: 'count' }, { id: 'total', operation: 'sum', column: 'amount' }] } } }
+  const result = analyticsDiscoveryResultSchema.parse(await f.provider.discover(request, f.context))
+  const { status, binding } = result.items[0].metadata.queryPreparation.result
+  assert.equal(status, 'ready')
+  assert.equal(f.state.reads, 0)
+  assert.deepEqual(binding.source, f.context.source)
+  assert.deepEqual(binding.output.grain, ['region'])
+  assert.deepEqual(binding.payload.select, ['region', 'orders', 'total'])
+  assert.equal(binding.payload.contractHash, f.query.contractHash)
+  assert.deepEqual(binding.parameters, f.binding.parameters)
+  assert.deepEqual(binding.output.fields.map(c => [c.id, c.logicalType, c.nullable, c.unit]),
+    [['region', 'string', false, undefined], ['orders', 'int64', false, undefined], ['total', 'decimal', true, 'CNY']])
+  const all = await f.provider.execute(binding, { region: null }, f.context)
+  assert.equal(all.rows.length, 2)
+  const filtered = await f.provider.execute(binding, { region: '华西' }, f.context)
+  assert.deepEqual(filtered.rows, [{ region: '华西', orders: '2', total: '0.3' }])
+  f.state.access = false
+  await assert.rejects(f.provider.discover(request, f.context), /revoked/)
+})
+
+test('preparation reports missing, invalid and unsupported intents without changing custom query behavior', async () => {
+  const f = fixture()
+  const prepare = async intent => (await f.provider.discover({ datasetId: 'sales', prepareQuery: { version: 1, intent } }, f.context)).items[0].metadata.queryPreparation.result
+  assert.equal((await prepare({ id: 'summary', measures: [{ id: 'net', operation: 'sum' }] })).status, 'needs_input')
+  assert.equal((await prepare({ id: 'summary', dimensions: ['missing'] })).status, 'invalid')
+  assert.equal((await prepare({ id: 'summary', filters: [{ column: 'amount' }] })).status, 'unsupported')
+  assert.equal((await prepare({ id: 'summary', dimensions: ['region'], payload: {} })).status, 'invalid')
+  const detail = await prepare({ id: 'detail', filters: [{ column: 'region' }] })
+  assert.deepEqual(detail.binding.payload.groupBy, [])
+  assert.deepEqual(detail.binding.output.grain, [])
+  assert.equal(f.state.reads, 0)
+  await assert.rejects(f.provider.execute({ ...f.binding, payload: { ...f.query, groupBy: ['region'] } }, {}, f.context),
+    error => error.diagnostic?.code === 'FILE_DATASET_GROUP_REQUIRES_AGGREGATE')
+  const invalid = structuredClone(f.binding)
+  Object.assign(invalid.output.fields[1], { logicalType: 'int64', nullable: true })
+  await assert.rejects(f.provider.execute(invalid, {}, f.context),
+    error => /logicalType.*decimal.*nullable.*false/.test(error.diagnostic?.message))
+})
+
+test('preparation maps exact values, typed selectors, and numeric aggregation rules from source metadata', async () => {
+  const f = fixture()
+  const types = ['int64', 'float64', 'decimal', 'date', 'timestamp', 'boolean']
+  for (const type of types) f.definition.columns.push({ ...f.definition.columns[0], key: type, logicalType: type })
+  const intent = { id: 'report', dimensions: ['date'], filters: types.map(column => ({ column })),
+    measures: [{ id: 'whole', operation: 'sum', column: 'int64' }, { id: 'real', operation: 'sum', column: 'float64' }] }
+  const result = await f.provider.discover({ datasetId: 'sales', prepareQuery: { version: 1, intent } }, f.context)
+  const { binding } = result.items[0].metadata.queryPreparation.result
+  assert.deepEqual(binding.parameters.map(p => p.type), ['string', 'number', 'string', 'date', 'string', 'boolean'])
+  assert.deepEqual(binding.output.fields.slice(-2).map(f => [f.logicalType, f.nullable]), [['decimal', true], ['float64', true]])
+  assert.equal(binding.output.grain.filter(v => v === 'date').length, 1)
+})

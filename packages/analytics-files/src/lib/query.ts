@@ -46,16 +46,21 @@ export function outputColumns(definition: FileDataset, query: FileQuery): Column
 }
 
 export function validateOutput(binding: Pick<AnalyticsBinding, 'output'>, columns: Column[]) {
+  const code = 'FILE_DATASET_OUTPUT_CONTRACT_INVALID'
+  const issues: string[] = []
   for (const [i, field] of binding.output.fields.entries()) {
     const path = `output.fields[${i}]`
-    const code = 'FILE_DATASET_OUTPUT_CONTRACT_INVALID'
     const column = columns.find(c => c.key === field.sourceField)
-    if (!column) throw unavailable(code, path + '.sourceField (payload.select)', field.sourceField, columns.map(c => c.key))
-    if (field.logicalType !== column.logicalType) throw new FileQueryError(code, `${path}.logicalType for "${column.key}" must be ${column.logicalType}.`)
-    if (field.nullable !== column.nullable) throw new FileQueryError(code, `${path}.nullable for "${column.key}" must be ${column.nullable}.`)
-    if (field.unit !== column.unit) throw new FileQueryError(code, `${path}.unit must match the selected column "${column.key}".`)
-    if (field.semanticRef) throw new FileQueryError(code, `${path}.semanticRef must be omitted for file columns.`)
+    if (!column) {
+      issues.push(unavailable(code, path + '.sourceField (payload.select)', field.sourceField, columns.map(c => c.key)).guidance)
+      continue
+    }
+    if (field.logicalType !== column.logicalType) issues.push(`${path}.logicalType for "${column.key}" must be ${column.logicalType}.`)
+    if (field.nullable !== column.nullable) issues.push(`${path}.nullable for "${column.key}" must be ${column.nullable}.`)
+    if (field.unit !== column.unit) issues.push(`${path}.unit must match the selected column "${column.key}".`)
+    if (field.semanticRef) issues.push(`${path}.semanticRef must be omitted for file columns.`)
   }
+  if (issues.length) throw new FileQueryError(code, issues.join(' ').slice(0, 600))
 }
 
 export function executeQuery(rows: Row[], definition: FileDataset, query: FileQuery, parameters: Row, maxRows: number) {
