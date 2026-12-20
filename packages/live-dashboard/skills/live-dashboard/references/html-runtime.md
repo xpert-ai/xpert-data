@@ -7,7 +7,10 @@ Its rows are `dataset.rows`. The legacy `window.dataxLiveArtifact` envelope with
 The query and refresh promises can reject. The `queryMany` promise returns `{datasets, failures}`
 while each successful listener still receives only its own Dataset.
 
-When the user requests a custom HTML/JavaScript page, free layout, or a specific visual style, use HTML mode. Before writing JavaScript, read [html-lifecycle.md](html-lifecycle.md) for the runnable lifecycle pattern. Keep its SDK initialization, subscriptions, typed filter fan-out and refresh behavior while changing the layout freely. Build the smallest complete page first; avoid extra aggregate Bindings when complete rows already support every panel:
+When the user requests custom HTML, free layout or a specific visual style, use HTML mode.
+Consult the [reference index](index.md) before writing code. Use one matching complete
+example or the generic [lifecycle](html-lifecycle.md). Keep its subscription and refresh
+contract. Adapt the page to the verified fields, requested interactions and layout.
 1. Discover and preview the real data exactly as for a standard dashboard. Reuse the returned previewId and binding.id; the latter is the identifier passed to the page SDK. No hard-coded business rows or stale snapshots in HTML.
 Prefer ONE complete Dataset per page when its rows already support the requested KPIs, trends, breakdown and details. Compute display aggregates from those complete rows in frontend JS. The standard chart renderer's separate-aggregate-binding requirement does not apply to custom HTML. If multiple datasets are truly necessary, every bindingId passed to query, subscribe or bindSelect MUST have its previewId included in dashboard_create_html. An upstream preview that is omitted from the saved previewIds is NOT available to the page and returns DOCUMENT_BINDING_DENIED. Never query an auxiliary totals binding without saving it, and propagate shared filters to every binding used in a dependent total.
 2. Write a complete single-file HTML/CSS/JavaScript document using sandbox_write_file({file_path,content}); use sandbox_edit_file or sandbox_multi_edit_file for existing files. Use inline styles/scripts, SVG, Canvas and DOM for any layout. Network access is temporarily unrestricted for functional acceptance, as reported by dashboard_libraries.online. Online scripts, stylesheets, fonts, images and fetch/XHR are available subject to browser CORS and mixed-content rules. Tailwind CDN can be loaded with <script src="https://cdn.tailwindcss.com/3.4.17"></script>. Use complete pinned URLs where available. Host DOM/storage access, forms and eval remain unavailable. Business data must use saved Bindings; do not embed credentials in HTML. No credentials, API URLs or backend queries in page code. Call dashboard_libraries to discover packaged dependencies. ECharts and Three.js are supported without CDN: pass libraries:["echarts"] or ["three"] (or both) to dashboard_create_html; the host injects window.echarts/window.THREE before your page code. Use the documented bundled versions. Do not paste library source, use React/JSX or assume other globals. Use packaged ECharts/Three.js when requested in libraries; use ordinary script/link tags for online resources, without listing them in libraries. CDN resources must be reachable during preflight and viewing; they are not frozen into the Artifact snapshot. ECharts can use SVG or Canvas: initialize a sized container once, setOption on each Dataset update and let the host resize ECharts with ResizeObserver. When filters can remove a series/category, replace the old series: use chart.setOption(option, {notMerge:true}) or replaceMerge:["series"]. The default merge keeps stale series even when the new Dataset has fewer regions. Verify all → one region → another region → all against both totals and plotted series. Three.js core supports WebGLRenderer with WebGL2; catch unavailable GPU contexts, show a meaningful fallback, dispose resources, and do not request external textures/models/addons/workers. Libraries only render data: all queries still use the page SDK. Dependency bytes, versions and SHA-256 are frozen with the Artifact; preflight runs the identical snapshot.
@@ -24,26 +27,8 @@ Canvas, SVG or Three.js layouts, observe the actual container, ignore zero-size
 entries while hidden, batch redraws in requestAnimationFrame and disconnect on teardown.
 A window resize handler alone misses container-only layout changes.
 
-For additive decimal amounts include `"decimal"` in the save libraries, for example
-`["echarts","decimal"]`. The bundled `window.DashboardDecimal` accepts original decimal
-and int64 strings. Never sum with parseFloat, unary + or Number, round each row to cents,
-or call toFixed on a binary float. Sum each group and the grand total independently from
-the original rows. Round once at display, with half ties away from zero. For example,
-`"1.004" + "2.001"` as decimal amounts totals 3.005 and displays $3.01.
-
-```js
-const D = window.DashboardDecimal;
-const total = D.sum(rows, 'Sales'); // replace with exact additive field ID
-kpi.textContent = D.usd(total); // USD only. D.format(total, 2) for a plain amount
-const plotValue = total === null ? null : Number(total); // coordinate only
-```
-
-For each group use `D.sum(groupRows, 'Sales')` on whole rows. For an array of
-decimal strings already extracted from rows use `D.sum(values)` with no field ID.
-For incremental totals `D.add(left, right)` adds two decimal strings exactly.
-Use D.usd on the original total in tooltips too. D.sum skips null and returns null
-when no values are present. D.format and D.usd show an em dash for null. For additive
-int64 strings use D.format(D.sum(rows, 'Quantity'), 0). Handle ordinary float64 separately.
+For additive decimal and int64 strings, keep full precision and round once on display.
+Use the [exact grouping pattern](patterns/decimal-aggregation.md) for grouping and ratios.
 
 **Single Binding.** Start with an empty `<select id="regionFilter" data-dashboard-control="region"></select>`.
 Call bindSelect once outside render. It owns All, every option, value and change. Never combine it with the custom example below.

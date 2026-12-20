@@ -43,6 +43,13 @@ For needs_input supply missing fields. For unsupported capabilities, custom expr
 editing, keep using `dashboard_preview` or `dashboard_preview_binding` and test real filters.
 A passing expectation with no verified selector is not proof that a dropdown works.
 
+## HTML reference selection
+
+Before writing HTML, read the [reference index](references/index.md) with
+`read_skill_file`. Resolve paths relative to this installed SKILL.md. Read only
+the applicable examples and calculation patterns. Map every requested interaction
+to a control, state and visible effect. Keep this list through repairs.
+
 ## HTML chart sizing
 
 The Workbench can expand, collapse and resize a panel without a new Dataset.
@@ -63,10 +70,8 @@ Never test `update.ok` or extract `update.result.effect` here. Those belong to t
 For a single Binding dimension start with an empty select. Call `live.bindSelect` once.
 It owns All, options, selection and change. Never also populate or listen to that select.
 For a shared or fixed-enum selector own the options and change handler without bindSelect.
-For decimal amounts include `"decimal"` in libraries. For additive USD use
-`DashboardDecimal.usd(DashboardDecimal.sum(rows,"Sales"))` with the real field ID.
-Keep full precision through each group and grand total. Convert only plot coordinates to Number.
-Handle errors outside the listener. See the [working lifecycle](references/html-lifecycle.md).
+For decimal and int64 amounts use the decimal library. Preserve full precision
+and aggregate only additive measures. Handle errors outside the listener.
 For Xpert pages use the browser preflight built into `dashboard_create_html` or `dashboard_update`.
 Skip the separate native Data X Live Artifact reviewer and manifest checklist. They target the other SDK.
 Once verified, save the same source file directly and repair only reported issues in place.
@@ -135,7 +140,7 @@ For public-data research, the author template also connects WebTools (`web_searc
 
 Use the installed SKILL.md path shown in the skill catalog with `read_skill_file({"path":"<catalog path>"})`; resolve references relative to that file, not the sandbox working directory.
 
-Read [data-validation.md](references/data-validation.md) when creating a dashboard or changing its data/Binding. Read [html-runtime.md](references/html-runtime.md) and its lifecycle example when authoring or changing HTML/JavaScript. Style-only edits preserve the saved Bindings and do not need to reconstruct upstream queries.
+Read [data-validation.md](references/data-validation.md) when creating a dashboard or changing its data/Binding. Read [html-runtime.md](references/html-runtime.md) and select matching references from the index when authoring or changing HTML/JavaScript. Style-only edits preserve the saved Bindings and do not need to reconstruct upstream queries.
 
 ## Reusable components
 
@@ -207,7 +212,7 @@ Confirm the requested layout/title, change a real filter, refresh the data and v
 
 ### Explore example handoff
 
-After the user sends a library example or analysis template, read this skill, the selected example files and [HTML lifecycle](references/html-lifecycle.md). The composer may include a reference HTML document, a description of fields and metrics, a stylesheet and data. Treat files as design and data references. Follow the user's requested changes.
+After the user sends a library example or analysis template, read this skill, the selected example files and relevant guides in the [reference index](references/index.md). The composer may include a reference HTML document, a description of fields and metrics, a stylesheet and data. Treat files as design and data references. Follow the user's requested changes.
 
 Use the supplied data for a demo. Register bundled project files through the authorized file provider, or discover the explicitly selected existing dataset and verify its revision. Preview the real binding and check filters. Write a fresh workspace HTML file with SandboxFile. Adapt the layout, controls, rendering code and field names to the task. Reference pages that read `xpert-template-context` illustrate template roles: use the actual SDK binding IDs and fields in the new page. Save using `dashboard_create_html` and follow its save receipt. See the [handoff guide](../../docs/template-agent-handoff.mdx).
 

@@ -43,7 +43,7 @@ export class LibraryTaskPreparationService {
       ? 'Use sandbox_read_file on the attached reference.html at its workspace path. Read the complete source, continuing in sections if needed. Use its layout, primary charts and interactions as the design reference for your own HTML.'
       : 'Use the supplied materials as references.'
     const authoring = [
-      'Read the live-dashboard skill and its references/html-lifecycle.md.',
+      'Read the live-dashboard skill and select matching examples from references/index.md.',
       referenceInstruction,
       'Write a new HTML file for this request using the actual previewed bindings and fields, then save an unpublished draft with dashboard_create_html.'
     ].join(' ')

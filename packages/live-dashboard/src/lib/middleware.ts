@@ -23,7 +23,7 @@ import { artifactDocumentHtml, type ArtifactDocumentDependencyLock } from '@xper
 import { bundledLibraries, libraryLocks } from './document-libraries'
 import { DASHBOARD_NETWORK_POLICY } from './document-network'
 import { discoverToolSchema, previewToolSchema, createToolSchema, createHtmlToolSchema, htmlPathSchema, fromAgentBinding, parseObjectJson } from './agent.schema'
-import { HTML_CHART_RESIZE, HTML_DASHBOARD_GUIDANCE, HTML_DECIMAL_GUIDANCE, HTML_FILTER_OPTIONS, HTML_QUERY_ROUNDS, HTML_SAVE_GUIDANCE, HTML_SUBSCRIPTION_CONTRACT } from './html-guidance'
+import { HTML_CHART_RESIZE, HTML_DASHBOARD_GUIDANCE, HTML_DECIMAL_GUIDANCE, HTML_FILTER_OPTIONS, HTML_GROUPING_GUIDANCE, HTML_QUERY_ROUNDS, HTML_SAVE_GUIDANCE, HTML_SUBSCRIPTION_CONTRACT } from './html-guidance'
 import { DashboardService } from './dashboard.service'
 import { dashboardSchema, type DashboardManifest } from './dashboard.schema'
 import { FEATURE } from './view.provider'
@@ -358,10 +358,10 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
           startup: 'const live = window.xpertLiveArtifact; live.subscribe(bindingId, dataset => renderRows(dataset.rows, dataset.completeness)); const { defaults } = await live.ready(); await live.query(bindingId, defaults);',
           rendering: 'Keep the dataset => renderRows(dataset.rows, dataset.completeness) adapter exactly as written. A direct renderRows callback receives the whole Dataset instead of an array. Run startup inside an async function. Use the exact preview binding.id. Implement renderRows using preview field IDs, clear stale panels on empty or incomplete results, and show query errors outside the listener.',
           refresh: 'live.refresh(bindingId) requires a Binding ID. live.refresh() without an ID is invalid. For a page refresh button or timer, call Promise.all(bindingIds.map(id => live.refresh(id))). Each subscription redraws its KPI, chart and details.',
-          grouping: 'For each additive decimal measure use const D=window.DashboardDecimal; const groups=new Map(); for(const row of rows){const k=row.Category; if(!groups.has(k))groups.set(k,[]); groups.get(k).push(row)} const totals=Array.from(groups,([k,group])=>({k,sales:D.sum(group,"Sales")})); Replace Category and Sales with actual field IDs. Use D.usd for USD labels, and Number only for chart coordinates.',
+          grouping: HTML_GROUPING_GUIDANCE,
           resize: HTML_CHART_RESIZE,
           batch: HTML_QUERY_ROUNDS,
-          filters: HTML_FILTER_OPTIONS + ' Mark native data selects with data-dashboard-control="<exact controlId>". Mark purely visual selects with data-dashboard-presentation instead. Changing a data select must query every affected Binding (live.queryMany for shared controls). bindSelect updates one Binding only. Read references/html-lifecycle.md before writing the page.'
+          filters: HTML_FILTER_OPTIONS + ' Mark native data selects with data-dashboard-control="<exact controlId>". Mark purely visual selects with data-dashboard-presentation instead. Changing a data select must query every affected Binding (live.queryMany for shared controls). bindSelect updates one Binding only.'
         },
         usage: { decimal: HTML_DECIMAL_GUIDANCE,
           'trend-workspace': 'window.TrendWorkspace: pale-blue KPI rail and aligned trends. Read themes/trend-workspace/README.md.',
