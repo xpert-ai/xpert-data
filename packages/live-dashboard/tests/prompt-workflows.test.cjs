@@ -76,6 +76,8 @@ test('new workflows preserve independent identity and the selected presentation 
   for (const mode of ['standard', 'html']) for (const scenario of ['auto', 'new']) {
     const template = prompt(`dashboard-${mode}-${scenario}`)
     assert.match(template, /NEW independent dashboard/)
+    assert.match(template, /creationIntent: "new"/)
+    assert.match(template, /Never open or update an older draft/)
     assert.match(template, /Do not modify, rename or replace an existing Artifact/)
     assert.match(template, /Never reuse historical previewIds/)
     assert.match(template, /dashboard\.artifactId/)

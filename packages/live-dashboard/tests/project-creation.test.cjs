@@ -147,3 +147,17 @@ test('same-title files, other authors and other projects cannot take over an unf
   assert.equal(backend.artifacts.size, 4)
   assert.equal(backend.drafts.has(reserved), false)
 })
+
+test('explicit new intent isolates matching titles and paths across conversations and deduplicates retries', async () => {
+  const first = await projectCreation()
+  const saved = JSON.parse(await first.create()).dashboard
+  const next = await projectCreation(first.backend)
+  next.agent.files.set(next.path, Buffer.from('<html><body>Independent</body></html>'))
+  const create = async () => JSON.parse(await next.create({ creationIntent: 'new' })).dashboard
+  const draft = await create()
+  assert.notEqual(draft.artifactId, saved.artifactId)
+  assert.equal(draft.draftRevision, 1)
+  assert.deepEqual(await create(), draft)
+  assert.equal(first.backend.artifacts.size, 2)
+  assert.equal(first.backend.drafts.get(saved.artifactId).revision, 1)
+})

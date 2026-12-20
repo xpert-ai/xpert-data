@@ -7,6 +7,13 @@ This example uses one complete Binding, a nullable Region, additive USD Sales an
 Profit, and int64 Quantity. Substitute the actual preview IDs and field types.
 Use libraries `["echarts","decimal"]`. Do not embed example rows.
 
+For a new independent flow dashboard, use a fresh path such as
+`dashboards/flow-<unique suffix from this run>.html` (substitute a short
+alphanumeric suffix from the current previewId). If sandbox_write_file
+reports an existing file, write the same new HTML to a different unused path.
+Never read or replace the old page. Save the new path with
+`creationIntent: "new"` on the first dashboard_create_html call.
+
 On a new multi-measure source declare
 `data-dashboard-metrics="Sales,Quantity"` on the ECharts container, using
 actual IDs. For a fixed width measure use one ID. With a switch, include one
