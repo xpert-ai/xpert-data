@@ -157,10 +157,11 @@ test('collection and document register separate views; document reads do not enu
   const { DOCUMENT_VIEW_KEY } = require('../dist/lib/view.provider')
   const artifactId = randomUUID(), ctx = { hostType: 'agent', hostId: randomUUID(), slots: [] }
   let listed = false
-  const service = { access: async () => ({ canReadDraft: true }),
+  const service = {
     listPage: async () => { listed = true; return { items: [] } },
-    selectedSummary: async () => ({ artifactId }), history: async () => [],
-    openDocument: async () => undefined, sources: async () => [] }
+    prepareDocumentView: async () => ({ access: { canReadDraft: true }, mode: 'published',
+      document: Promise.resolve({ selectedDashboard: { artifactId }, versions: [] }), sources: [] })
+  }
   const provider = new DashboardViewProvider(service, undefined, { current: async () => null })
   const views = provider.getViewManifests(ctx, 'agent.workbench')
   assert.equal(views.length, 2)

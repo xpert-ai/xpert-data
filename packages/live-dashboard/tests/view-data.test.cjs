@@ -83,3 +83,44 @@ test('only Assistant Workbench hosts expose the dashboard, with paginated select
   assert.equal(view.supports({hostType:'project'}),false)
   assert.deepEqual(view.getViewManifests({hostType:'project'},'detail.sections'),[])
 })
+
+test('a selected document starts independent reads together after access, without waiting on project metadata', async () => {
+  const f = require('./service-fixture.cjs').setup()
+  const { artifactId } = await f.service.save(f.context, example, null)
+  let allow, release
+  const permission = new Promise(resolve => { allow = resolve })
+  const project = new Promise(resolve => { release = resolve })
+  const reads = []
+  f.service.access = () => permission
+  f.calls.onSources = () => reads.push('catalog')
+  for (const [capability, method, name] of [
+    ['platform.artifacts', 'listArtifactVersions', 'history'],
+    ['platform.artifact-drafts', 'get', 'draft'],
+    ['platform.workspace.files', 'readBuffer', 'open']
+  ]) {
+    const original = f.capabilities[capability][method].bind(f.capabilities[capability])
+    f.capabilities[capability][method] = (...args) => { reads.push(name); return original(...args) }
+  }
+  const provider = new DashboardViewProvider(f.service, undefined, { current: async () => { reads.push('project'); return project } })
+  const loading = provider.getViewData(f.context, 'dashboard', { selectionId: artifactId, parameters: { mode: 'draft' } })
+  await new Promise(resolve => setImmediate(resolve))
+  assert.deepEqual(reads, [])
+  allow({ canReadDraft: true, canEdit: true })
+  await new Promise(resolve => setImmediate(resolve))
+  release(null)
+  assert.deepEqual(reads.sort(), ['catalog', 'draft', 'history', 'open', 'project'])
+  const { meta } = await loading
+  assert.equal(meta.saved.artifactId, artifactId)
+  assert.equal(meta.selectedDashboard.artifactId, artifactId)
+})
+
+test('a denied draft never starts a document or catalog read', async () => {
+  const f = require('./service-fixture.cjs').setup()
+  f.service.access = async () => ({ canReadDraft: false, canEdit: false })
+  f.calls.onSources = () => assert.fail('denied catalog read')
+  f.capabilities['platform.artifacts'].getArtifact = () => assert.fail('denied artifact read')
+  const provider = new DashboardViewProvider(f.service)
+  await assert.rejects(provider.getViewData(f.context, 'dashboard', {
+    selectionId: randomUUID(), parameters: { mode: 'draft' }
+  }), /DASHBOARD_DRAFT_ACCESS_DENIED/)
+})

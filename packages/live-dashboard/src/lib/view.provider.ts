@@ -10,7 +10,7 @@ import { z } from 'zod/v3'
 import type { XpertExtensionViewManifest, XpertResolvedViewHostContext, XpertViewActionRequest, XpertViewQuery, XpertViewFileAccessRequest } from '@xpert-ai/contracts'
 import { WORKBENCH_FILE_OPEN_COMMAND, ARTIFACT_PRESENTATION_OPEN_COMMAND, ASSISTANT_COMPOSER_INSERT_COMMAND, ASSISTANT_CHAT_SEND_MESSAGE_COMMAND, ASSISTANT_CONTEXT_SET_COMMAND, WORKBENCH_NAVIGATION_OPEN_COMMAND } from '@xpert-ai/contracts'
 import { ViewExtensionProvider, type IXpertViewExtensionProvider, type XpertViewFileActionFile } from '@xpert-ai/plugin-sdk'
-import { DashboardService, PLUGIN_NAME } from './dashboard.service'
+import { DashboardService, PLUGIN_NAME, dashboardViewMode } from './dashboard.service'
 import { dashboardRemoteEntry } from './remote-entry'
 import { DashboardSharingService, shareInput, shareRecipientsInput } from './sharing.service'
 import { groupGrantAction } from './group-sharing'
@@ -82,23 +82,40 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
   async getViewData(context: XpertResolvedViewHostContext, viewKey: string, query: XpertViewQuery) {
     assertView(viewKey)
     const params = dashboardNavigationSchema.parse(query)
-    if (viewKey === DOCUMENT_VIEW_KEY && !params.artifactId) throw new BadRequestException('DASHBOARD_ID_REQUIRED')
+    const artifactId = params.artifactId
+    if (viewKey === DOCUMENT_VIEW_KEY) {
+      if (!artifactId) throw new BadRequestException('DASHBOARD_ID_REQUIRED')
+      const read = await this.service.prepareDocumentView(context, artifactId, params)
+      const [currentProject, { selectedDashboard, versions, saved }, sources] = await Promise.all([
+        this.projects.current(context), read.document, read.sources
+      ])
+      const { access, mode } = read
+      return { meta: { navigationTarget: dashboardNavigationTarget(context, true), access, mode, currentProject,
+        dashboards: [], selectedDashboard, pagination: { page: 1, pageSize: 1, hasMore: false }, sources,
+        ...(saved ? { saved: { ...saved, manifest: access.canEdit ? saved.manifest : publicDashboardManifest(saved.manifest) }, versions }
+          : { notice: 'not_published' as const }) } }
+    }
     const access = await this.service.access(context)
-    const currentProject = await this.projects.current(context)
-    // Explicit revision/version selections use the same precedence as openDocument.
-    const mode = params.newDashboard || params.draftRevision !== undefined ? 'draft'
-      : params.versionId ? 'published' : params.mode ?? (access.canReadDraft ? 'draft' : 'published')
-    if (mode === 'draft' && !access.canReadDraft) throw new ForbiddenException('DASHBOARD_DRAFT_ACCESS_DENIED')
-    const page = viewKey === DOCUMENT_VIEW_KEY ? { items: [], page: 1, pageSize: 1, hasMore: false } : await this.service.listPage(context, params.page, params.pageSize)
-    const selectedDashboard = params.artifactId
-      ? page.items.find(item => item.artifactId === params.artifactId) ?? await this.service.selectedSummary(context, params.artifactId)
-      : undefined
-    const versions = params.artifactId ? await this.service.history(context, params.artifactId) : undefined
-    const unavailable = params.artifactId && mode === 'published' && !params.versionId && !versions?.some(version => version.current)
-    const saved = !unavailable && params.artifactId ? await this.service.openDocument(context, params.artifactId, params.versionId, params.draftRevision, mode) : undefined
-    return { meta: { navigationTarget: dashboardNavigationTarget(context, viewKey === DOCUMENT_VIEW_KEY), access, mode, currentProject,
+    const mode = dashboardViewMode(params, access)
+    const pageRead = this.service.listPage(context, params.page, params.pageSize)
+    const historyRead = artifactId ? this.service.history(context, artifactId) : undefined
+    const needsCurrent = mode === 'published' && !params.versionId
+    const [currentProject, page, selectedDashboard, versions, saved, sources] = await Promise.all([
+      this.projects.current(context),
+      pageRead,
+      artifactId ? pageRead.then(page => page.items.find(item => item.artifactId === artifactId)
+        ?? this.service.selectedSummary(context, artifactId)) : undefined,
+      historyRead,
+      artifactId ? (async () => {
+        if (needsCurrent && !(await historyRead)?.some(version => version.current)) return undefined
+        return this.service.openDocument(context, artifactId, params.versionId, params.draftRevision, mode)
+      })() : undefined,
+      access.canEdit ? this.service.sources(context) : []
+    ])
+    const unavailable = artifactId && needsCurrent && !versions?.some(version => version.current)
+    return { meta: { navigationTarget: dashboardNavigationTarget(context, false), access, mode, currentProject,
       dashboards: page.items, selectedDashboard, pagination: { page: page.page, pageSize: page.pageSize, hasMore: page.hasMore },
-      sources: access.canEdit ? await this.service.sources(context) : [],
+      sources,
       ...(unavailable ? { notice: 'not_published' as const } : params.artifactId ? {
         saved: saved && { ...saved, manifest: access.canEdit ? saved.manifest : publicDashboardManifest(saved.manifest) }, versions } : {}) } }
   }

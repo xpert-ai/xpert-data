@@ -16,6 +16,7 @@ import { HtmlDashboardValidation } from './html-validation'
 import { resolveLibraryAssets } from './document-libraries'
 import { decodeDashboardPackage, encodeDashboardPackage, MAX_DASHBOARD_PACKAGE_BYTES } from './document-package'
 import { DASHBOARD_SHARE_KEY, dashboardSharingIssues } from './dashboard-sharing'
+import type { DashboardNavigation } from './dashboard-navigation'
 import type { DashboardAccess, DashboardMode } from './project'
 import { DASHBOARD_CONTENT_TYPE } from './content-type'
 import type { ConversationResourceQuery } from '@xpert-ai/contracts'
@@ -25,6 +26,13 @@ const RESOURCE_TYPE = 'live-dashboard'
 const MIME_TYPE = 'application/json'
 export type SaveProgress = (stage: string, completed: number, total: number) => Promise<void>
 export type SaveOptions = { requestId: string; progress?: SaveProgress }
+
+export function dashboardViewMode(target: DashboardNavigation, access: DashboardAccess): DashboardMode {
+  const mode = target.newDashboard || target.draftRevision !== undefined ? 'draft'
+    : target.versionId ? 'published' : target.mode ?? (access.canReadDraft ? 'draft' : 'published')
+  if (mode === 'draft' && !access.canReadDraft) throw new ForbiddenException('DASHBOARD_DRAFT_ACCESS_DENIED')
+  return mode
+}
 
 @Injectable()
 export class DashboardService {
@@ -216,6 +224,40 @@ export class DashboardService {
     const { dependencies, ...saved } = await this.openDocument(context, artifactId, versionId, draftRevision, mode)
     return saved
   }
+  /** One View request, one authorization decision. Never reuse this read across requests or actors. */
+  async prepareDocumentView(context: XpertResolvedViewHostContext, artifactId: string, target: DashboardNavigation) {
+    const access = await this.access(context)
+    const mode = dashboardViewMode(target, access)
+    return {
+      access, mode,
+      document: this.readDocumentView(context, access, artifactId, mode, target.versionId, target.draftRevision),
+      sources: access.canEdit ? this.runtime.require(AnalyticsRuntimeCapability).list(actor(context)) : []
+    }
+  }
+  private async readDocumentView(context: XpertResolvedViewHostContext, access: DashboardAccess, artifactId: string,
+    mode: DashboardMode, versionId?: string, draftRevision?: number) {
+    const artifacts = this.runtime.require(ArtifactsRuntimeCapability)
+    const artifact = await artifacts.getArtifact(artifactId)
+    assertOwned(context, artifact)
+    if (artifact.status !== 'active') throw new ForbiddenException('DASHBOARD_ARCHIVED')
+    // Editors can see the current draft title even when displaying an older published version.
+    const draft = access.canReadDraft ? this.runtime.require(ArtifactDraftsRuntimeCapability).get(artifactId) : Promise.resolve(null)
+    const history = artifacts.listArtifactVersions({ artifactId, status: 'active' })
+    const [selectedDashboard, versions, saved] = await Promise.all([
+      draft.then(value => access.canReadDraft || artifact.currentVersionId
+        ? this.pickerSummary(artifact, value ?? undefined, access) : undefined),
+      history.then(items => this.versionSummaries(artifact, items)),
+      (async () => {
+        const working = mode === 'draft' ? await draft : null
+        if (draftRevision !== undefined && working?.revision !== draftRevision) throw new ConflictException('DASHBOARD_DRAFT_CONFLICT')
+        if (working) return this.decodeDocument(context, artifact, working, working)
+        const items = await history
+        if (mode === 'published' && !versionId && !items.some(item => item.id === artifact.currentVersionId)) return undefined
+        return this.decodeDocument(context, artifact, versionId ? items.find(item => item.id === versionId) : artifact.currentVersion)
+      })()
+    ])
+    return { selectedDashboard, versions, saved }
+  }
   /** Trusted View transport only. Agent read tools receive locks, never megabytes of library code. */
   async openDocument(context: XpertResolvedViewHostContext, artifactId: string, versionId?: string, draftRevision?: number, mode: DashboardMode = 'draft') {
     const access = await this.access(context)
@@ -228,6 +270,10 @@ export class DashboardService {
     const draft = readDraft ? await this.runtime.require(ArtifactDraftsRuntimeCapability).get(artifactId) : null
     if (draftRevision !== undefined && draft?.revision !== draftRevision) throw new ConflictException('DASHBOARD_DRAFT_CONFLICT')
     const version = draft ?? (versionId ? (await artifacts.listArtifactVersions({ artifactId, status: 'active' })).find((item) => item.id === versionId) : artifact.currentVersion)
+    return this.decodeDocument(context, artifact, version, draft)
+  }
+  private async decodeDocument(context: XpertResolvedViewHostContext, artifact: ArtifactRecord,
+    version: ArtifactVersionRecord | ArtifactDraftRecord | null | undefined, draft?: ArtifactDraftRecord | null) {
     if (!version?.workspaceFileRef || version.mimeType !== MIME_TYPE) throw new BadRequestException('DASHBOARD_VERSION_UNAVAILABLE')
     const file = await this.runtime.require(WorkspaceFilesRuntimeCapability).readBuffer(version.workspaceFileRef)
     if (file.buffer.byteLength > MAX_DASHBOARD_PACKAGE_BYTES) throw new BadRequestException('DASHBOARD_MANIFEST_TOO_LARGE')
@@ -246,6 +292,9 @@ export class DashboardService {
     assertOwned(context, artifact)
     if (artifact.status !== 'active') throw new ForbiddenException('DASHBOARD_ARCHIVED')
     const versions = await artifacts.listArtifactVersions({ artifactId, status: 'active' })
+    return this.versionSummaries(artifact, versions)
+  }
+  private versionSummaries(artifact: ArtifactRecord, versions: ArtifactVersionRecord[]) {
     return versions.map(version => ({ ...summary(artifact, version), current: version.id === artifact.currentVersionId }))
       .sort((a, b) => (b.versionNumber ?? 0) - (a.versionNumber ?? 0))
   }
