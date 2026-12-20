@@ -28,11 +28,16 @@ for (const [id, global] of [['profit-atlas', 'ProfitAtlas'], ['customer-brief', 
   const source = `(function(){const style=document.createElement('style');style.textContent=${JSON.stringify(css)};document.head.append(style);\n${themeModules.join('\n')}\n${charts}\nwindow.${global}=Object.freeze({version:'1.0.0',enhanceSelect:enhanceDashboardSelect,charts:${global}Charts});})();`
   visualThemes.push({id, version: '1.0.0', global, source})
 }
+const decimal = await build({ configFile: false, root, logLevel: 'error', build: { write: false, target: 'es2022', minify: true,
+  lib: { entry: join(root, 'src/lib/decimal.ts'), name: 'DashboardDecimal', formats: ['iife'] } } })
+const decimalEntry = (Array.isArray(decimal) ? decimal : [decimal]).flatMap(output => output.output).find(item => item.type === 'chunk' && item.isEntry)
+if (!decimalEntry) throw Error('Missing DashboardDecimal bundle')
 const entries = [
   { id: 'echarts', version: echartsPackage.version, global: 'echarts', source: await readFile(join(echartsRoot, 'dist/echarts.min.js'), 'utf8') },
   { id: 'three', version: threePackage.version, global: 'THREE', source: chunk.code },
   { id: 'trend-workspace', version: '1.0.0', global: 'TrendWorkspace', source: themeSource },
-  ...visualThemes
+  ...visualThemes,
+  { id: 'decimal', version: '1.0.1', global: 'DashboardDecimal', source: decimalEntry.code }
 ].map(item => ({ ...item, format: 'classic-script', sha256: createHash('sha256').update(item.source).digest('hex') }))
 const files = { 'catalog.json': JSON.stringify(entries),
   'ECHARTS-LICENSE.txt': await readFile(join(echartsRoot, 'LICENSE'), 'utf8'),

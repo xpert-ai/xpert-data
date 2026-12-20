@@ -1,15 +1,16 @@
 # HTML / ECharts lifecycle example
 
-Use this lifecycle for one or several declared Bindings. It is a starting pattern,
-not a fixed page design. Replace the configuration with the exact IDs and field
-names from preview receipts, then implement the requested layout and renderers.
-Do not change the data source, add mock business rows, or copy the placeholder IDs.
+Use one complete Binding when a KPI, chart and table share filters. Replace the IDs
+with exact preview IDs. This example assumes one row per region and month, an
+optional region control defaulting to null, additive USD decimal strings in amount
+and int64 strings in units. Adapt the grain, measures, currency and layout. Never
+copy placeholder IDs or embed preview rows. Save with libraries `["echarts","decimal"]`.
 
-For one source, prefer one complete Dataset feeding the KPI, trend and detail table.
-For several sources, use a distinct binding.id / output.datasetId for each source;
-include every previewId in the save. The example assumes all Bindings share one
-optional string dimension parameter named `region`, defaulting to null. Adapt this
-explicit contract to the discovered parameters; never infer it from the filename.
+The region select starts empty. Only bindSelect creates All and the unique options,
+sets the selection and handles change. Never write options or select.value anywhere
+else. Reset by querying defaults. Refresh by Binding ID. For a shared filter across
+several Bindings or a fixed enum use the separate custom-select pattern in
+[html-runtime.md](html-runtime.md) without bindSelect.
 
 ```html
 <!doctype html>
@@ -18,87 +19,79 @@ explicit contract to the discovered parameters; never infer it from the filename
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-  body { margin: 0; padding: 24px; font-family: system-ui; }
-  header { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  .chart { width: 100%; height: 320px; }
-  td, th { padding: 8px; text-align: left; }
+  body { margin: 24px; font: 16px system-ui; color: #142940 }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0 }
+  #chart { width: 100%; min-width: 0; height: 300px }
+  .details { overflow-x: auto }
+  th, td { padding: 6px 16px; text-align: right }
 </style>
 </head>
 <body>
-<header><h1>Replace with the requested title</h1>
-  <label>区域 <select id="regionFilter" data-dashboard-control="region"></select></label>
-  <button id="refresh" type="button">刷新</button>
-</header>
-<main id="panels"></main>
+<label>区域 <select id="region" data-dashboard-control="region"></select></label>
+<button id="reset">重置</button>
+<button id="refresh">刷新</button>
+<p role="status">正在加载</p>
+<p>销售额 <output id="sales"></output> · 商品件数 <output id="units"></output></p>
+<div class="panel"><div id="chart"></div></div>
+<div class="details"><table>
+  <thead><tr><th>月份</th><th>销售额</th><th>商品件数</th></tr></thead>
+  <tbody></tbody>
+</table></div>
 <script>
 (async () => {
+  const bindingId = 'REPLACE_BINDING_ID';
   const live = window.xpertLiveArtifact;
-  const config = [
-    { id: 'REPLACE_BINDING_ID', label: 'Replace source label',
-      region: 'region', category: 'month', measure: 'net_sales', unit: 'CNY' }
-  ];
-  const select = document.getElementById('regionFilter');
-  const controls = { region: null };
-  const known = new Set();
-  const panels = new Map();
-  function addOption(value, label) {
-    const key = JSON.stringify(value);
-    if (known.has(key)) return;
-    known.add(key);
-    select.add(new Option(label, key));
-  }
-  addOption(null, '全部');
-  select.value = JSON.stringify(controls.region);
-  for (const entry of config) {
-    const section = document.createElement('section');
-    // Only static markup belongs in innerHTML. Received values use textContent.
-    section.innerHTML = '<h2></h2><p role="status"></p><div class="chart"></div><table><thead></thead><tbody></tbody></table>';
-    section.querySelector('h2').textContent = entry.label;
-    document.getElementById('panels').append(section);
-    const chartElement = section.querySelector('.chart');
-    const chart = window.echarts.init(chartElement, null, { renderer: 'svg' });
-    new ResizeObserver(() => chart.resize()).observe(chartElement);
-    const state = { status: section.querySelector('[role=status]'), chart, section };
-    panels.set(entry.id, state);
-    live.subscribe(entry.id, dataset => {
-      for (const row of dataset.rows) {
-        const value = row[entry.region];
-        if (typeof value === 'string') addOption(value, value);
-      }
-      // Preserve the full option set through filtered results and refreshes.
-      select.value = JSON.stringify(controls.region);
-      render(entry, state, dataset);
-    });
-  }
-  function showError(id, error) {
-    panels.get(id).status.textContent = `读取失败：${error.message || String(error)}`;
-  }
-  async function queryAll(refresh = false) {
-    await Promise.all(config.map(async entry => {
-      panels.get(entry.id).status.textContent = '加载中…';
-      try {
-        if (refresh) await live.refresh(entry.id);
-        else await live.query(entry.id, { ...controls });
-      } catch (error) { showError(entry.id, error); }
-    }));
-  }
-  select.addEventListener('change', () => {
-    controls.region = JSON.parse(select.value);
-    void queryAll();
-  });
-  document.getElementById('refresh').addEventListener('click', () => void queryAll(true));
-  await live.ready();
-  await queryAll();
+  const D = window.DashboardDecimal;
+  const select = document.getElementById('region');
+  const sales = document.getElementById('sales'), units = document.getElementById('units');
+  const body = document.querySelector('tbody'), status = document.querySelector('[role=status]');
+  const panel = document.getElementById('chart');
+  const chart = window.echarts.init(panel, null, {renderer:'svg'});
+  // The Workbench observes panel size and resizes this instance without a query.
+  // Keep the same container on filter, refresh, expand and collapse.
 
-  function render(entry, state, dataset) {
-    // REPLACE this body with the requested KPI, complete ECharts option and table.
-    // This explicit failure prevents saving an unfinished example as a dashboard.
-    throw new Error('Implement render(entry, state, dataset) using verified fields');
+  function clear(message) {
+    sales.textContent = units.textContent = '';
+    body.replaceChildren();
+    chart.clear();
+    status.textContent = message;
   }
+  function renderRows(rows, completeness) {
+    if (completeness.truncated || completeness.scope !== 'full_query_result') return clear('数据不完整');
+    if (!rows.length) return clear('暂无数据');
+    const groups = new Map();
+    for (const row of rows) {
+      if (!groups.has(row.month)) groups.set(row.month, []);
+      groups.get(row.month).push(row);
+    }
+    sales.textContent = D.usd(D.sum(rows, 'amount'));
+    units.textContent = D.format(D.sum(rows, 'units'), 0);
+    const months = [...groups.keys()].sort(); // verified YYYY-MM
+    const amounts = months.map(month => D.sum(groups.get(month), 'amount'));
+    body.replaceChildren();
+    months.forEach((month, index) => {
+      const tr = body.insertRow();
+      const quantity = D.sum(groups.get(month), 'units');
+      for (const text of [month, D.usd(amounts[index]), D.format(quantity, 0)])
+        tr.insertCell().textContent = text;
+    });
+    chart.setOption({
+      tooltip: { trigger:'item', formatter: item => D.usd(amounts[item.dataIndex]) },
+      xAxis: { type:'category', data:months }, yAxis: { type:'value', name:'USD' },
+      series: [{ name:'销售额', type:'bar', data:amounts.map(v => v === null ? null : Number(v)) }]
+    }, {notMerge:true});
+    status.textContent = '更新于 ' + new Date().toLocaleTimeString();
+  }
+
+  live.subscribe(bindingId, dataset => renderRows(dataset.rows, dataset.completeness));
+  select.addEventListener('xpert-query-error', () => clear('筛选失败'));
+  live.bindSelect(select, {bindingId, controlId:'region', fieldId:'region', allLabel:'全部区域'});
+  const { defaults } = await live.ready();
+  document.getElementById('refresh').onclick = () => live.refresh(bindingId).catch(() => clear('刷新失败'));
+  document.getElementById('reset').onclick = () => live.query(bindingId, defaults).catch(() => clear('重置失败'));
+  await live.query(bindingId, defaults);
 })().catch(error => {
-  const status = document.createElement('p');
-  status.textContent = `初始化失败：${error.message || String(error)}`;
-  document.body.append(status);
+  document.querySelector('[role=status]').textContent = '初始化失败';
   console.error(error);
 });
 </script>
@@ -106,24 +99,15 @@ explicit contract to the discovered parameters; never infer it from the filename
 </html>
 ```
 
-Implement `render` before saving:
-
-- Update KPI, ECharts and details together inside the subscription. Never render only
-  in `query().then(...)`: toolbar refresh also arrives through the subscription.
-- Use complete rows only for totals. Check `completeness.truncated` and scope; show
-  a partial-result warning instead of presenting a subset as a full total.
-- Aggregate repeated categories and preserve every grain dimension. Use exact decimal
-  arithmetic for money (for a verified two-decimal currency, integer minor units);
-  convert to Number only when safe for plotting. Do not sum an already aggregated total again.
-- Use `chart.setOption(completeOption, {notMerge:true})` including axes and the complete
-  series list with type/name/data. Derive active series and legend dimensions from
-  each received Dataset, including filtered results; do not keep excluded groups as
-  zero-valued series. Clear old rows/series when the result becomes empty.
-- Set the per-panel success time only when its dataset arrives. Display errors for
-  each panel and never label stale data as refreshed.
-- Keep the typed selection and listener above; do not also attach `bindSelect` or
-  parse a differently encoded value. Every affected Binding must receive the filter.
-
-Run `dashboard_test_filter` for each relevant preview, then save with all previewIds,
-matching controls and `libraries:["echarts"]`. A preflight error saves nothing;
-repair the same file and retry the domain save. Do not start over with a new Artifact.
+- Test at a narrow split pane, expand to full width and collapse again.
+  The plot should track the container width and keep the selected filter and data.
+  A DOCUMENT_CHART_RESIZE error means the plot is stale or the chart overflows its frame.
+  Check the flex/grid parents as well as the chart container.
+- Use the Dataset itself in subscribe, including on toolbar refresh. Clear stale results
+  when empty or incomplete. Replace chart axes and series together on every delivery.
+- Keep raw decimal strings until all rows in each group have been summed. Round each
+  displayed amount once. Plot numeric copies only. Use the exact totals for tooltips.
+  Never sum ratios, distinct counts or averages across groups.
+- Use verified previewIds and controls directly after a ready preparation. For custom
+  queries verify the real filter with dashboard_test_filter. On preflight failure
+  repair the same source and retry the save.

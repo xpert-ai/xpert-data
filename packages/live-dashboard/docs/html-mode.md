@@ -50,10 +50,12 @@ const live = window.xpertLiveArtifact
 live.bindSelect(document.querySelector('select'), {
   bindingId: 'sales', controlId: 'region', fieldId: 'region', allLabel: '全部区域'
 })
-live.subscribe('sales', dataset => render(dataset))
+live.subscribe('sales', dataset => renderRows(dataset.rows, dataset.completeness))
 await live.ready()
 await live.query('sales', { region: null })
 ```
+
+每次订阅成功，回调直接收到一个 Dataset。用 `dataset.rows` 同步重绘指标、图表和表格。旧版 `window.dataxLiveArtifact` 的 `update.ok` 和 `update.result.effect` 不适用于这里。单次查询失败由调用方捕获，共享筛选可用 `live.queryMany(bindingIds, controls)` 并按返回的 `failures` 标记失败面板。
 
 页面可以使用任意内联 HTML/CSS/JS、DOM/SVG/Canvas。字段、精度、粒度、单位和完整性来自 Dataset；业务事实不能硬编码在页面里。当前验收阶段开放网络资源，策略见 dashboard_libraries.online，包括 Tailwind CDN、字体、图片和 fetch/XHR。浏览器 CORS 和混合内容规则仍适用；eval、宿主 DOM、Web Storage 和自导航仍不开放。在线资源加载失败会阻止保存；建议固定版本，在线资源内容不纳入 Artifact 的不可变快照。宿主的查询权限检查独立于前端限制。
 

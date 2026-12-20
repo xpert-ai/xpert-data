@@ -46,6 +46,13 @@ test('an advertised Provider controls its own grammar, real previews verify choi
   assert.deepEqual(calls, [{ region: null }, { region: 'West' }])
   assert.equal(result.readyForHtml, true)
   assert.equal(result.status, 'ready')
+  let delivered
+  const attach = new Function('live', 'renderRows', result.htmlSubscription.code)
+  attach({ subscribe(id, listener) {
+    assert.equal(id, binding.id)
+    listener({ rows: result.rows, completeness: result.completeness })
+  } }, (...args) => { delivered = args })
+  assert.deepEqual(delivered, [result.rows, result.completeness])
   assert.deepEqual(result.checkedControls, ['region'])
   assert.deepEqual(result.optionsSources, [{ bindingId: 'chart', controlId: 'region', fieldId: 'region' }])
   assert.deepEqual(result.controls, [{ controlId: 'region', defaultValue: null, label: 'Region', type: 'string' }])

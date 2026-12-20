@@ -522,7 +522,14 @@ test('sandbox mutations require a receipt for the same file and exact bytes', as
   const path = opened.htmlPath
   s.files.set(path, Buffer.from('<html><body>Changed</body></html>'))
   await call('sandbox_edit_file', { file_path: path }, '{}', 'success', workspaceFileMutationMetadata)
-  const pending = async expected => s.middleware.wrapModelCall({ tools: [] }, async request => assert.equal(request.toolChoice, expected ? 'required' : undefined))
+  const pending = async expected => s.middleware.wrapModelCall({ tools: [] }, async request => {
+    assert.equal(request.toolChoice, expected ? 'required' : undefined)
+    if (expected) {
+      const { HTML_SAVE_GUIDANCE } = require('../dist/lib/html-guidance.js')
+      const text = request.systemMessage.content.map(block => block.text).join('\n')
+      assert.ok(text.lastIndexOf(HTML_SAVE_GUIDANCE) > text.indexOf('Unsaved files:'))
+    }
+  })
   await pending(true)
   await call('dashboard_update', {}, 'DRAFT_CONFLICT', 'error'); await pending(true)
   const output = { dashboard: { artifactId: s.saved.artifactId, draftRevision: 3, status: 'draft' },
@@ -679,7 +686,7 @@ test('repeated creation retries advance the cached draft revision for the same A
 test('Agent discovers frontend pins and saves only explicitly requested libraries', async () => {
   const s = setup(), { input, binding } = draft()
   const catalog = JSON.parse(await s.invoke('dashboard_libraries', {}))
-  assert.deepEqual(catalog.libraries.map(item => item.id), ['echarts', 'three', 'trend-workspace', 'profit-atlas', 'customer-brief'])
+  assert.deepEqual(catalog.libraries.map(item => item.id), ['echarts', 'three', 'trend-workspace', 'profit-atlas', 'customer-brief', 'decimal'])
   assert(catalog.libraries.every(item => !Object.hasOwn(item, 'source')))
   await s.invoke('dashboard_discover', { source: binding.source, providerId: binding.providerId })
   const preview = JSON.parse(await s.invoke('dashboard_preview', { binding }))

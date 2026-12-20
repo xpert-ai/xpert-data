@@ -43,6 +43,40 @@ For needs_input supply missing fields. For unsupported capabilities, custom expr
 editing, keep using `dashboard_preview` or `dashboard_preview_binding` and test real filters.
 A passing expectation with no verified selector is not proof that a dropdown works.
 
+## HTML chart sizing
+
+The Workbench can expand, collapse and resize a panel without a new Dataset.
+Use flexible chart containers with width:100%, min-width:0 and a positive height.
+Set min-width:0 on flex/grid cards and minmax(0,1fr) on flexible grid columns.
+Initialize ECharts once. The host observes the container and resizes the same instance.
+Never requery, rebuild a chart or reset filters to respond to a size change.
+
+## HTML subscription contract
+
+For `dashboard_create_html` and HTML `dashboard_update`, the page uses `window.xpertLiveArtifact`.
+Each success delivers **one Dataset directly** on initial query, filter changes and toolbar refresh.
+Use `live.subscribe(bindingId, dataset => renderRows(dataset.rows, dataset.completeness))`.
+Keep the arrow function. Passing renderRows directly would pass the whole Dataset as rows.
+Implement the renderer for the KPI, chart and table using the preview field IDs.
+Never test `update.ok` or extract `update.result.effect` here. Those belong to the separate
+`window.dataxLiveArtifact` bridge and would silently skip a successful Dataset.
+For a single Binding dimension start with an empty select. Call `live.bindSelect` once.
+It owns All, options, selection and change. Never also populate or listen to that select.
+For a shared or fixed-enum selector own the options and change handler without bindSelect.
+For decimal amounts include `"decimal"` in libraries. For additive USD use
+`DashboardDecimal.usd(DashboardDecimal.sum(rows,"Sales"))` with the real field ID.
+Keep full precision through each group and grand total. Convert only plot coordinates to Number.
+Handle errors outside the listener. See the [working lifecycle](references/html-lifecycle.md).
+For Xpert pages use the browser preflight built into `dashboard_create_html` or `dashboard_update`.
+Skip the separate native Data X Live Artifact reviewer and manifest checklist. They target the other SDK.
+Once verified, save the same source file directly and repair only reported issues in place.
+
+Populate dimension selects from verified output fields. A filter parameter alone never adds a
+field to the result. Prefer one complete query grouped by both the filter and display dimensions
+for additive metrics. Use the unfiltered rows for choices and combine by display category for
+the chart and table. Check a real option beyond All. Use the packaged echarts library without
+an additional CDN script.
+
 ## Quick start and examples
 
 When the user selects one of the three bundled CSV demos, call `analytics_definition_register` with only its exact `exampleId` and bind its returned immutable source version. For a first dashboard or a request for examples, read [examples/catalog.json](examples/catalog.json), [the shared workflow](examples/README.md), and only the selected recipe. Offer regional-sales (HTML regional comparison), sales-overview (HTML/ECharts), or production-quality (HTML/ECharts). Keep all files and drafts in the currently selected ChatKit Project. Explicit demo requests use labeled synthetic fixtures through a real registered file.table source; otherwise establish demo versus real data before writing. Never silently fill real-data gaps with sample values. Reuse existing authoring and draft tools; sample updates never overwrite existing dashboards.
@@ -134,9 +168,9 @@ upgrades, follow the theme's existing-Artifact procedure and keep saved bindings
 ## Create a new dashboard
 
 1. Call `dashboard_list_sources` before searching raw files, reading old scripts or creating transformations. For a named governed source, inspect that source/provider contract first; file-backed sources do not automatically require a script. Discover the authorized source and business schema. Validate the metric, period, grain, units and filters through real preview results; follow the data-validation reference.
-2. For HTML mode, read the HTML runtime reference and call `dashboard_libraries` before using ECharts, Three.js or online dependencies such as Tailwind CDN. Network access is temporarily unrestricted for functional acceptance, including CDN scripts/styles/fonts, images and fetch/XHR. Browser CORS and mixed-content rules still apply. Online URLs are not entries in the packaged `libraries` array; business data must still use saved Bindings and credentials must never be embedded in HTML. Write a complete HTML page using SandboxFile. First declare `const live = window.xpertLiveArtifact` inside the page script; `live` is not a host global. Then register `live.subscribe(bindingId, renderDataset)`, await `live.ready()`, then call `live.query(bindingId, typedControls)`. There is no `window.subscribe` or `window.__datasets`. Shared filters must query every affected Binding, not just call `bindSelect` for the first one.
+2. For HTML mode, read the HTML runtime reference and call `dashboard_libraries` before using ECharts, Three.js or online dependencies such as Tailwind CDN. Network access is temporarily unrestricted for functional acceptance, including CDN scripts/styles/fonts, images and fetch/XHR. Browser CORS and mixed-content rules still apply. Online URLs are not entries in the packaged `libraries` array; business data must still use saved Bindings and credentials must never be embedded in HTML. Write a complete HTML page using SandboxFile. First declare `const live = window.xpertLiveArtifact` inside the page script; `live` is not a host global. Register the Dataset listener above before the first query, await `live.ready()`, then call `live.query(bindingId, typedControls)` or `live.queryMany(bindingIds, typedControls)` for shared filters. There is no `window.subscribe` or `window.__datasets`. Shared filters must query every affected Binding, not just call `bindSelect` for the first one.
 3. Declare readable `sourceMetadata` for each Binding and `components` for each HTML KPI/chart/table/filter. Read [source inspection](references/source-inspection.md); preserve the mapping when updating HTML. Call `dashboard_create_html` with `title`, the relative `path`, verified `previewIds`, matching `controls` and the complete required `libraries` list. Standard charts instead use `dashboard_create`.
-4. Correct validation errors and retry the domain save. A file write, screenshot or `present_files` receipt does not save a live dashboard. Do not present the HTML as a static deliverable.
+4. Before saving, trace a preview row through each listener to the visible KPI, series or table. A successful query alone can leave placeholders on screen. Correct validation errors and retry the domain save. A file write, screenshot or `present_files` receipt does not save a live dashboard. Do not present the HTML as a static deliverable.
 5. Check the returned `dashboard.artifactId`, `dashboard.status: "draft"` and `dashboard.draftRevision`. The successful domain receipt opens/refreshes the Workbench preview.
 
 ### Standard dashboard layout

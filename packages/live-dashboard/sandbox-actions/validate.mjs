@@ -45,7 +45,15 @@ async function validateScenarios(input, context, hostPath, resources) {
 }
 
 async function validateScenario(input, context, hostPath, resources, scenario) {
-const errors = [], addError = value => { const message = String(value).slice(0, 300); if (errors.length < 16 && !errors.includes(message)) errors.push(message) }
+  const errors = []
+  const addError = value => {
+    const message = String(value).slice(0, 300)
+    if (/DASHBOARD_DECIMAL_EXPECTED_ROWS|\brows(?: is not iterable|\.(?:map|reduce|filter|forEach) is not a function)/i.test(message)) {
+      const hint = 'DOCUMENT_SUBSCRIPTION_ROWS: Check the listener before changing arithmetic. Use live.subscribe(bindingId, dataset => renderRows(dataset.rows, dataset.completeness)). A direct rows callback receives the Dataset object.'
+      if (!errors.includes(hint) && errors.length < 16) errors.push(hint)
+    }
+    if (errors.length < 16 && !errors.includes(message)) errors.push(message)
+  }
   const loadedResources = new Set()
   const page = await context.newPage()
   try {
@@ -62,6 +70,15 @@ const errors = [], addError = value => { const message = String(value).slice(0, 
   page.on('console', message => { if (message.type() === 'error') addError(message.text()) })
   await page.setContent('<!doctype html><html><head></head><body><iframe style="width:100%;height:850px"></iframe></body></html>')
   await page.addScriptTag({ path: hostPath })
+  if (scenario.type === 'refresh') {
+    const decimalIds = Object.values(input.datasets).flatMap(dataset =>
+      (dataset.fields ?? []).filter(field => field.logicalType === 'decimal' && field.role === 'measure').map(field => field.id))
+    if (decimalIds.length || input.html.includes('subscribe')) {
+      const diagnostics = await page.evaluate(({ html, decimalIds }) =>
+        DocumentHost.inlineDiagnostics(html, decimalIds), { html: input.html, decimalIds })
+      diagnostics.forEach(addError)
+    }
+  }
   await page.evaluate(input => {
     window.validation = { errors: [], requestedBindings: [], controlsByBinding: {} }
     const initialized = new Set()
@@ -117,6 +134,19 @@ const errors = [], addError = value => { const message = String(value).slice(0, 
     for (const url of resources) if (/^https?:/.test(url) && !loadedResources.has(url.split('#')[0]))
       addError(`DOCUMENT_RESOURCE_NOT_LOADED: ${url.split('?')[0]}. Network resources must load successfully before saving. Check the URL and connectivity, then retry.`)
   }
+  // A Set of interaction candidates alone hides duplicate UI values. Check the
+  // actual menu after rendering, selection changes and refresh, before deduping.
+  const checkOptions = async () => {
+    if (!frame || !input.parameters) return
+    const repeated = await frame.locator('select[data-dashboard-control]').evaluateAll(selects =>
+      selects.filter(select => {
+        const values = Array.from(select.options).filter(option => !option.matches(':disabled')).map(option => option.value)
+        return new Set(values).size !== values.length
+      }).map(select => select.getAttribute('data-dashboard-control')))
+    for (const id of repeated) addError(`DOCUMENT_SELECT_OPTIONS_DUPLICATE: ${id}. Use one option owner. With live.bindSelect start with an empty select and never add options, assign value or attach another change handler. For a custom select remove bindSelect and deduplicate by typed value.`)
+  }
+  await checkOptions()
+  if (frame && scenario.type === 'refresh') await checkChartWidths(page, frame, addError)
   // Exercise bounded native selects against the saved parameter contract; data remains the real default preview.
   // This detects invalid filter wiring, not the upstream effect of a filter or arbitrary custom controls.
   if (frame && input.parameters && scenario.type === 'select') {
@@ -143,6 +173,14 @@ const errors = [], addError = value => { const message = String(value).slice(0, 
         addError(`DOCUMENT_SELECT_OPTIONS_MISSING: ${controlId} has no enabled options. Populate the data select from verified values before interaction, or disable it when no choices are available.`)
         continue
       }
+      // A nullable "All" choice by itself used to skip the interaction check entirely.
+      // Preserve empty datasets and single-valued enums with a concrete default.
+      if (controlId && !alternatives.length && input.context.defaults[controlId] === null &&
+          Object.entries(input.parameters).some(([id, parameters]) =>
+            parameters.some(parameter => parameter.controlId === controlId) && input.datasets[id]?.rows?.length)) {
+        addError(`DOCUMENT_SELECT_OPTIONS_MISSING: ${controlId} only offers its null default despite nonempty data. Populate alternatives from verified dimension values. A parameter alone does not add a field to aggregate rows. Include the dimension in the preview output or use a separate options query.`)
+        continue
+      }
       if (!alternatives.length) continue
       for (const value of [...alternatives, original]) {
         const before = await page.evaluate(() => window.validation.controlsByBinding)
@@ -161,6 +199,7 @@ const errors = [], addError = value => { const message = String(value).slice(0, 
               !entries.some(entry => entry.controlId === key) || after[id]?.[key] === selected)
           }))
         }, { before, parameters: input.parameters }, { timeout: 1000 }).catch(() => {})
+        await checkOptions()
         const after = await page.evaluate(() => window.validation.controlsByBinding)
         // A shared control ID denotes one page-wide value. Independent filters need distinct IDs.
         for (const [bindingId, controls] of Object.entries(after)) {
@@ -186,6 +225,7 @@ const errors = [], addError = value => { const message = String(value).slice(0, 
   // second Dataset must not pass merely because the first query painted a page.
   await page.evaluate(() => window.documentHost.refresh())
   await page.waitForTimeout(300)
+  await checkOptions()
   const state = await page.evaluate(() => window.validation)
   state.errors.forEach(addError)
   const renderedTextLength = frame ? (await frame.locator('body').innerText()).trim().length : 0
@@ -198,6 +238,42 @@ const errors = [], addError = value => { const message = String(value).slice(0, 
     buttonCount: frame ? await frame.locator('button').count() : 0
   }
   } finally { await page.close() }
+}
+
+// Resize the iframe itself, as the Workbench does. A viewport-only check misses
+// pages that cache their initial canvas size or overflow a narrow grid column.
+async function checkChartWidths(page, frame, addError) {
+  const charts = frame.locator('[_echarts_instance_]')
+  if (!await charts.count()) return
+  const initial = await page.evaluate(() => document.querySelector('iframe').style.width)
+  for (const width of ['640px', initial]) {
+    await page.evaluate(value => { document.querySelector('iframe').style.width = value }, width)
+    // Let layout, ResizeObserver and batched chart.resize() run. Allow a short
+    // transition or debounce, but keep this probe within the existing Action budget.
+    for (let attempt = 0; attempt < 6; attempt++) {
+      await page.waitForTimeout(100)
+      const problems = await charts.evaluateAll(elements => elements.flatMap((el, index) => {
+        const chart = window.echarts?.getInstanceByDom?.(el)
+        if (!chart || chart.isDisposed() || !el.clientWidth || !el.clientHeight) return []
+        const css = getComputedStyle(el)
+        if (css.visibility === 'hidden') return []
+        const expected = el.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight)
+        const rendered = chart.getWidth()
+        const name = el.id || 'chart ' + (index + 1)
+        if (Math.abs(rendered - expected) > 2)
+          return [name + ' renders at ' + rendered + 'px inside ' + expected + 'px']
+        const rect = el.getBoundingClientRect()
+        // A fixed or min-content sized chart may grow together with its parent.
+        // Allow intentionally scrollable panels that do not widen the page.
+        if (rect.right > innerWidth + 2 && rect.left < innerWidth && document.documentElement.scrollWidth > innerWidth + 2)
+          return [name + ' exceeds the ' + innerWidth + 'px frame']
+        return []
+      }))
+      if (!problems.length) break
+      if (attempt === 5) for (const problem of problems)
+        addError('DOCUMENT_CHART_RESIZE: ' + problem + '. Give the chart width:100% and a positive height, set min-width:0 on flex/grid items, and let ECharts resize to its container. Remove fixed pixel widths.')
+    }
+  }
 }
 
 async function actionableButtons(frame) {

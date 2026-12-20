@@ -133,6 +133,17 @@ try {
   assert.equal(emptySelect.ok, false)
   assert(emptySelect.errors.some(error => error.includes('DOCUMENT_SELECT_OPTIONS_MISSING')))
   assert(!emptySelect.errors.some(error => error.includes('DOCUMENT_SELECT_RESTORE_FAILED')))
+  const allOnly = sharedHtml("select.add(new Option('All','null'));await live.query('sales',{});await live.query('totals',{});")
+  const missingDimension = await validateDocument({ ...sharedInput, html: allOnly,
+    datasets: { sales: { rows: [{ amount: 120 }] }, totals: { rows: [{ total: 120 }] } } }, browser, hostPath)
+  assert.equal(missingDimension.ok, false)
+  assert(missingDimension.errors.some(error => error.includes('DOCUMENT_SELECT_OPTIONS_MISSING: region')))
+  const noData = await validateDocument({ ...sharedInput, html: allOnly,
+    datasets: { sales: { rows: [] }, totals: { rows: [] } } }, browser, hostPath)
+  assert.equal(noData.ok, true, JSON.stringify(noData.errors))
+  const onlyDefault = await validateDocument({ ...enumInput,
+    html: selectHtml("select.add(new Option('7','7'));await live.query('sales',{});") }, browser, hostPath)
+  assert.equal(onlyDefault.ok, true, JSON.stringify(onlyDefault.errors))
   const disabledEmpty = await validateDocument({ ...enumInput, html: selectHtml("select.disabled=true;await live.query('sales',{});") }, browser, hostPath)
   assert.equal(disabledEmpty.ok, true, JSON.stringify(disabledEmpty.errors))
   const presentationEmpty = await validateDocument({ ...enumInput, html: selectHtml("await live.query('sales',{});").replace('data-dashboard-control="days"', 'data-dashboard-presentation') }, browser, hostPath)
@@ -154,35 +165,91 @@ try {
       const query=()=>Promise.all(ids.map(id=>live.query(id,Object.fromEntries(selects.map(select=>[select.id,Number(select.value)])))));
       ids.forEach(id=>live.subscribe(id,data=>document.querySelector('output').textContent=data.rows[0].amount));
       selects.forEach(select=>select.onchange=query);
-      document.querySelectorAll('button').forEach(button=>button.onclick=async()=>{for(let i=0;i<${repeats};i++)await query()});
+      document.querySelectorAll('button').forEach(button=>button.onclick=async()=>{
+        if (${repeats} === 1) return query();
+        // Vary a declared control so the SDK cannot coalesce identical in-flight queries.
+        await Promise.allSettled(Array.from({length:${repeats}}, (_, i) => {
+          selects[0].value=String(i % 4);
+          return query();
+        }));
+      });
       await query();
     })()</script></body></html>`
   const fanout = await validateDocument({ ...fanoutInput, html: fanoutHtml() }, browser, hostPath)
   assert.equal(fanout.ok, true, JSON.stringify(fanout.errors))
   assert.deepEqual(new Set(fanout.requestedBindings), new Set(fanoutIds))
-  const storm = await validateDocument({ ...fanoutInput, html: fanoutHtml(16) }, browser, hostPath)
+  // The SDK queues dispatches above 64/min. Exercise its separate 256-request admission cap.
+  const storm = await validateDocument({ ...fanoutInput, html: fanoutHtml(65) }, browser, hostPath)
   assert.equal(storm.ok, false)
   assert(storm.errors.some(error => error.includes('DOCUMENT_QUERY_LIMIT')))
   const libraries = JSON.parse(await readFile(new URL('../dist/libraries/catalog.json', import.meta.url)))
   const echarts = libraries.find(item => item.id === 'echarts'), three = libraries.find(item => item.id === 'three')
   const lifecycle = await readFile(new URL('../skills/live-dashboard/references/html-lifecycle.md', import.meta.url), 'utf8')
   const starter = lifecycle.match(/```html\n([\s\S]+?)\n```/)[1].replace('REPLACE_BINDING_ID', 'sales')
-  const unfinished = await validateDocument({ ...input, html: starter, dependencies: [echarts] }, browser, hostPath)
-  assert.equal(unfinished.ok, false)
-  assert(unfinished.errors.some(error => error.includes('Implement render')))
-  const implemented = starter.replace("throw new Error('Implement render(entry, state, dataset) using verified fields');",
-    "state.status.textContent=String(dataset.rows.length);state.chart.setOption({animation:false,xAxis:{type:'category',data:['Sales']},yAxis:{type:'value'},series:[{type:'bar',data:[Number(dataset.rows[0].amount)]}]},{notMerge:true});")
-  const lifecycleResult = await validateDocument({ ...input, html: implemented, dependencies: [echarts] }, browser, hostPath)
+  const decimal = libraries.find(item => item.id === 'decimal')
+  const starterInput = {
+    ...input, html: starter, dependencies: [echarts, decimal],
+    parameters: { sales: [{ controlId: 'region', type: 'string', required: false, defaultValue: null }] },
+    datasets: { sales: {
+      fields: [{ id: 'amount', logicalType: 'decimal', role: 'measure' }],
+      rows: [{ region: 'East', month: '2024-01', units: '120', amount: '1.005' },
+        { region: 'West', month: '2024-01', units: '0', amount: '2.003' }],
+      completeness: { scope: 'full_query_result', truncated: false }
+    } }
+  }
+  const lifecycleResult = await validateDocument(starterInput, browser, hostPath)
   assert.equal(lifecycleResult.ok, true, JSON.stringify(lifecycleResult.errors))
+  const badCallback = starter.replace('dataset => renderRows(dataset.rows, dataset.completeness)',
+    "rows => D.sum(rows, 'amount')")
+  const badRows = await validateDocument({ ...starterInput, html: badCallback }, browser, hostPath)
+  assert.equal(badRows.ok, false)
+  assert(badRows.errors.some(e => e.includes('DOCUMENT_SUBSCRIPTION_ROWS')), JSON.stringify(badRows.errors))
+  const duplicateCases = [
+    ['initial', 'true'],
+    ['filter', 'select.value === JSON.stringify("East")'],
+    ['refresh', '++deliveries === 2']
+  ]
+  for (const [phase, condition] of duplicateCases) {
+    const broken = starter.replace('function renderRows', 'let deliveries = 0; function renderRows')
+      .replace('const groups =', `if (${condition}) select.add(new Option("East", JSON.stringify("East"))); const groups =`)
+    const report = await validateDocument({ ...starterInput, html: broken }, browser, hostPath)
+    assert.equal(report.ok, false, phase)
+    assert(report.errors.some(e => e.includes('DOCUMENT_SELECT_OPTIONS_DUPLICATE')), JSON.stringify(report.errors))
+  }
+  const unsafe = starter.replace("D.usd(D.sum(rows, 'amount'))",
+    "rows.reduce((sum, row) => sum + parseFloat(row.amount), 0).toFixed(2)")
+  const precision = await validateDocument({ ...starterInput, html: unsafe }, browser, hostPath)
+  assert.equal(precision.ok, false)
+  assert(precision.errors.some(e => e.includes('DOCUMENT_DECIMAL_PRECISION')), JSON.stringify(precision.errors))
+  const visual = starter.replace('<table>', '<select data-dashboard-presentation><option value="a">A</option><option value="a">B</option></select><table>')
+  const visualResult = await validateDocument({ ...starterInput, html: visual }, browser, hostPath)
+  assert.equal(visualResult.ok, true, JSON.stringify(visualResult.errors))
   const chartHtml = `<html><body><output>Loading</output><div id="chart" style="width:600px;height:300px"></div><script>
     const chart=echarts.init(document.getElementById('chart'),null,{renderer:'svg'});
     const live=xpertLiveArtifact;live.subscribe('sales',d=>{chart.setOption({animation:false,xAxis:{type:'category',data:['Sales']},yAxis:{type:'value'},series:[{type:'bar',data:[Number(d.rows[0].amount)]}]});
     if(!document.querySelector('#chart svg path'))throw Error('ECHARTS_NOT_RENDERED');document.querySelector('output').textContent=d.rows[0].amount;});live.query('sales',{region:null});</script></body></html>`
   const chart = await validateDocument({ ...input, html: chartHtml, dependencies: [echarts] }, browser, hostPath)
   assert.equal(chart.ok, true, JSON.stringify(chart.errors))
+  const flexible = chartHtml.replace('width:600px', 'width:100%;min-width:0')
+  const resizeCases = [
+    ['responsive SVG with no authored resize listener', flexible, true],
+    ['fixed chart overflows collapsed panel', chartHtml.replace('width:600px', 'width:980px'), false],
+    ['stale SVG rejected after collapse', flexible.replace('const live=', 'chart.resize=()=>{};const live='), false],
+    ['stale SVG rejected only on re-expansion', flexible.replace('const live=',
+      'const fit=chart.resize.bind(chart);chart.resize=()=>{if(innerWidth<800)fit()};const live='), false],
+    ['responsive canvas after deferred chart creation', flexible
+      .replace(/const chart=.*?;/, 'let chart;')
+      .replace("chart.setOption", "chart ??= echarts.init(document.getElementById('chart'));chart.setOption")
+      .replace('#chart svg path', '#chart canvas'), true]
+  ]
+  for (const [name, candidate, expected] of resizeCases) {
+    const report = await validateDocument({ ...input, html: candidate, dependencies: [echarts] }, browser, hostPath)
+    assert.equal(report.ok, expected, name + ' ' + JSON.stringify(report.errors))
+    if (!expected) assert(report.errors.some(error => error.includes('DOCUMENT_CHART_RESIZE')), name)
+  }
   const missingLibrary = await validateDocument({ ...input, html: chartHtml }, browser, hostPath)
   assert.equal(missingLibrary.ok, false); assert(missingLibrary.errors.some(error=>error.includes('echarts')))
   const scene = await validateDocument({ ...input, dependencies: [three], html: html("const scene=new THREE.Scene();scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial()));if(scene.children.length!==1)throw Error('THREE_NOT_READY');live.subscribe('sales',d=>document.querySelector('output').textContent=d.rows[0].amount);live.query('sales',{region:null});") }, browser, hostPath)
   assert.equal(scene.ok, true, JSON.stringify(scene.errors))
-  console.log(JSON.stringify({ passed: ['real Dataset render', 'caught undeclared Binding blocks save', 'actionable control default mismatch', 'render callback exception blocks save', 'typed enum selects', 'Dataset options cannot replace enum values', 'numeric select must preserve number type', 'page-wide controls with multiple Bindings', 'every declared Binding initially queried', 'delayed initial panel supported', 'unfinished skill example blocks save', 'implemented skill lifecycle runs', 'refresh renderer failures block save', 'button refresh requires Binding ID', 'page refresh button runs', 'data select cannot only filter cached rows', 'native select intent must be explicit', 'presentation selects need no data query', 'shared filter cannot leave stale panels', 'shared filter fans out to every Binding', 'shared filter waits for delayed panels', 'independent filters use distinct IDs', 'filter must query a Binding that declares its control', ...parameterCases.map(entry => entry.name), 'disabled optgroup options skipped', 'empty enabled data select rejected', 'disabled empty select allowed', 'empty presentation select allowed', 'packaged ECharts renders SVG', 'missing library blocks save', 'packaged Three.js scene'] }))
+  console.log(JSON.stringify({ passed: [...resizeCases.map(([name]) => name), ...duplicateCases.map(([phase]) => 'duplicate data options blocked on ' + phase), 'rows listener receives actionable subscription diagnostic', 'unsafe decimal totals blocked', 'presentation-only duplicate values allowed', 'real Dataset render', 'caught undeclared Binding blocks save', 'actionable control default mismatch', 'render callback exception blocks save', 'typed enum selects', 'Dataset options cannot replace enum values', 'numeric select must preserve number type', 'page-wide controls with multiple Bindings', 'every declared Binding initially queried', 'delayed initial panel supported', 'shipped skill lifecycle runs with real Dataset callbacks', 'refresh renderer failures block save', 'button refresh requires Binding ID', 'page refresh button runs', 'data select cannot only filter cached rows', 'native select intent must be explicit', 'presentation selects need no data query', 'shared filter cannot leave stale panels', 'shared filter fans out to every Binding', 'shared filter waits for delayed panels', 'independent filters use distinct IDs', 'filter must query a Binding that declares its control', ...parameterCases.map(entry => entry.name), 'disabled optgroup options skipped', 'empty enabled data select rejected', 'All alone rejected for nonempty nullable filter', 'empty data supports All alone', 'single concrete default supported', 'disabled empty select allowed', 'empty presentation select allowed', 'packaged ECharts renders SVG', 'missing library blocks save', 'packaged Three.js scene'] }))
 } finally { await browser.close() }

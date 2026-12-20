@@ -388,6 +388,9 @@ importers:
       '@xpert-ai/plugin-shadcn-ui':
         specifier: workspace:*
         version: link:../shadcn-ui
+      acorn:
+        specifier: 8.19.0
+        version: 8.19.0
       echarts:
         specifier: 5.6.0
         version: 5.6.0

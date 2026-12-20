@@ -40,7 +40,7 @@ export const htmlPathSchema = workspaceRelativeFilePathSchema.refine(path => {
 }, 'Use a named HTML file such as dashboards/sales.html; .html alone is not a dashboard filename.')
   .describe('Workspace-relative HTML file created or edited with SandboxFile, for example dashboards/sales.html. Copy the complete htmlPath from dashboard_open when editing.')
 export const createHtmlToolSchema = createToolSchema.omit({ charts: true, tables: true, layout: true }).extend({ path: htmlPathSchema,
-  libraries: libraryRequestsSchema.optional().describe('Bundled IDs from dashboard_libraries. Omit for native SVG/Canvas/DOM; use echarts or three for charts. Optional: add exactly one visual theme (trend-workspace, profit-atlas, customer-brief) with echarts. Preserve the saved theme unless a change is requested.') }).strict()
+  libraries: libraryRequestsSchema.optional().describe('Bundled IDs from dashboard_libraries. Include decimal for DashboardDecimal exact totals, echarts or three for charts. Omit if no packaged libraries are used. Optional: add exactly one visual theme (trend-workspace, profit-atlas, customer-brief) with echarts. Preserve the saved theme unless a change is requested.') }).strict()
 export function parseObjectJson(text: string, field: 'requestJson' | 'binding.payloadJson' = 'requestJson') {
   const parsed = analyticsOptionsSchema.safeParse(parseJsonInput(text, field))
   if (!parsed.success) throw new Error(`DASHBOARD_INVALID_JSON: ${field} is valid JSON but must be an object matching the returned provider contract; arrays, null and scalar values are not accepted.`)

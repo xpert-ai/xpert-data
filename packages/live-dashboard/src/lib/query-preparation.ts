@@ -89,11 +89,18 @@ export function preparationReceipt(binding: AnalyticsBinding, checkedControls: s
     return { controlId: parameter.controlId, type: parameter.type, defaultValue: parameter.defaultValue ?? null,
       label: field?.label ?? parameter.controlId, ...(parameter.allowedValues ? { allowedValues: parameter.allowedValues } : {}) }
   })
+  const decimals = binding.output.fields.filter(f => f.logicalType === 'decimal' && f.role === 'measure').map(f => f.id)
   const ready = !truncated && controls.every(control => checkedControls.includes(control.controlId))
   return {
     status: ready ? 'ready' : 'incomplete', readyForHtml: ready, bindingId: binding.id, controls, checkedControls,
+    ...(ready ? { htmlSubscription: {
+      code: `live.subscribe(${JSON.stringify(binding.id).replace(/</g, '\\u003c')}, dataset => renderRows(dataset.rows, dataset.completeness));`,
+      usage: 'Copy this line before live.ready(). Define function renderRows(rows, completeness) for the KPI, chart and table. Never pass renderRows itself as the listener. The SDK sends a Dataset object.'
+    } } : {}),
+    ...(decimals.length ? { decimalMeasures: decimals, htmlAmounts:
+      `Include "decimal" in libraries. For additive fields use DashboardDecimal.format(DashboardDecimal.sum(rows, ${JSON.stringify(decimals[0])}), 2) or DashboardDecimal.usd(total) for USD. Group whole rows and use the same field ID on each group. For arrays of decimal strings use DashboardDecimal.sum(values) with no field ID.` } : {}),
     optionsSources: checkedControls.map(controlId => ({ controlId, bindingId: binding.id, fieldId: controlId })),
-    next: ready ? 'Use this previewId and controls directly. Do not preview again.' :
+    next: ready ? 'Use this previewId and controls directly. For a single Binding dimension dropdown, use only live.bindSelect on an empty select. It preserves choices on filter and refresh. Do not preview again.' :
       'Check completeness and verify missing selector sources before authoring. Use a separate options Binding if needed.'
   }
 }

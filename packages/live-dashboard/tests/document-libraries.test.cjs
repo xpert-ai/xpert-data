@@ -33,7 +33,7 @@ test('Artifact package retains original bytes after catalog upgrade/removal and 
 
 test('catalog offers independent optional themes and rejects mixed theme requests', async () => {
   const catalog = await bundledLibraries()
-  assert.deepEqual(catalog.map(item => item.id), ['echarts','three','trend-workspace','profit-atlas','customer-brief'])
+  assert.deepEqual(catalog.map(item => item.id), ['echarts','three','trend-workspace','profit-atlas','customer-brief','decimal'])
   for (const [id,global] of [['profit-atlas','ProfitAtlas'],['customer-brief','CustomerBrief']]) {
     const locks = await libraryLocks(['echarts',id]), assets = await resolveLibraryAssets(locks)
     assert.equal(locks[1].version,'1.0.0'); assert.equal(locks[1].global,global)

@@ -27,7 +27,14 @@ class PreviewPage {
     const document = { querySelector: selector => selector === 'iframe' ? frame : {} }
     const frame = { ownerDocument: document, setAttribute() {}, contentWindow: {} }
     document.defaultView = { addEventListener() {}, removeEventListener() {} }
-    Object.defineProperty(frame, 'srcdoc', { set() { page.pending.push(() => page.queryAll()) } })
+    let srcdoc
+    Object.defineProperty(frame, 'srcdoc', {
+      get() { return srcdoc },
+      set(value) {
+        if (!srcdoc) page.pending.push(() => page.queryAll())
+        srcdoc = value
+      }
+    })
     this.scope = vm.createContext({
       crypto: webcrypto, AbortController, setTimeout, clearTimeout, URL, TextEncoder, window: {}, document,
       // All scenarios stay in the same wall-clock rate window; no clock reset bypass.
@@ -102,6 +109,8 @@ class PreviewPage {
   locator(selector) {
     const page = this
     const names = Object.keys(this.input.context.defaults)
+    if (selector === '[_echarts_instance_]') return { count: async () => 0 }
+    if (selector === 'select[data-dashboard-control]') return { evaluateAll: async () => [] }
     if (selector === 'body') return { innerText: async () => 'Sales dashboard' }
     if (selector === 'script[src], link[rel~="stylesheet"][href]') return { evaluateAll: async () => [] }
     return {
