@@ -72,6 +72,7 @@
   "tool.libraries": "Discover dashboard libraries",
   "tool.sources": "List analytics sources",
   "tool.discover": "Inspect business data",
+  "tool.prepareQuery": "Prepare and verify dashboard query",
   "tool.preview": "Verify dashboard data",
   "tool.verifyDataset": "Verify registered dataset",
   "tool.create": "Save live dashboard",

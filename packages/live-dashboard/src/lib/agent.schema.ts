@@ -1,3 +1,4 @@
+import { parameterColumnAliases } from './binding-parameters'
 import { MAX_DASHBOARD_BINDINGS } from './capacity'
 import { z } from 'zod/v3'
 import type { AnalyticsDiscoveryResult } from '@xpert-ai/contracts'
@@ -13,7 +14,7 @@ const agentControlsSchema = z.array(dashboardSchema.innerType().shape.controls.e
   defaultValue: dashboardSchema.innerType().shape.controls.element.shape.defaultValue.unwrap()
     .describe('Required: copy the verified Binding parameter defaultValue, including explicit null for an all-values filter.')
 })).max(24)
-export const discoverToolSchema = z.object({ source: analyticsSourceRefSchema, providerId: z.string().min(1).max(160),
+export const discoverToolSchema = z.object({ source: jsonEncodedSchema(analyticsSourceRefSchema, { maxChars: 1024 }), providerId: z.string().min(1).max(160),
   requestJson: objectJson.default('{}').describe('JSON text. Start with "{}"; then JSON.stringify the returned inspectRequest/nextRequest directly. Do not wrap it in inspectRequest.') }).strict()
 export const agentBindingSchema = analyticsBindingObjectSchema.omit({ payload: true, id: true, operation: true, contractVersion: true }).extend({
   parameters: z.array(analyticsBindingObjectSchema.shape.parameters.element.omit({ controlId: true })).max(24),
@@ -31,7 +32,7 @@ export const createToolSchema = dashboardSchema.innerType().omit({ schema: true,
   tables: jsonEncodedSchema(dashboardSchema.innerType().shape.tables),
   sourceMetadata: jsonEncodedSchema(dashboardSchema.innerType().shape.sourceMetadata.unwrap()).optional(),
   components: jsonEncodedSchema(dashboardSchema.innerType().shape.components.unwrap()).optional(),
-  previewIds: jsonEncodedSchema(z.array(z.string().min(1)).min(1).max(MAX_DASHBOARD_BINDINGS).describe('Exact current-run previewId receipts from successful dashboard_preview or dashboard_preview_binding calls. For updates, changed bindings upsert by stable binding.id; omitted bindings remain. Keep every intended changed/new binding receipt when retrying a failed save. Do not repeat bindings.'))
+  previewIds: jsonEncodedSchema(z.array(z.string().min(1)).min(1).max(MAX_DASHBOARD_BINDINGS)).describe('Copy each current-run previewId from dashboard_prepare_query (status ready), dashboard_preview, dashboard_preview_binding, or a successful dashboard_preview_batch item. Reuse a ready receipt directly with the same Binding and default controls. Preview again after changing either. On update, include every new or changed binding once by stable binding.id. Omitted bindings remain. Keep these receipts when retrying a failed save.')
 }).strict()
 export const htmlPathSchema = workspaceRelativeFilePathSchema.refine(path => {
   const name = path.split('/').at(-1) ?? ''
@@ -47,7 +48,11 @@ export function parseObjectJson(text: string, field: 'requestJson' | 'binding.pa
 }
 export function fromAgentBinding(input: z.infer<typeof agentBindingSchema>, contract: AnalyticsDiscoveryResult['queryContract']) {
   const { payloadJson, ...binding } = input
+  const payload = parseObjectJson(payloadJson, 'binding.payloadJson')
+  const aliases = parameterColumnAliases(payload)
   return analyticsBindingSchema.parse({ ...binding, id: input.output.datasetId,
     operation: contract.operation, contractVersion: contract.contractVersion,
-    parameters: input.parameters.map(parameter => ({ ...parameter, controlId: parameter.name })), payload: parseObjectJson(payloadJson, 'binding.payloadJson') })
+    // Provider parameter names remain stable in the payload. Use the source column as
+    // the dashboard control when the provider query names a filter like hotel_filter.
+    parameters: input.parameters.map(parameter => ({ ...parameter, controlId: aliases.get(parameter.name) || parameter.name })), payload })
 }

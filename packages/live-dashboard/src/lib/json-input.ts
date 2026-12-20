@@ -1,4 +1,4 @@
-type JsonInputField = 'requestJson' | 'binding.payloadJson' | 'bindingJson'
+type JsonInputField = 'requestJson' | 'binding.payloadJson' | 'bindingJson' | 'intentJson'
 
 /** Report syntax locations without echoing query text or native errors containing input fragments. */
 export function parseJsonInput(text: string, field: JsonInputField): unknown {

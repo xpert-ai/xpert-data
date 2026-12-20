@@ -36,6 +36,7 @@ import { dashboardDelivery } from './dashboard-delivery'
 import { emitDashboardCard } from './resource-card'
 import { dashboardIcon } from './dashboard-icon'
 import { createPreviewRetryGuard } from './preview-retry'
+import { PREPARE_GUIDANCE, preparationReceipt, queryPreparation } from './query-preparation'
 import { dashboardPromptWorkflows } from './prompt-workflows'
 import { parseJsonInput } from './json-input'
 
@@ -81,9 +82,11 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       if (listedSources && !listedSources.some(source => sameAnalyticsResource(source.source, input.source) && source.providers.some(provider => provider.id === input.providerId)))
         throw new Error(`DASHBOARD_SOURCE_SELECTION_INVALID: copy an exact source/providerId pair from dashboard_list_sources; do not invent or combine IDs. Known pairs: ${JSON.stringify(listedSources.map(source => ({ source: source.source, name: source.name, providerIds: source.providers.map(provider => provider.id) })))}. Refresh the list if the source changed. Initial requestJson is "{}"; then follow inspectRequest/nextRequest.`)
     }
+    const preparation = queryPreparation()
     const discover = async (input: Parameters<DashboardService['discover']>[1]) => {
       assertSourceSelection(input)
       const result = await this.service.discover(scope, input)
+      preparation.observe(input, result)
       discovered.set(`${analyticsSourceKey(input.source)}/${input.providerId}`, result.queryContract)
       return result
     }
@@ -106,18 +109,27 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
     // Keep distinct creation intents separate even when their contents match.
     const candidates = new Map<string, { id: string; requestId: string }>()
     const creating = new Map<string, { key: string; result: Promise<string> }>()
-    const preview = async (binding: AnalyticsBinding) => {
+    const preview = async (binding: AnalyticsBinding, prepare = false) => {
       const contract = await ensureContract(binding)
       validateAnalyticsPayload(binding.payload, contract.payloadSchema)
-        const controls = Object.fromEntries(binding.parameters.map((parameter) => [parameter.controlId, parameter.defaultValue ?? null]))
-        const dataset = await this.service.preview(scope, { binding, controls })
-        const previewId = previewKey(binding, controls)
-        if (previews.size >= 256 && !previews.has(previewId)) throw new Error('DASHBOARD_PREVIEW_LIMIT')
-        previews.set(previewId, binding)
-        const rows = dataset.rows.slice(0, 20)
-        while (Buffer.byteLength(JSON.stringify(rows)) > 32000) rows.pop()
-        return JSON.stringify({ ...dataset, previewId, bindingJson: JSON.stringify(binding), rows, validation: filterEvidence.requirements(binding, previewId, rows), preview: { displayedRows: rows.length,
-          omittedRows: dataset.rows.length - rows.length, note: 'Display sample only; completeness describes the full bounded query. Verify business semantics before create.' } })
+      const controls = Object.fromEntries(binding.parameters.map((parameter) => [parameter.controlId, parameter.defaultValue ?? null]))
+      const dataset = await this.service.preview(scope, { binding, controls })
+      const previewId = previewKey(binding, controls)
+      if (previews.size >= 256 && !previews.has(previewId)) throw new Error('DASHBOARD_PREVIEW_LIMIT')
+      previews.set(previewId, binding)
+      const rows = dataset.rows.slice(0, 20)
+      while (Buffer.byteLength(JSON.stringify(rows)) > 32000) rows.pop()
+      const receipt = prepare ? preparationReceipt(binding,
+        await filterEvidence.verifySelectors(binding, previewId, dataset.completeness.truncated ? [] : dataset.rows),
+        dataset.completeness.truncated) : {}
+      return JSON.stringify({ ...dataset, previewId, bindingJson: JSON.stringify(binding), rows,
+        validation: filterEvidence.requirements(binding, previewId, rows), ...receipt,
+        preview: {
+          displayedRows: rows.length, omittedRows: dataset.rows.length - rows.length,
+          note: 'Display sample only; completeness describes the full bounded query. Verify business semantics before create.',
+          ...(binding.providerId === 'file.table' ? { metrics: 'Check the aggregate operation, not its alias. A sum is a total even when named avg. For a mean divide the sum by the count of non-null values of that column at the same grain, with an empty state for zero count. Keep source units unless an explicit scale is documented. Never assume monetary amounts are cents.' } : {})
+        }
+      })
     }
     const resolvePreviews = (previewIds: string[]) => previewIds.map(id => {
         const binding = previews.get(id)
@@ -252,7 +264,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       const delivery = dashboardDelivery(request.messages)
       const result = await handler({ ...request, ...(evidence.pending || activeRequests.size ? { toolChoice: 'required' as const } : {}), ...(exhausted ? { tools: [] } : {}), systemMessage: new SystemMessage({ content: [
         ...(typeof request.systemMessage?.content === 'string' ? [{ type: 'text' as const, text: request.systemMessage.content }] : request.systemMessage?.content ?? []),
-        { type: 'text', text: `Current dashboard authoring limit: ${this.service.maxBindings} Bindings (storage maximum 64). Shared charts may reuse one Binding; independent filter-option queries count too. Preview in batches, preserving each receipt and filter check.\n` + EXAMPLE_SOURCE_GUIDANCE + '\n' + DASHBOARD_GUIDANCE + '\n' + ANALYSIS_SCENE_GUIDANCE + (editing.current() ? `\nCurrent editing target: ${JSON.stringify(editing.current())}. Use this identity for requested edits. A selected dashboard alone requires no tool call.` : '') + (delivery ? '\n' + delivery.guidance : '') + '\n' + DEFINITION_GUIDANCE + '\n' + HTML_DASHBOARD_GUIDANCE + '\n' + HTML_QUERY_ROUNDS + '\n' + EDITING_GUIDANCE + (activeRequests.size ? `\nDurable save requests pending: ${JSON.stringify([...activeRequests])}. Keep calling dashboard_wait_request with the returned requestId and cursor until terminal. Do not resubmit or claim saved before a dashboard receipt. On a later conversation use dashboard_get_request to recover.` : '') + (evidence.pending ? `\nDashboard changes are pending without a matching draft save receipt. Unsaved files: ${JSON.stringify(evidence.pendingPaths)}. Continue reading/repairing and call dashboard_create_html or dashboard_update with the exact file path; do not finish or claim it was saved. When abandoning earlier unsaved HTML creation candidates, explicitly pass their exact paths as supersedesPaths to dashboard_create or dashboard_create_html, matching the requested presentation mode. If a standard dashboard is already saved, repeat dashboard_create with the same definition/previewIds and supersedesPaths; do not create an unwanted HTML dashboard. This only abandons those candidates after a successful save; it never discards another Artifact editing copy.` : '') + (options.allowedFinalProviders ? `\nThis Assistant requires every saved dashboard binding to use one of these providers: ${options.allowedFinalProviders.join(', ')}. Other providers may be previewed only as upstream inputs. Do not save a direct-source substitute.` : '') + (exhausted ? '\nThe dashboard tool budget is exhausted. Stop calls; report only saved receipts or explain the concrete blocker truthfully.' : '') }
+        { type: 'text', text: `Current dashboard authoring limit: ${this.service.maxBindings} Bindings (storage maximum 64). Shared charts may reuse one Binding; independent filter-option queries count too. Preview in batches, preserving each receipt and filter check.\n` + PREPARE_GUIDANCE + '\n' + EXAMPLE_SOURCE_GUIDANCE + '\n' + DASHBOARD_GUIDANCE + '\n' + ANALYSIS_SCENE_GUIDANCE + (editing.current() ? `\nCurrent editing target: ${JSON.stringify(editing.current())}. Use this identity for requested edits. A selected dashboard alone requires no tool call.` : '') + (delivery ? '\n' + delivery.guidance : '') + '\n' + DEFINITION_GUIDANCE + '\n' + HTML_DASHBOARD_GUIDANCE + '\n' + HTML_QUERY_ROUNDS + '\n' + EDITING_GUIDANCE + (activeRequests.size ? `\nDurable save requests pending: ${JSON.stringify([...activeRequests])}. Keep calling dashboard_wait_request with the returned requestId and cursor until terminal. Do not resubmit or claim saved before a dashboard receipt. On a later conversation use dashboard_get_request to recover.` : '') + (evidence.pending ? `\nDashboard changes are pending without a matching draft save receipt. Unsaved files: ${JSON.stringify(evidence.pendingPaths)}. Continue reading/repairing and call dashboard_create_html or dashboard_update with the exact file path; do not finish or claim it was saved. When abandoning earlier unsaved HTML creation candidates, explicitly pass their exact paths as supersedesPaths to dashboard_create or dashboard_create_html, matching the requested presentation mode. If a standard dashboard is already saved, repeat dashboard_create with the same definition/previewIds and supersedesPaths; do not create an unwanted HTML dashboard. This only abandons those candidates after a successful save; it never discards another Artifact editing copy.` : '') + (options.allowedFinalProviders ? `\nThis Assistant requires every saved dashboard binding to use one of these providers: ${options.allowedFinalProviders.join(', ')}. Other providers may be previewed only as upstream inputs. Do not save a direct-source substitute.` : '') + (exhausted ? '\nThe dashboard tool budget is exhausted. Stop calls; report only saved receipts or explain the concrete blocker truthfully.' : '') }
       ] }) })
       if ((evidence.pending || activeRequests.size) && result && !result.tool_calls?.length) throw new Error('DASHBOARD_SAVE_NOT_CONFIRMED: the model stopped without a successful draft save receipt.')
       const verified = delivery?.verifiedDraft
@@ -282,6 +294,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         tool(async ({ requestId }, config) => observeRequest(await this.saveRequests!.get(scope, requestId), config), {
           name: 'dashboard_get_request', metadata: { toolDisplay: { tool: 'dashboard_get_request', activity: { kind: 'task', action: 'read' } }, toolName: copy('tool.status') }, description: 'Recover a prior durable save by its requestId. Do not submit duplicate work after reconnecting.', schema: saveRequestSchema })
       ] : []),
+      preparation.createTool(discover, binding => preview(binding, true)),
       filterEvidence.tool,
       tool(async ({ items }: { items: Array<z.infer<typeof filterTestSchema>> }) => JSON.stringify({ results: await boundedMap(items, async (item, index) => {
         try { return { index, status: 'succeeded', result: await previewRetries.attempt('dashboard_test_filter', item, () => filterEvidence.tool.invoke(item)) } }
@@ -365,14 +378,15 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       }),
       tool(async (input: z.infer<typeof discoverToolSchema>) => {
         const parsed = { source: input.source, providerId: input.providerId, request: parseObjectJson(input.requestJson) }
-        return JSON.stringify(await discover(parsed))
+        const result = await discover(parsed)
+        return JSON.stringify({ ...preparation.guidance(parsed, result), ...result })
       }, { name: 'dashboard_discover', description: 'Discover provider-owned business metadata. Start requestJson="{}" then serialize inspectRequest/nextRequest. Inspect dataset fields, comments, measures and native query format before preview.',
         schema: discoverToolSchema, verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_discover', activity: { kind: 'data', action: 'discover' } }, toolName: copy('tool.discover') } }),
       tool(async (input: z.infer<typeof previewToolSchema>) => {
         const contract = await ensureContract(input.binding)
         const binding = fromAgentBinding(input.binding, contract)
         return preview(binding)
-      }, { name: 'dashboard_preview', description: 'Run one read-only binding using parameters[].defaultValue. Automatically discovers the source/provider query contract when absent in this run; use dashboard_discover to inspect business metadata or repair invalid queries. Returns validated Dataset fields, first 20 rows, full query completeness and audit. Required before create; changes to binding/defaults require another preview.',
+      }, { name: 'dashboard_preview', description: 'Advanced custom query. For new queries prefer dashboard_prepare_query if advertised. Run one read-only binding using parameters[].defaultValue. Automatically discovers the source/provider query contract when absent in this run; use dashboard_discover to inspect business metadata or repair invalid queries. Returns validated Dataset fields, first 20 rows, full query completeness and audit. Reuse the previewId from a ready dashboard_prepare_query result. Preview again only if the binding or defaults change. For file.table outputs, count is non-null int64, sum is nullable with the input type (int64 sums become decimal). Use the aggregate alias as sourceField. Keep dropdown dimensions in groupBy, select and output if deriving options from those rows.',
         schema: previewToolSchema, verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_preview', activity: { kind: 'data', action: 'query' } }, toolName: copy('tool.preview') } }),
       tool(async ({ bindingJson, exampleQuery }) => {
         if (bindingJson !== undefined && exampleQuery === undefined)

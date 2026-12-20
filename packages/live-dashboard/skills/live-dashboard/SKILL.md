@@ -7,6 +7,42 @@ description: Create and continuously edit saved live dashboards, including free-
 
 Use the platform SandboxFile tools to author source files. Use the dashboard tools to validate and save the business document. This skill belongs to the Live Dashboard plugin; data-source-specific query formats remain owned by each provider.
 
+## Provider-prepared queries
+
+For a new dashboard first discover the exact source and provider. When a dataset advertises
+`metadata.queryPreparation`, use `dashboard_prepare_query` with the discovered source,
+providerId, metadata.queryPreparation.datasetId (otherwise item.id) and the Provider's intent encoded as intentJson.
+It prepares the Binding, runs the default preview and checks real non-null selector values.
+A ready result is already a preview receipt. Reuse its previewId, bindingId, controls and
+optionsSources directly. Never re-declare the query fields, parameters or aliases by hand.
+
+For a semantic model, first check the dashboard_discover result for prepareArguments.
+If available, pass these directly to dashboard_prepare_query and add intentJson.
+Otherwise call dashboard_discover again with the same source and providerId and
+the returned inspectRequest as requestJson. Stay in this data source throughout.
+Do not query uose tools for this workflow. Ontology MCP has separate grants and
+cannot provide a Binding target for the selected dashboard source. When
+`sql.query_cube_slice` advertises preparation, copy its queryPreparation.datasetId (the
+cube reference). Use exact analysisContract names, for example
+`{"id":"summary","dimensions":["Category"],"measures":["Sales"],"filters":[{"column":"Region"}]}`.
+Measures are strings. Use only published filterable dimensions. For sums, one complete
+result grouped by display and filter dimensions supplies totals, options and details.
+Keep decimal and int64 strings exact when aggregating. Never sum distinct counts or
+ratios across groups. Query those at the requested grain. Do not repeat query-schema
+or dashboard_preview after a ready preparation.
+
+For a file.table dashboard with additive measures use one complete result. For example,
+`{"id":"orders","dimensions":["channel"],"measures":[{"id":"orders_n","operation":"count"},{"id":"sales_sum","operation":"sum","column":"sales"}],"filters":[{"column":"region"}]}`
+returns rows per channel AND region. Replace every example key from discovery. Let bindSelect collect
+options on the initial unfiltered delivery for a single Binding. On each delivery combine rows by channel for
+the chart/table and sum across rows for totals. Use sums divided by matching non-null counts
+for means. No extra totals or options query is needed for this grain.
+
+If the result is incomplete, resolve missing selector evidence or truncation before authoring.
+For needs_input supply missing fields. For unsupported capabilities, custom expressions or
+editing, keep using `dashboard_preview` or `dashboard_preview_binding` and test real filters.
+A passing expectation with no verified selector is not proof that a dropdown works.
+
 ## Quick start and examples
 
 When the user selects one of the three bundled CSV demos, call `analytics_definition_register` with only its exact `exampleId` and bind its returned immutable source version. For a first dashboard or a request for examples, read [examples/catalog.json](examples/catalog.json), [the shared workflow](examples/README.md), and only the selected recipe. Offer regional-sales (HTML regional comparison), sales-overview (HTML/ECharts), or production-quality (HTML/ECharts). Keep all files and drafts in the currently selected ChatKit Project. Explicit demo requests use labeled synthetic fixtures through a real registered file.table source; otherwise establish demo versus real data before writing. Never silently fill real-data gaps with sample values. Reuse existing authoring and draft tools; sample updates never overwrite existing dashboards.
@@ -16,6 +52,8 @@ For enterprise BI, offer [Superstore](examples/superstore/README.md): three full
 When `dashboard_open` or `dashboard_history` returns `selection_required`, display its message and wait for the user to select a dashboard. This is a normal empty-selection state: do not retry, restore a target from conversation history, or create a replacement.
 
 ## Avoid preventable retries
+
+For a mean, confirm the aggregation and units in the source. An alias such as `avg_price` cannot change a sum into an average. For `file.table` divide the sum by the non-null count of that field at the same grain, handle zero count and retain the documented units. Do not assume prices are in cents.
 
 Build queries from the fields returned by discovery. Use declared aggregate aliases for outputs. Derive display metrics from complete results at the correct grain when the provider cannot compute them directly. On a preview error, correct the indicated field and preserve the requested filters.
 

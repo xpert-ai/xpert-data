@@ -1,3 +1,4 @@
+import { parameterColumnAliases } from './binding-parameters'
 import { createHash } from 'node:crypto'
 import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable } from '@nestjs/common'
 import { ArtifactContentRuntimeCapability, ArtifactDraftsRuntimeCapability, ArtifactsRuntimeCapability, WorkspaceFilesRuntimeCapability, XPERT_RUNTIME_CAPABILITIES_TOKEN,
@@ -6,11 +7,56 @@ import type { XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import { z } from 'zod/v3'
 import { analyticsSourceRefSchema } from '@xpert-ai/plugin-sdk/analytics'
 import { DashboardService, PLUGIN_NAME, projectId } from './dashboard.service'
-import { datasetDefinitionSchema, datasetSaveSchema, type DatasetRecord } from './dataset.schema'
+import { datasetDefinitionSchema, datasetSaveSchema, type DatasetDefinition, type DatasetRecord } from './dataset.schema'
 
 export const DATASET_RESOURCE_TYPE = 'live-dashboard-dataset'
 const MAX_BYTES = 200_000
 const prefix = (context: XpertResolvedViewHostContext) => projectId(context) ? `project/${projectId(context)}/` : `agent/${context.hostId}/`
+
+function valueType(value: unknown): 'string' | 'number' | 'boolean' {
+  if (typeof value === 'number') return 'number'
+  if (typeof value === 'boolean') return 'boolean'
+  return 'string'
+}
+function normalizeDefinition(input: DatasetDefinition): DatasetDefinition {
+  const sourceBinding = input.binding
+  const aliases = parameterColumnAliases(sourceBinding.payload)
+  const controls = { ...input.controls }
+  const parameters = sourceBinding.parameters.map(parameter => {
+    const alias = aliases.get(parameter.name)
+    const controlId = Object.prototype.hasOwnProperty.call(controls, parameter.controlId) ? parameter.controlId :
+      alias && Object.prototype.hasOwnProperty.call(controls, alias) ? alias : alias || parameter.controlId
+    return { ...parameter, controlId }
+  })
+  const parameterNames = new Set(parameters.map(parameter => parameter.name))
+  const visitParameters = (value: unknown): void => {
+    if (Array.isArray(value)) {
+      for (const item of value) visitParameters(item)
+      return
+    }
+    if (!value || typeof value !== 'object') return
+    const record = value as Record<string, unknown>
+    if (record.type === 'parameter' && typeof record.name === 'string' && !parameterNames.has(record.name)) {
+      const alias = aliases.get(record.name)
+      const controlId = alias && Object.prototype.hasOwnProperty.call(controls, alias) ? alias : alias || record.name
+      const defaultValue = Object.prototype.hasOwnProperty.call(controls, controlId) ? controls[controlId] : null
+      parameters.push({ name: record.name, controlId, type: valueType(defaultValue), required: false, defaultValue })
+      parameterNames.add(record.name)
+    }
+    for (const item of Object.values(record)) visitParameters(item)
+  }
+  visitParameters(sourceBinding.payload)
+  const normalizedControls: DatasetDefinition['controls'] = {}
+  for (const [key, value] of Object.entries(controls)) {
+    const aliasParameter = parameters.find(parameter => parameter.controlId === key || parameter.name === key || aliases.get(parameter.name) === key)
+    normalizedControls[aliasParameter?.controlId || key] = value
+  }
+  const binding = { ...sourceBinding, parameters: parameters.map(parameter => {
+    const value = normalizedControls[parameter.controlId]
+    return value !== undefined && parameter.defaultValue === undefined ? { ...parameter, defaultValue: value } : parameter
+  }) }
+  return { ...input, binding, controls: normalizedControls }
+}
 
 /**
  * Persist reusable queries, never result rows. Every read and mutation rechecks the host's current actor.
@@ -59,7 +105,7 @@ export class DashboardDatasetService {
   }
   async save(context: XpertResolvedViewHostContext, input: z.infer<typeof datasetSaveSchema>) {
     await this.authorize(context, true)
-    const definition = datasetDefinitionSchema.parse(input.definition)
+    const definition = datasetDefinitionSchema.parse(normalizeDefinition(input.definition))
     const artifacts = this.runtime.require(ArtifactsRuntimeCapability)
     const source = { pluginName: PLUGIN_NAME, resourceType: DATASET_RESOURCE_TYPE, resourceId: prefix(context) + definition.id }
     const existing = await artifacts.findArtifactBySource(source)

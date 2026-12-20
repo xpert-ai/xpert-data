@@ -60,6 +60,7 @@ test('a successful preview from another source or an older version cannot save t
   assert.deepEqual(registered.binding.payload, canonical.payload)
   assert.deepEqual(registered.preparedQuery.previewRequest, { exampleQuery: 'regional-sales/sales-by-region' })
   const receipt = JSON.parse(await s.invoke('dashboard_preview_binding', registered.preparedQuery.previewRequest))
+  assert.match(receipt.preview.metrics, /count of non-null values/)
   const summary = JSON.parse(receipt.bindingJson)
   assert.deepEqual(summary.source, pinned)
   assert.equal(summary.payload.contractHash, canonical.payload.contractHash)

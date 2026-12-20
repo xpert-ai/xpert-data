@@ -3,7 +3,7 @@ import { z } from 'zod/v3'
 const field = z.string().min(1).max(160)
 /** Presentation choices only. Dataset rows, SQL, source identity and execution scope are never model input. */
 export const analysisSceneSchema = z.object({
-  previewId: z.string().min(1).max(128).describe('Exact successful dashboard_preview or dashboard_preview_binding receipt from this run.'),
+  previewId: z.string().min(1).max(128).describe('Copy the current-run previewId from dashboard_prepare_query (status ready), dashboard_preview, dashboard_preview_binding, or a successful dashboard_preview_batch item.'),
   title: z.string().trim().min(1).max(120),
   view: z.enum(['bar', 'line', 'table', 'metrics']).describe('One analysis scene. Metrics requires a single aggregate row; charts never aggregate or sort rows implicitly.'),
   fields: z.array(field).min(1).max(6).describe('Exact returned field IDs. Charts require [xField, yField]; tables and metrics use the selected fields.'),

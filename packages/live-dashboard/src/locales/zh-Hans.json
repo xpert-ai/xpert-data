@@ -72,6 +72,7 @@
   "tool.libraries": "查看看板前端图库",
   "tool.sources": "发现分析数据源",
   "tool.discover": "理解业务数据与指标",
+  "tool.prepareQuery": "生成并验证看板查询契约",
   "tool.preview": "预览并验证看板数据",
   "tool.verifyDataset": "验证已注册数据集",
   "tool.create": "生成并保存实时看板",

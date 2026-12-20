@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import type { AgentBuiltInState, ToolCallHandler, ToolCallRequest } from '@xpert-ai/plugin-sdk'
 
-const PREVIEW_TOOLS = new Set(['dashboard_preview', 'dashboard_preview_binding', 'dashboard_test_filter'])
+const PREVIEW_TOOLS = new Set(['dashboard_prepare_query', 'dashboard_preview', 'dashboard_preview_binding', 'dashboard_test_filter'])
 
 /** Run-local bounds include tool-schema failures, before any discovery or query executes. */
 export function createPreviewRetryGuard() {
