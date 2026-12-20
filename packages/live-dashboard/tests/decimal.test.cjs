@@ -61,3 +61,31 @@ test('incremental and projected sums remain exact and wrong Dataset callbacks gi
   assert.throws(() => D.add(0.1, '0.2'), /EXPECTED_STRING/)
   assert.throws(() => D.sum({ rows: [] }, 'Sales'), /EXPECTED_ROWS: pass dataset.rows/)
 })
+
+test('flow width switches aggregate exact values before conversion to coordinates', () => {
+  assert.deepEqual(risks(`
+    const raw = metric === "sales" ? row.Sales || "0" : row.Quantity || "0"
+    const value = parseFloat(raw) || 0
+    edges.set(key, edges.get(key) + value)
+  `), ['Sales'])
+  assert.deepEqual(risks(`
+    const exact = D.sum(group, 'Sales')
+    links.push({ value:Number(exact), exact })
+    const share = new Intl.NumberFormat('en-US', {style:'percent'}).format(Number(exact)/Number(total))
+  `), [])
+})
+
+test('direct ordering of exact totals is distinct from computing a monetary difference', () => {
+  for (const code of [
+    "groups.sort((a,b)=>{ const sa=D.sum(a,'Sales'),sb=D.sum(b,'Sales'); return Number(sb)-Number(sa) })",
+    'rows.toSorted((a,b)=>Number(b.Sales)-Number(a.Sales))',
+    'rows.sort(function(a,b){ return +a.Sales - +b.Sales })'
+  ]) assert.deepEqual(risks(code), [], code)
+  for (const code of [
+    'const diff = Number(b.Sales)-Number(a.Sales)',
+    'rows.sort((a,b)=>{const diff=Number(a.Sales)-Number(b.Sales); return diff})',
+    'rows.sort((a,b)=>Number(a.Sales)+Number(b.Sales))',
+    'rows.sort((a,b)=>{sum+=Number(a.Sales); return Number(a.Sales)-Number(b.Sales)})',
+    'rows.sort((a,b)=>Number(a.Sales).toFixed(2)-Number(b.Sales))'
+  ]) assert.deepEqual(risks(code), ['Sales'], code)
+})

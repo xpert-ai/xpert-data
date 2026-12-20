@@ -2,14 +2,19 @@ import { parse, type AnyNode } from 'acorn'
 import { hasLegacyGuard } from './subscription-check'
 
 // Inspect inline author code only. Follow local decimal reads into binary-float
-// aggregation/rounding, while allowing a Number copy used only as a plot coordinate.
+// aggregation/rounding. Plot coordinates and direct sort comparisons are not totals.
 type Origin = { field: string; numeric: boolean }
 function isNode(value: unknown): value is AnyNode {
   return !!value && typeof value === 'object' && 'type' in value && typeof value.type === 'string' && 'start' in value
 }
 
-export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>, module = false) {
+export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>, module = false, onRisk?: (offset: number) => void) {
   const risks = new Set<string>()
+  const comparisons = new WeakSet<AnyNode>()
+  function flag(field: string, node: AnyNode) {
+    if (!risks.size) onRisk?.(node.start)
+    risks.add(field)
+  }
   const scopes: Map<string, Origin | undefined>[] = [new Map()]
   function read(name: string) {
     for (let i = scopes.length - 1; i >= 0; i--) if (scopes[i].has(name)) return scopes[i].get(name)
@@ -59,9 +64,13 @@ export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>,
           const scope = [...scopes].reverse().find(s => s.has(name)) ?? scopes[scopes.length - 1]
           scope.set(name, right)
         }
+        // Only a direct sort result consumed as a sign is exempt. Still visit
+        // both operands, assignments, helpers and intermediate arithmetic.
+        if (node.operator === '-' && comparisons.has(node) && left?.numeric && right?.numeric && left.field === right.field)
+          return
         if (['+', '-', '+=', '-='].includes(node.operator)) {
-          if (left?.numeric && node.right.type !== 'Literal') risks.add(left.field)
-          if (right?.numeric && node.left.type !== 'Literal') risks.add(right.field)
+          if (left?.numeric && node.right.type !== 'Literal') flag(left.field, node)
+          if (right?.numeric && node.left.type !== 'Literal') flag(right.field, node)
         }
         if (['*', '/', '**'].includes(node.operator)) {
           const value = left ?? right
@@ -71,6 +80,16 @@ export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>,
       }
       case 'CallExpression': {
         const fn = node.callee
+        if (fn.type === 'MemberExpression' && !fn.computed && fn.property.type === 'Identifier' &&
+            ['sort', 'toSorted'].includes(fn.property.name)) {
+          const compare = node.arguments[0]
+          if (compare?.type === 'ArrowFunctionExpression' || compare?.type === 'FunctionExpression') {
+            if (compare.body.type === 'BlockStatement') {
+              for (const stmt of compare.body.body)
+                if (stmt.type === 'ReturnStatement' && stmt.argument) comparisons.add(stmt.argument)
+            } else comparisons.add(compare.body)
+          }
+        }
         const arg = node.arguments.map(visit)[0]
         if (fn.type === 'Identifier' && ['Number', 'parseFloat', 'parseInt'].includes(fn.name) && arg)
           return { field: arg.field, numeric: true }
@@ -80,9 +99,9 @@ export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>,
           const key = node.arguments[1]
           if (method === 'sum' && key?.type === 'Literal' && typeof key.value === 'string' && fields.has(key.value))
             return { field: key.value, numeric: false }
-          if (method === 'toFixed' && owner?.numeric) risks.add(owner.field)
+          if (method === 'toFixed' && owner?.numeric) flag(owner.field, node)
           if (fn.object.type === 'Identifier' && fn.object.name === 'Math' && method === 'round' && arg?.numeric)
-            risks.add(arg.field)
+            flag(arg.field, node)
           if (fn.object.type === 'Identifier' && fn.object.name === 'Number' &&
               ['parseFloat', 'parseInt'].includes(method) && arg) return { ...arg, numeric: true }
         } else visit(fn)
@@ -113,19 +132,23 @@ export function inlineDiagnostics(html: string, ids: string[]) {
   const template = document.createElement('template')
   template.innerHTML = html
   const risks = new Set<string>()
-  for (const node of Array.from(template.content.querySelectorAll<HTMLScriptElement>('script:not([src])'))) {
+  let location = ''
+  const scripts = Array.from(template.content.querySelectorAll<HTMLScriptElement>('script:not([src])'))
+  for (const [index, node] of scripts.entries()) {
     const type = node.type.toLowerCase().split(';')[0].trim()
     if (type && !['module', 'application/javascript', 'text/javascript'].includes(type)) continue
     try {
       const script = node.textContent ?? ''
       if (script.includes('subscribe') && script.includes('ok') && hasLegacyGuard(script, type === 'module'))
         errors.add('DOCUMENT_SUBSCRIPTION_DATASET: A live.subscribe callback receives a Dataset directly. Remove the early return on !update.ok and render dataset.rows and dataset.completeness.')
-      if (fields.size) for (const field of unsafeDecimalFields(script, fields, type === 'module')) risks.add(field)
+      if (fields.size) for (const field of unsafeDecimalFields(script, fields, type === 'module', offset => {
+        if (!location) location = ' Inline script ' + (index + 1) + ', line ' + script.slice(0, offset).split('\n').length + '.'
+      })) risks.add(field)
     } catch (error) {
       // Chromium reports invalid page JavaScript. Do not reject valid newer JS on parser version alone.
       if (!(error instanceof SyntaxError)) throw error
     }
   }
-  if (risks.size) errors.add('DOCUMENT_DECIMAL_PRECISION: Sum original strings with DashboardDecimal.sum(rows, fieldId) from libraries:["decimal"], then format once with .format(total, 2) or .usd(total). No parseFloat/Number before addition or rounding. Fields: ' + [...risks].join(', ').slice(0, 60))
+  if (risks.size) errors.add('DOCUMENT_DECIMAL_PRECISION:' + location + ' Sum original strings with DashboardDecimal.sum(rows, fieldId) from libraries:["decimal"], then format once. No parseFloat/Number before addition or rounding. Fields: ' + [...risks].join(', ').slice(0, 60))
   return [...errors]
 }
