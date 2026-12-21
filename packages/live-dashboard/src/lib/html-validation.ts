@@ -25,7 +25,7 @@ export class HtmlDashboardValidation {
   constructor(@Inject(XPERT_RUNTIME_CAPABILITIES_TOKEN) private readonly runtime: RuntimeCapabilityRegistry,
     @Inject(MANAGED_QUEUE_SERVICE_TOKEN) private readonly queue: ManagedQueueService) {}
 
-  async validate(context: XpertResolvedViewHostContext, manifest: DashboardManifest, datasets: AnalyticalDataset[], dependencies: ArtifactDocumentDependencyAsset[] = []) {
+  async validate(context: XpertResolvedViewHostContext, manifest: DashboardManifest, datasets: AnalyticalDataset[], dependencies: ArtifactDocumentDependencyAsset[] = [], newDocument = false) {
     if (!manifest.presentation) return null
     if (!context.tenantId || !context.organizationId || !context.userId) throw new BadRequestException('DASHBOARD_ACCESS_DENIED')
     const files = this.runtime.require(WorkspaceFilesRuntimeCapability), jobs = this.runtime.require(SandboxJobsRuntimeCapability)
@@ -42,7 +42,7 @@ export class HtmlDashboardValidation {
         message: `DASHBOARD_HTML_VALIDATION_UNAVAILABLE: ${reason}. ${recovery} No dashboard was saved. This is an environment failure, not an HTML validation result. Preserve the HTML source and report the blocker; do not rewrite HTML or retry until the environment is repaired, and do not substitute a standard dashboard for the requested HTML output.` })
     }
     const jobId = randomUUID(), scope = { tenantId: context.tenantId, userId: context.userId, catalog: 'users' as const }
-    const buffer = Buffer.from(JSON.stringify({ html: manifest.presentation.html,
+    const buffer = Buffer.from(JSON.stringify({ html: manifest.presentation.html, newDocument,
       dependencies: verifyArtifactDocumentDependencies(dependencies, manifest.presentation.dependencies ?? []),
       context: { bindingIds: manifest.bindings.map(binding => binding.id), defaults: Object.fromEntries(manifest.controls.filter(control => control.defaultValue !== undefined).map(control => [control.controlId, control.defaultValue ?? null])), theme: 'light', locale: 'en' },
       parameters: Object.fromEntries(manifest.bindings.map(binding => [binding.id, binding.parameters])),

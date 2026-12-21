@@ -11,7 +11,15 @@ export function htmlPreflightFailure(manifest: DashboardManifest, report: { erro
     missingQueryBindingIds: expectedBindingIds.filter(id => !requested.has(id)),
     unexpectedQueryBindingIds: requestedBindingIds.filter(id => !expected.has(id))
   }
-  const repair = 'Compare the candidate manifest Binding IDs with the HTML query/subscribe IDs. Requested IDs are observed calls, not a static list of every HTML reference. For an existing Binding, preserve dashboard_open.bindings[].id and preview its complete edited Binding with dashboard_preview_binding. Include all intended current-run previewIds, controls and htmlPath together in dashboard_update; omitted components remain saved. Add new Bindings only for new data needs; remove existing ones only for explicitly requested deletions. Repair other reported page errors before retrying. No dashboard was saved.'
+  const mismatch = bindingDiagnostics.missingQueryBindingIds.length || bindingDiagnostics.unexpectedQueryBindingIds.length
+  const errors = report.errors.join('\n')
+  const hints = [
+    /DOCUMENT_DECIMAL_PRECISION/.test(errors) && 'See references/patterns/decimal-aggregation.md. Sum whole rows per group and per link with D.sum(rows, fieldId). Convert only the final total for chart geometry or ratios.',
+    /DASHBOARD_DECIMAL_EXPECTED_STRING/.test(errors) && 'D.format and D.usd require an exact plain decimal string or null. Use Intl.NumberFormat for percentage ratios and keep exact tooltip amounts separate from numeric chart values.',
+    /DOCUMENT_CHART_RESIZE/.test(errors) && 'Check ancestor min-width, toolbar wrapping, border-box sizing, minmax(0,1fr) and a separate scroll wrapper for tables at 640px.',
+    /DOCUMENT_SANKEY_/.test(errors) && 'Read references/charts/sankey.md for the metric switch. Preserve all requested metrics through refresh.'
+  ].filter(Boolean).join(' ')
+  const repair = !mismatch && hints ? hints + ' Keep the verified Bindings and requested interactions. No dashboard was saved.' : 'Compare the candidate manifest Binding IDs with the HTML query/subscribe IDs. Requested IDs are observed calls, not a static list of every HTML reference. For an existing Binding, preserve dashboard_open.bindings[].id and preview its complete edited Binding with dashboard_preview_binding. Include all intended current-run previewIds, controls and htmlPath together in dashboard_update; omitted components remain saved. Add new Bindings only for new data needs; remove existing ones only for explicitly requested deletions. Repair other reported page errors before retrying. No dashboard was saved.'
   // Some tool hosts retain only Error.message, so keep the bounded identity diagnostics there too.
   return new BadRequestException({ code: 'DASHBOARD_HTML_PREFLIGHT_FAILED', errors: report.errors,
     bindingDiagnostics, message: `DASHBOARD_HTML_PREFLIGHT_FAILED: ${JSON.stringify(report.errors)}. Binding diagnostics: ${JSON.stringify(bindingDiagnostics)}. ${repair}` })

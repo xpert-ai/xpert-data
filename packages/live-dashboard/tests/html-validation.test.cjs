@@ -83,3 +83,21 @@ test('a denied query before host observation does not invent an unexpected bindi
     return true
   })
 })
+
+test('new HTML saves send the creation flag and target presentation repairs when the Binding calls match', async () => {
+  const requestedBindings = manifest.bindings.map(b => b.id)
+  for (const [failure, hint] of [
+    ['DOCUMENT_DECIMAL_PRECISION', /per link/],
+    ['DASHBOARD_DECIMAL_EXPECTED_STRING', /Intl.NumberFormat/],
+    ['DOCUMENT_CHART_RESIZE', /border-box/],
+    ['DOCUMENT_SANKEY_CONTROLS', /metric switch/]
+  ]) {
+    const s = setup({ ok: false, errors: [failure], requestedBindings, renderedTextLength: 10 })
+    await assert.rejects(s.validation.validate(context, manifest, [], [], true), error => {
+      assert.match(error.message, hint)
+      assert.doesNotMatch(error.message, /dashboard_preview_binding/)
+      return true
+    })
+    assert.equal(s.content().newDocument, true)
+  }
+})

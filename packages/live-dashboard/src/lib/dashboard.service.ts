@@ -194,7 +194,7 @@ export class DashboardService {
     if ((previous?.draftRevision ?? 0) !== expectedRevision) throw new ConflictException('DASHBOARD_DRAFT_CONFLICT')
     const layoutOnly = !restoreVersionId && !importedDependencies && previous?.draftRevision &&
       isLayoutOnlyChange(previous.manifest, parsed)
-    const htmlValidation = layoutOnly ? null : await this.validateSaveData(context, parsed, dependencies, task)
+    const htmlValidation = layoutOnly ? null : await this.validateSaveData(context, parsed, dependencies, !previous && !importedDependencies && !restoreVersionId, task)
     await task?.progress?.('save', 0, 1)
     const artifact = existing ?? await artifacts.createArtifact({ source, type: { pluginName: PLUGIN_NAME, resourceType: RESOURCE_TYPE }, kind: 'file', title: parsed.title,
       scope: { ...scopedActor, ...(projectId(context) ? { projectId: projectId(context), userId: null } : { xpertId: context.hostId }) } })
@@ -205,7 +205,7 @@ export class DashboardService {
     return { artifactId: artifact.id, draftId: result.id, draftRevision: result.revision, baseVersionId: result.baseVersionId, status: 'draft' as const, title: parsed.title }
   }
   private async validateSaveData(context: XpertResolvedViewHostContext, parsed: DashboardManifest,
-    dependencies: ArtifactDocumentDependencyAsset[], task?: SaveOptions) {
+    dependencies: ArtifactDocumentDependencyAsset[], newDocument: boolean, task?: SaveOptions) {
     const progress = task?.progress
     const preview = await queryDashboard(this.runtime, actor(context), parsed, Object.fromEntries(parsed.controls.filter((control) => control.defaultValue !== undefined).map((control) => [control.controlId, control.defaultValue ?? null])),
       progress ? completed => progress('queries', completed, parsed.bindings.length) : undefined)
@@ -218,7 +218,7 @@ export class DashboardService {
       await progress?.('filters', ++completedFilters, parsed.bindings.length)
     })
     await progress?.('html', 0, 1)
-    return this.htmlValidation.validate(context, parsed, preview, dependencies)
+    return this.htmlValidation.validate(context, parsed, preview, dependencies, newDocument)
   }
   async open(context: XpertResolvedViewHostContext, artifactId: string, versionId?: string, draftRevision?: number, mode: DashboardMode = 'draft') {
     const { dependencies, ...saved } = await this.openDocument(context, artifactId, versionId, draftRevision, mode)

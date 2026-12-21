@@ -26,13 +26,13 @@ async function validateScenarios(input, context, hostPath, resources) {
   if (!initial.report.ok) return initial.report
   const scenarios = [
     ...Array.from({ length: input.parameters ? Math.min(initial.selectCount, 24) : 0 }, (_, index) => ({ type: 'select', index })),
-    ...Array.from({ length: Math.min(initial.buttonCount, 12) }, (_, index) => ({ type: 'button', index }))
+    ...initial.buttonIndexes.map(index => ({ type: 'button', index }))
   ]
   const requestedBindings = new Set(initial.report.requestedBindings)
   // Bound live pages while keeping the full control/button sweep within the Action deadline.
   for (let offset = 0; offset < scenarios.length; offset += 2) {
     const results = await Promise.allSettled(scenarios.slice(offset, offset + 2).map(scenario =>
-      validateScenario(input, context, hostPath, resources, scenario)))
+      validateInteraction(input, context, hostPath, resources, scenario)))
     // Settle both pages before closing the context, including on infrastructure errors.
     for (const result of results) {
       if (result.status === 'rejected') throw result.reason
@@ -42,6 +42,36 @@ async function validateScenarios(input, context, hostPath, resources) {
     }
   }
   return { ...initial.report, requestedBindings: [...requestedBindings] }
+}
+
+const switchError = 'DOCUMENT_SANKEY_SWITCH: Clicking a metric must activate it and recompute Sankey link values from the filtered rows.'
+
+async function validateInteraction(input, context, hostPath, resources, scenario) {
+  const result = await validateScenario(input, context, hostPath, resources, scenario)
+  const target = result.unchangedMetric
+  if (!result.report.ok || !target) return result
+
+  // Different rows can cancel out on every edge. Only compare a pair from
+  // one unambiguous Binding, with two distinguishable, drawable weights.
+  const sources = Object.entries(input.datasets).filter(([, data]) =>
+    [target.from, target.to].every(id => data.fields?.some(f => f.id === id && f.role === 'measure')))
+  if (sources.length !== 1) return result
+  const [id, data] = sources[0]
+  const row = data.rows.find(row => {
+    const a = Number(row[target.from]), b = Number(row[target.to])
+    return Number.isFinite(a) && Number.isFinite(b) && a > 0 && b > 0 && a !== b
+  })
+  if (!row) return result
+
+  // At most one fresh mount after the full scenario has closed. Keep the
+  // original preview, refresh/restore checks and query diagnostics intact.
+  if (data.rows.length > 1) {
+    const datasets = { ...input.datasets, [id]: { ...data, rows: [row] } }
+    const replay = await validateScenario({ ...input, datasets }, context, hostPath, resources, scenario)
+    const match = replay.unchangedMetric
+    if (!replay.report.ok || !match || match.id !== target.id || match.from !== target.from || match.to !== target.to) return result
+  }
+  return { ...result, report: { ...result.report, ok: false, errors: [switchError] } }
 }
 
 async function validateScenario(input, context, hostPath, resources, scenario) {
@@ -146,7 +176,13 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
     for (const id of repeated) addError(`DOCUMENT_SELECT_OPTIONS_DUPLICATE: ${id}. Use one option owner. With live.bindSelect start with an empty select and never add options, assign value or attach another change handler. For a custom select remove bindSelect and deduplicate by typed value.`)
   }
   await checkOptions()
-  if (frame && scenario.type === 'refresh') await checkChartWidths(page, frame, addError)
+  const buttonIndexes = new Set()
+  if (frame && scenario.type === 'refresh') {
+    await checkChartWidths(page, frame, addError)
+    const count = Math.min(await frame.locator('button').count(), 12)
+    for (let i = 0; i < count; i++) buttonIndexes.add(i)
+    await checkSankeyPlan(frame, input, buttonIndexes, addError)
+  }
   // Exercise bounded native selects against the saved parameter contract; data remains the real default preview.
   // This detects invalid filter wiring, not the upstream effect of a filter or arbitrary custom controls.
   if (frame && input.parameters && scenario.type === 'select') {
@@ -218,14 +254,21 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
   }
   // Page buttons are untrusted executable UI too. Exercise a bounded set inside
   // the isolated preview; do not guess which button is refresh from its label.
+  let probe
   if (frame && scenario.type === 'button') {
+    probe = await metricProbe(frame, scenario.index)
     await exerciseButtonPath(frame, page, scenario.index, addError)
+    if (probe) await checkMetricChange(frame, probe, false, addError)
   }
   // Exercise the same refresh event as the Workbench. A renderer that fails on its
   // second Dataset must not pass merely because the first query painted a page.
   await page.evaluate(() => window.documentHost.refresh())
   await page.waitForTimeout(300)
   await checkOptions()
+  if (probe) {
+    await checkMetricChange(frame, probe, true, addError)
+    if (!errors.length) await restoreMetric(frame, page, probe, addError)
+  }
   const state = await page.evaluate(() => window.validation)
   state.errors.forEach(addError)
   const renderedTextLength = frame ? (await frame.locator('body').innerText()).trim().length : 0
@@ -234,8 +277,10 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
   await resources.settle()
   return {
     report: { ok: !errors.length, errors, requestedBindings: [...new Set(state.requestedBindings)], renderedTextLength },
+    unchangedMetric: probe?.chart.count && probe.changedWeights === probe.chart.weights
+      ? { id: probe.chart.id, from: probe.active.metric, to: probe.metric } : null,
     selectCount: frame ? await frame.locator('select').count() : 0,
-    buttonCount: frame ? await frame.locator('button').count() : 0
+    buttonIndexes: [...buttonIndexes]
   }
   } finally { await page.close() }
 }
@@ -274,6 +319,99 @@ async function checkChartWidths(page, frame, addError) {
         addError('DOCUMENT_CHART_RESIZE: ' + problem + '. Give the chart width:100% and a positive height, set min-width:0 on flex/grid items, and let ECharts resize to its container. Remove fixed pixel widths.')
     }
   }
+}
+
+// Measure the option ECharts actually renders. Never put labels, query rows
+// or link values in a validation error. Sort by endpoint so reordering the
+// same links or changing a button style cannot simulate a metric change.
+async function sankeyState(frame) {
+  const charts = frame.locator('[_echarts_instance_]')
+  if (!await charts.count()) return []
+  return charts.evaluateAll(elements => {
+    const buttons = Array.from(document.querySelectorAll('button'))
+    return elements.flatMap(el => {
+      const chart = window.echarts?.getInstanceByDom?.(el)
+      const series = chart?.getOption?.()?.series?.filter(s => s.type === 'sankey')
+      if (!series?.length) return []
+      const metrics = el.dataset.dashboardMetrics?.split(',').map(id => id.trim()) ?? []
+      const controls = buttons.flatMap((button, index) => {
+        if (!button.hasAttribute('data-dashboard-metric') || button.getAttribute('aria-controls') !== el.id) return []
+        return [{ index, metric: button.dataset.dashboardMetric, pressed: button.getAttribute('aria-pressed'),
+          visible: !!button.offsetWidth && !!button.offsetHeight && getComputedStyle(button).visibility === 'visible' }]
+      })
+      const links = series.flatMap(s => (s.links ?? s.edges ?? []).map(link =>
+        [link.source, link.target, Number(link.value)]))
+      // Only inspect the exact-value convention when the author uses it.
+      // A terminal node has no outgoing links but still needs a tooltip total.
+      const missingExact = metrics.length && series.some(s => {
+        const connected = new Set((s.links ?? s.edges ?? []).flatMap(link => [link.source, link.target]))
+        return (s.data ?? s.nodes ?? []).some(node => node && typeof node === 'object' &&
+          Object.hasOwn(node, 'exact') && node.exact == null && connected.has(node.name))
+      })
+      return [{ id: el.id, metrics, controls, missingExact, weights: JSON.stringify(links.sort()), count: links.length }]
+    })
+  })
+}
+
+async function checkSankeyPlan(frame, input, buttonIndexes, addError) {
+  const datasets = Object.values(input.datasets)
+  const fields = datasets.flatMap(dataset => (dataset.fields ?? []).filter(f => f.role === 'measure').map(f => f.id))
+  // Additional output measures can be KPI-only. Require an explicit choice
+  // for a new, unambiguous multi-measure source, never infer switch labels.
+  const requirePlan = input.newDocument && datasets.length === 1 && fields.length > 1
+  for (const { id, metrics, controls, missingExact } of await sankeyState(frame)) {
+    if (missingExact) addError('DOCUMENT_SANKEY_NODE_TOTAL: A connected node has no exact amount. Group original rows by each dimension separately, including the final layer, and sum the active measure for every node tooltip.')
+    if (!metrics.length && !requirePlan && !controls.length) continue
+    if (!metrics.length || new Set(metrics).size !== metrics.length || metrics.some(m => !fields.includes(m))) {
+      addError('DOCUMENT_SANKEY_METRICS: Set data-dashboard-metrics on the ECharts container to all requested comma-separated measure IDs. Use a single ID for a fixed measure only.')
+      continue
+    }
+    if (metrics.length === 1 && !controls.length) continue
+    if (!id || controls.length !== metrics.length || controls.filter(b => b.pressed === 'true').length !== 1 ||
+        metrics.some(m => !controls.some(b => b.metric === m && b.visible && ['true','false'].includes(b.pressed)))) {
+      addError('DOCUMENT_SANKEY_CONTROLS: Provide one visible button per metric with data-dashboard-metric, aria-controls pointing at the chart ID and exactly one aria-pressed="true".')
+    } else {
+      for (const control of controls) buttonIndexes.add(control.index)
+    }
+  }
+  if (buttonIndexes.size > 24) addError('DOCUMENT_BUTTON_PATH_LIMIT')
+}
+
+async function metricProbe(frame, index) {
+  for (const chart of await sankeyState(frame)) {
+    const button = chart.controls.find(b => b.index === index)
+    const active = chart.controls.find(b => b.pressed === 'true')
+    if (!active || button?.pressed !== 'false') continue
+    return { chart, active, metric: button.metric }
+  }
+}
+
+async function checkMetricChange(frame, probe, refreshed, addError) {
+  const { chart, metric } = probe
+  const current = (await sankeyState(frame)).find(item => item.id === chart.id)
+  const selected = current?.controls.filter(b => b.pressed === 'true')
+  if (current?.missingExact) addError('DOCUMENT_SANKEY_NODE_TOTAL: Recompute each node amount for the active measure, including the final layer.')
+  if (selected?.length !== 1 || selected[0].metric !== metric || !selected[0].visible ||
+      (chart.count && !current.count) ||
+      (refreshed && current.weights !== probe.changedWeights)) {
+    addError(refreshed
+      ? 'DOCUMENT_SANKEY_REFRESH: Keep the selected measure and its link weights on toolbar refresh.'
+      : switchError)
+  }
+  if (!refreshed) probe.changedWeights = current?.weights
+}
+
+async function restoreMetric(frame, page, { chart, active }, addError) {
+  const current = (await sankeyState(frame)).find(item => item.id === chart.id)
+  const button = current?.controls.find(b => b.metric === active.metric)
+  if (button) {
+    await frame.locator('button').nth(button.index).click({ timeout: 1000 }).catch(() => addError('DOCUMENT_BUTTON_INTERACTION_FAILED'))
+    await page.waitForTimeout(200)
+    const restored = (await sankeyState(frame)).find(item => item.id === chart.id)
+    const selected = restored?.controls.filter(b => b.pressed === 'true')
+    if (restored?.weights === chart.weights && selected?.length === 1 && selected[0].metric === active.metric) return
+  }
+  addError('DOCUMENT_SANKEY_RESTORE: Clicking the original metric must restore its selection and link values.')
 }
 
 async function actionableButtons(frame) {
