@@ -82,6 +82,7 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
       const hint = 'DOCUMENT_SUBSCRIPTION_ROWS: Check the listener before changing arithmetic. Use live.subscribe(bindingId, dataset => renderRows(dataset.rows, dataset.completeness)). A direct rows callback receives the Dataset object.'
       if (!errors.includes(hint) && errors.length < 16) errors.push(hint)
     }
+    if (message.startsWith('DOCUMENT_USD_SIGN:') && errors.some(error => error.startsWith('DOCUMENT_USD_SIGN:'))) return
     if (errors.length < 16 && !errors.includes(message)) errors.push(message)
   }
   const loadedResources = new Set()
@@ -104,8 +105,8 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
     const decimalIds = Object.values(input.datasets).flatMap(dataset =>
       (dataset.fields ?? []).filter(field => field.logicalType === 'decimal' && field.role === 'measure').map(field => field.id))
     if (decimalIds.length || input.html.includes('subscribe')) {
-      const diagnostics = await page.evaluate(({ html, decimalIds }) =>
-        DocumentHost.inlineDiagnostics(html, decimalIds), { html: input.html, decimalIds })
+      const diagnostics = await page.evaluate(({ html, decimalIds, newDocument }) =>
+        DocumentHost.inlineDiagnostics(html, decimalIds, newDocument), { html: input.html, decimalIds, newDocument: input.newDocument })
       diagnostics.forEach(addError)
     }
   }
@@ -182,6 +183,7 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
     const count = Math.min(await frame.locator('button').count(), 12)
     for (let i = 0; i < count; i++) buttonIndexes.add(i)
     await checkSankeyPlan(frame, input, buttonIndexes, addError)
+    await checkPresentation(frame, input.newDocument, addError)
   }
   // Exercise bounded native selects against the saved parameter contract; data remains the real default preview.
   // This detects invalid filter wiring, not the upstream effect of a filter or arbitrary custom controls.
@@ -258,13 +260,17 @@ async function validateScenario(input, context, hostPath, resources, scenario) {
   if (frame && scenario.type === 'button') {
     probe = await metricProbe(frame, scenario.index)
     await exerciseButtonPath(frame, page, scenario.index, addError)
-    if (probe) await checkMetricChange(frame, probe, false, addError)
+    if (probe) {
+      await checkMetricChange(frame, probe, false, addError)
+      await checkPresentation(frame, input.newDocument, addError)
+    }
   }
   // Exercise the same refresh event as the Workbench. A renderer that fails on its
   // second Dataset must not pass merely because the first query painted a page.
   await page.evaluate(() => window.documentHost.refresh())
   await page.waitForTimeout(300)
   await checkOptions()
+  if (frame && (probe || scenario.type !== 'button')) await checkPresentation(frame, input.newDocument, addError)
   if (probe) {
     await checkMetricChange(frame, probe, true, addError)
     if (!errors.length) await restoreMetric(frame, page, probe, addError)
@@ -351,6 +357,86 @@ async function sankeyState(frame) {
       return [{ id: el.id, metrics, controls, missingExact, weights: JSON.stringify(links.sort()), count: links.length }]
     })
   })
+}
+
+// Check the rendered document inside the existing sandbox. No captions, amounts
+// or tooltip HTML leave the iframe. Older drafts opt in via the flow marker.
+async function checkPresentation(frame, newDocument, addError) {
+  if (!newDocument && !await frame.locator('[_echarts_instance_]').count()) return
+  const issues = await frame.evaluate(isNew => {
+    // innerText separates lines with newlines and table cells with tabs.
+    // Allow spaces (including NBSP) within one amount, never across those boundaries.
+    const badSign = text => /\$\p{Zs}*[-−]\p{Zs}*\d/u.test(text)
+    const issues = { sign: (isNew || !!document.querySelector('[data-dashboard-flow]')) && badSign(document.body.innerText), identity: false, gradient: false }
+    const isKey = value => {
+      if (typeof value !== 'string' || !value.startsWith('[')) return false
+      try {
+        const key = JSON.parse(value)
+        return Array.isArray(key) && key.length === 2 && typeof key[0] === 'string'
+      } catch { return false }
+    }
+    for (const el of document.querySelectorAll('[_echarts_instance_]')) {
+      const expectGradient = el.dataset.dashboardFlow === 'gradient'
+      if (!isNew && !expectGradient) continue
+      const chart = window.echarts?.getInstanceByDom?.(el)
+      const model = chart?.getModel?.()
+      const tooltip = model?.getComponent('tooltip')
+      for (const series of model?.getSeriesByType('sankey') ?? []) {
+        const edges = series.getData('edge')
+        if (expectGradient || series.get(['lineStyle', 'color']) === 'gradient') {
+          // Levels and individual links override series.lineStyle. The final
+          // graphic fill also catches gradients with identical endpoint colors.
+          edges.eachItemGraphicEl(edge => {
+            const stops = edge.style.fill?.colorStops ?? []
+            const colors = new Set(stops.map(stop => String(window.echarts.color.parse(stop.color) ?? stop.color)))
+            if (colors.size < 2) issues.gradient = true
+          })
+        }
+        if (!tooltip || tooltip.get('show') === false) continue
+        for (const type of ['node','edge']) {
+          const data = series.getData(type)
+          // Sample both ends, including terminal nodes, without sweeping huge graphs.
+          const count = data.count(), sample = Math.min(count, 16)
+          for (let i = 0; i < sample; i++) {
+            const index = Math.round(i * (count - 1) / Math.max(1, sample - 1))
+            const item = data.getItemModel(index)
+            if (item.get(['tooltip','show']) === false) continue
+            const formatter = item.get(['tooltip','formatter']) ?? tooltip.get('formatter')
+            const params = series.getDataParams(index, type)
+            const keys = (type === 'node' ? [params.name] : [params.data.source, params.data.target]).filter(isKey)
+            // Use actual series data, not guessed dataset IDs or source text.
+            // Skip custom async / DOM renderers we cannot inspect reliably.
+            if (typeof formatter === 'function' && formatter.length > 1) continue
+            let output
+            try {
+              output = typeof formatter === 'function' ? formatter(params)
+                : typeof formatter === 'string' ? window.echarts.format.formatTpl(formatter, params) : keys.join(' ')
+            } catch {
+              // A custom formatter may require additional runtime context.
+              continue
+            }
+            if (typeof output !== 'string') continue
+            const template = document.createElement('template')
+            template.innerHTML = output
+            const text = template.content.textContent
+            if (keys.some(key => text.includes(key) || output.includes(key))) issues.identity = true
+            if (badSign(text)) {
+              // Detached HTML tooltip textContent omits line and cell separators.
+              for (const block of template.content.querySelectorAll('br, div, p, li, tr, td, th')) {
+                block.before('\n')
+                block.after('\n')
+              }
+              if (badSign(template.content.textContent)) issues.sign = true
+            }
+          }
+        }
+      }
+    }
+    return issues
+  }, !!newDocument)
+  if (issues.identity) addError('DOCUMENT_SANKEY_TOOLTIP_ID: Show node and edge captions in the tooltip. Keep serialized IDs for joins only.')
+  if (issues.gradient) addError('DOCUMENT_SANKEY_GRADIENT: Expected distinct gradient stops. Use different node colors and remove level/link colors overriding the series gradient.')
+  if (issues.sign) addError('DOCUMENT_USD_SIGN: Display negative USD as -$1.23. Use DashboardDecimal.usd(exact) without adding another dollar sign.')
 }
 
 async function checkSankeyPlan(frame, input, buttonIndexes, addError) {

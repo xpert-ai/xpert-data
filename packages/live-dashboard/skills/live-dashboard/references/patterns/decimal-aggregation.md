@@ -23,7 +23,21 @@ const plotValue = total === null ? null : Number(total); // coordinate only
 For each group use `D.sum(groupRows, 'Sales')` on whole rows. For an array of
 decimal strings already extracted from rows use `D.sum(values)` with no field ID.
 For incremental totals `D.add(left, right)` adds two decimal strings exactly.
-Use D.usd on the original total in tooltips too. D.sum skips null and returns null
+Use the same USD formatter everywhere, including KPI, insight text, table,
+node and link tooltips. Keep the total as a decimal string, including its sign.
+The library handles the currency symbol, grouping and rounding. Do not concatenate
+`'$'` with a signed number, convert the total to Number for display or put an
+extra currency symbol outside the formatter.
+
+```js
+const usd = value => window.DashboardDecimal.usd(value);
+usd('-2802.21'); // -$2,802.21
+usd('-0.004');   // $0.00
+usd(null);       // —
+```
+
+Use the currency of the verified source. These examples apply to USD only.
+D.sum skips null and returns null
 when no values are present. D.format and D.usd show an em dash for null. For additive
 int64 strings use D.format(D.sum(rows, 'Quantity'), 0). Handle ordinary float64 separately.
 

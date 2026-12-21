@@ -89,3 +89,24 @@ test('direct ordering of exact totals is distinct from computing a monetary diff
     'rows.sort((a,b)=>Number(a.Sales).toFixed(2)-Number(b.Sales))'
   ]) assert.deepEqual(risks(code), ['Sales'], code)
 })
+
+test('static USD check distinguishes a signed prefix from safe display and magnitude formatting', () => {
+  const flagged = script => {
+    let prefix = false
+    unsafeDecimalFields(script, new Set(['Sales']), false, undefined, () => { prefix = true })
+    return prefix
+  }
+  for (const snippet of [
+    "const money = v => '$' + D.format(v, 2)",
+    'const money = v => `$${v.toLocaleString()}`',
+    "function usd(v){if(v===null||v===undefined)return '—';const n=Number(v);if(isNaN(n))return '—';return '$'+new Intl.NumberFormat('en-US').format(n)}"
+  ]) assert.equal(flagged(snippet), true, snippet)
+  for (const snippet of [
+    'const money = value => D.usd(value)',
+    "const money = v => '$' + Math.abs(v).toLocaleString()",
+    "function usd(v){if(v<0)return '-$'+Math.abs(v).toLocaleString();return '$'+v.toLocaleString()}",
+    "const money = v => new Intl.NumberFormat('en-US',{style:'currency',currency:'USD'}).format(v)",
+    "const money = v => '$' + custom.format(v)",
+    "const note = \"v => '$'+D.format(v,2)\""
+  ]) assert.equal(flagged(snippet), false, snippet)
+})

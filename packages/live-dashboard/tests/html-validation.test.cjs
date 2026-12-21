@@ -90,7 +90,10 @@ test('new HTML saves send the creation flag and target presentation repairs when
     ['DOCUMENT_DECIMAL_PRECISION', /per link/],
     ['DASHBOARD_DECIMAL_EXPECTED_STRING', /Intl.NumberFormat/],
     ['DOCUMENT_CHART_RESIZE', /border-box/],
-    ['DOCUMENT_SANKEY_CONTROLS', /metric switch/]
+    ['DOCUMENT_SANKEY_CONTROLS', /metric switch/],
+    ['DOCUMENT_SANKEY_TOOLTIP_ID', /p\.data\.caption/],
+    ['DOCUMENT_SANKEY_GRADIENT', /levels only for node colors/],
+    ['DOCUMENT_USD_SIGN', /DashboardDecimal\.usd/]
   ]) {
     const s = setup({ ok: false, errors: [failure], requestedBindings, renderedTextLength: 10 })
     await assert.rejects(s.validation.validate(context, manifest, [], [], true), error => {

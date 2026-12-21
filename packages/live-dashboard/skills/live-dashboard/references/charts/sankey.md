@@ -26,6 +26,24 @@ click highlighting, toggle a pinned node and redraw with per-link opacity.
 Hover emphasis and dispatchAction on a node alone do not pin the links. Group detail
 rows by the requested reporting grain, independently from the flow links.
 
+### Labels, currency and gradients
+
+- Keep unique internal IDs for joins and click selection. Store each node's
+  human caption separately. Give each link a caption made from the two raw
+  display labels. For **both** node and edge tooltips use `p.data.caption`
+  and `p.data.exact`. Do not display `p.name`, `source`, `target` or serialized
+  tuples. Use rich text or escape labels when building HTML.
+- Use `D.usd(exact)` directly for every USD value (KPI, detail, insight,
+  tooltip). A loss is `-$2,802.21`. Keep the sign before the dollar symbol.
+  Never prefix a formatted number with a dollar sign.
+- For requested gradient bands (渐变流带), keep
+  `data-dashboard-flow="gradient"` on the chart. Use distinct solid node
+  colors per layer. Set `series.lineStyle.color` to `'gradient'` and only set
+  `itemStyle.color` in levels. Level or link colors such as `'source'` or
+  `'target'` override the series gradient. Vary **opacity alone** for highlighting.
+  If a solid flow is requested, omit the gradient declaration and use the
+  requested style. Preserve the chosen style across metric changes and refresh.
+
 Check that both directions of the switch change actual widths and tooltip units.
 Use one group per node in each layer, plus one group per adjacent pair. Never
 sum plotted numbers. Keep filters and the selected measure across refresh.
@@ -47,7 +65,7 @@ button[aria-pressed=true]{background:#13665d;color:white}
 <button aria-controls="flow" data-dashboard-metric="Sales" aria-pressed="true">销售额</button>
 <button aria-controls="flow" data-dashboard-metric="Quantity" aria-pressed="false">销量</button></header>
 <output></output>
-<div id="flow" data-dashboard-metrics="Sales,Quantity"></div>
+<div id="flow" data-dashboard-flow="gradient" data-dashboard-metrics="Sales,Quantity"></div>
 <div class="table-wrap"><table><thead><tr><th>品类</th><th>占比</th><th>销售额</th>
 <th>利润</th><th>利润率</th><th>销量</th></tr></thead><tbody></tbody></table></div>
 </main>
@@ -90,14 +108,16 @@ button[aria-pressed=true]{background:#13665d;color:white}
         if (exact === null || Number(exact)<=0) continue;
         const source = id(a,rows[0][a]), target = id(b,rows[0][b]);
         const opacity = !pinned ? 0.52 : source === pinned || target === pinned ? 0.92 : 0.08;
-        links.push({source,target,value:Number(exact),exact,lineStyle:{opacity}});
+        const caption = String(rows[0][a]) + ' → ' + String(rows[0][b]);
+        links.push({source,target,caption,value:Number(exact),exact,lineStyle:{opacity}});
       }
     }
     if (!links.length) return chart.clear();
     chart.setOption({
-      color:['#28d7bf','#9b82ff','#ffc065','#4da7ee'],
-      tooltip:{renderMode:'richText',formatter:p=>label(p.data.exact)},
+      tooltip:{trigger:'item',renderMode:'richText',
+        formatter:p=>p.data.caption + '\n' + (metric === 'Sales' ? '销售额 ' : '销量 ') + label(p.data.exact)},
       series:[{type:'sankey',name:metric,data:nodes,links,
+        levels:['#28d7bf','#9b82ff','#ffc065'].map((color,depth)=>({depth,itemStyle:{color}})),
         label:{formatter:p=>p.data.caption},lineStyle:{color:'gradient',curveness:0.5},
         emphasis:{focus:'adjacency'}}]
     },{notMerge:true});

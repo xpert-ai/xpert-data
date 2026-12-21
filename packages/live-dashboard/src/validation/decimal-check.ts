@@ -1,4 +1,5 @@
 import { parse, type AnyNode } from 'acorn'
+import { prefixesSignedUsd } from './usd-check'
 import { hasLegacyGuard } from './subscription-check'
 
 // Inspect inline author code only. Follow local decimal reads into binary-float
@@ -8,7 +9,7 @@ function isNode(value: unknown): value is AnyNode {
   return !!value && typeof value === 'object' && 'type' in value && typeof value.type === 'string' && 'start' in value
 }
 
-export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>, module = false, onRisk?: (offset: number) => void) {
+export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>, module = false, onRisk?: (offset: number) => void, onUsdPrefix?: () => void) {
   const risks = new Set<string>()
   const comparisons = new WeakSet<AnyNode>()
   function flag(field: string, node: AnyNode) {
@@ -30,6 +31,7 @@ export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>,
   }
   function visit(node: AnyNode | null | undefined): Origin | undefined {
     if (!node) return
+    if (onUsdPrefix && prefixesSignedUsd(node)) onUsdPrefix()
     switch (node.type) {
       case 'Identifier': return read(node.name)
       case 'MemberExpression': {
@@ -126,7 +128,7 @@ export function unsafeDecimalFields(script: string, fields: ReadonlySet<string>,
   return [...risks]
 }
 
-export function inlineDiagnostics(html: string, ids: string[]) {
+export function inlineDiagnostics(html: string, ids: string[], newDocument = false) {
   const errors = new Set<string>()
   const fields = new Set(ids)
   const template = document.createElement('template')
@@ -143,7 +145,7 @@ export function inlineDiagnostics(html: string, ids: string[]) {
         errors.add('DOCUMENT_SUBSCRIPTION_DATASET: A live.subscribe callback receives a Dataset directly. Remove the early return on !update.ok and render dataset.rows and dataset.completeness.')
       if (fields.size) for (const field of unsafeDecimalFields(script, fields, type === 'module', offset => {
         if (!location) location = ' Inline script ' + (index + 1) + ', line ' + script.slice(0, offset).split('\n').length + '.'
-      })) risks.add(field)
+      }, newDocument ? () => errors.add('DOCUMENT_USD_SIGN: A formatter prefixes signed values with $. Use DashboardDecimal.usd(exact) so losses render as -$1.23 even when the default preview is positive.') : undefined)) risks.add(field)
     } catch (error) {
       // Chromium reports invalid page JavaScript. Do not reject valid newer JS on parser version alone.
       if (!(error instanceof SyntaxError)) throw error
