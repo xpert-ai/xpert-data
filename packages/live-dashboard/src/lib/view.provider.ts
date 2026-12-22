@@ -33,7 +33,7 @@ export const FEATURE = 'live_dashboard'
 @ViewExtensionProvider(VIEW_PROVIDER)
 export class DashboardViewProvider implements IXpertViewExtensionProvider {
   constructor(private readonly service: DashboardService, private readonly sharing: DashboardSharingService, private readonly projects: DashboardProjectsService, private readonly archives: DashboardArchiveService, @Optional() private readonly saves?: DashboardSaveRequests, @Optional() private readonly assets?: AssetLibraryService, @Optional() private readonly thumbnails?: DashboardThumbnailService) {}
-  supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' }
+  supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' && !context.hostState?.restricted }
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench', 'agent.workbench.fixed', 'agent.workbench.main'].includes(slot)) return []
     const navigationEnabled = context.capabilities?.features?.includes(FEATURE) === true
@@ -78,8 +78,13 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
       workbench: { ...collection.workbench, fixed: true, openMode: 'on-demand', menu: { enabled: false } },
       view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: DOCUMENT_VIEW_KEY }, dataSource: { mode: 'platform' } } }]
   }
-  getRemoteComponentEntry(_context: XpertResolvedViewHostContext, entry = VIEW_KEY) { assertView(entry); return dashboardRemoteEntry(false, undefined, entry === DOCUMENT_VIEW_KEY) }
+  getRemoteComponentEntry(context: XpertResolvedViewHostContext, entry = VIEW_KEY) {
+    if (!this.supports(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
+    assertView(entry)
+    return dashboardRemoteEntry(false, undefined, entry === DOCUMENT_VIEW_KEY)
+  }
   async getViewData(context: XpertResolvedViewHostContext, viewKey: string, query: XpertViewQuery) {
+    if (!this.supports(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertView(viewKey)
     const params = dashboardNavigationSchema.parse(query)
     const artifactId = params.artifactId
@@ -120,6 +125,7 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
         saved: saved && { ...saved, manifest: access.canEdit ? saved.manifest : publicDashboardManifest(saved.manifest) }, versions } : {}) } }
   }
   async executeViewAction(context: XpertResolvedViewHostContext, viewKey: string, action: string, request: XpertViewActionRequest) {
+    if (!this.supports(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertView(viewKey)
     if (action === 'dashboard-thumbnail' && this.thumbnails) return { success: true, data: await this.thumbnails.request(context, thumbnailInputSchema.parse(request.input)), refresh: false }
     if (action === 'asset-context') {
@@ -210,12 +216,14 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
     throw new BadRequestException('DASHBOARD_ACTION_UNSUPPORTED')
   }
   async executeViewFileAction(context: XpertResolvedViewHostContext, viewKey: string, action: string, _request: XpertViewActionRequest, file: XpertViewFileActionFile) {
+    if (!this.supports(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertView(viewKey)
     if (action === 'asset-upload' && this.assets) return { success: true, data: await this.assets.upload(context, assetUploadInputSchema.parse(_request.input).path, file), refresh: false }
     if (action !== 'import-preview') throw new BadRequestException('DASHBOARD_ACTION_UNSUPPORTED')
     return { success: true, data: await this.archives.prepare(context, file.buffer), refresh: false }
   }
   async resolveViewFile(context: XpertResolvedViewHostContext, viewKey: string, request: XpertViewFileAccessRequest) {
+    if (!this.supports(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertView(viewKey)
     if (request.fileKey.startsWith('asset/') && this.assets) return this.assets.open(context, assetFileInputSchema.parse({ path: request.fileKey.slice(6) }).path)
     if (request.purpose !== 'download') throw new ForbiddenException('DASHBOARD_ACTION_UNSUPPORTED')

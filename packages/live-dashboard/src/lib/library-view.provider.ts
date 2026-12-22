@@ -32,6 +32,15 @@ const titles = { explore: copy('view.explore'), templates: copy('view.templates'
 const actions = ['data-connections', 'data-inspect', 'data-register', 'data-use-source', 'data-use-dataset', 'data-upload', 'resource-directory', 'discover', 'preview-query', 'dataset-open', 'dataset-save', 'dataset-preview', 'dataset-delete', 'dashboard-bindings'] as const
 function assertPage(key: string): asserts key is LibraryPage { if (!libraryPages.some(page => page === key)) throw new BadRequestException('DASHBOARD_VIEW_UNSUPPORTED') }
 
+// View Host authorizes the project. A restricted request can only render built-in previews.
+function isPublicCatalog(context: XpertResolvedViewHostContext) {
+  if (!context.hostState?.restricted) return false
+  if (context.hostType !== 'agent' || context.runtimeScope || !context.organizationId ||
+    typeof context.hostState.publicProjectId !== 'string' || !context.hostState.publicProjectId)
+    throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
+  return true
+}
+
 /**
  * @beta Data-view manifests and action contracts may change incompatibly during
  * beta; consumers must not assume stable view keys, actions or payload formats.
@@ -45,6 +54,16 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench','agent.workbench.fixed','agent.workbench.main'].includes(slot)) return []
     const navigationEnabled = context.capabilities?.features?.includes(FEATURE) === true
+    if (isPublicCatalog(context)) {
+      return (['explore', 'templates'] as const).map((key, index) => ({
+        key, title: titles[key], hostType: 'agent', slot, order: 36 + index, icon: dashboardIcon,
+        activation: { projectResource: true, requiredFeatures: [FEATURE] },
+        source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME }, access: { publicVisitor: 'allow' },
+        workbench: { fixed: true, openMode: key === 'explore' ? 'auto' : 'on-demand', menu: { enabled: true, label: titles[key], icon: dashboardIcon, order: 36 + index } },
+        view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: key }, dataSource: { mode: 'platform' } },
+        dataSource: { mode: 'platform', cache: { enabled: false } }
+      }))
+    }
     return libraryPages.map((key, index) => ({ key, title: titles[key], hostType: 'agent', slot, order: key === 'explore' ? 34 : 36 + index, icon: dashboardIcon,
       activation: { projectResource: true, requiredFeatures: [FEATURE] }, source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME }, refreshable: true,
       workbench: { fixed: true, openMode: key === 'explore' && navigationEnabled ? 'auto' : 'on-demand', menu: { enabled: navigationEnabled, label: titles[key], icon: dashboardIcon, order: key === 'explore' ? 34 : 36 + index } },
@@ -55,9 +74,19 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
       actions: [...actions, ...resourceActions].map(key => ({ key, label: copy(`operation.${key}`), actionType: 'invoke',
         ...((resourceFileActions.includes(key) || key === 'data-upload') ? { transport: 'file' as const } : {}) })) }))
   }
-  getRemoteComponentEntry(_context: XpertResolvedViewHostContext, entry: string) { assertPage(entry); return dashboardRemoteEntry(false, entry) }
+  getRemoteComponentEntry(context: XpertResolvedViewHostContext, entry: string) {
+    assertPage(entry)
+    const restricted = isPublicCatalog(context)
+    if (restricted && entry === 'data') throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
+    return dashboardRemoteEntry(restricted, entry)
+  }
   async getViewData(context: XpertResolvedViewHostContext, key: string, query: XpertViewQuery) {
     assertPage(key)
+    if (isPublicCatalog(context)) {
+      if (key === 'data' || query.selectionId || Object.keys(query.parameters ?? {}).length)
+        throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
+      return { meta: { canEdit: false, sources: [], datasets: [], hasMore: false, page: 1 } }
+    }
     const params = libraryQuerySchema.parse(query), access = await this.dashboards.access(context)
     if (key !== 'data') {
       const datasets = access.canEdit && key === 'templates' ? await this.library.list(context, params.page, params.pageSize) : { items: [], hasMore: false }
@@ -76,6 +105,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
     return { meta: { canEdit: true, canManageDataSources, sources: summaries, datasets: datasets.items, page: datasets.page, hasMore: datasets.hasMore } }
   }
   async executeViewAction(context: XpertResolvedViewHostContext, key: string, action: string, request: XpertViewActionRequest) {
+    if (isPublicCatalog(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertPage(key)
     if (action === 'resource-prepare-component') return { success: true, data: await this.builtinComponents.prepare(context, prepareComponentSchema.parse(request.input)), refresh: false }
     if (action === 'resource-prepare-theme') return { success: true, data: await this.builtinThemes.prepare(context, prepareThemeSchema.parse(request.input)), refresh: false }
@@ -127,6 +157,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
   }
   async executeViewFileAction(context: XpertResolvedViewHostContext, key: string, action: string,
     request: XpertViewActionRequest, file: XpertViewFileActionFile) {
+    if (isPublicCatalog(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertPage(key)
     if (action === 'data-upload') return { success: true, data: await this.dataSources.upload(context, dataUploadSchema.parse(request.input).requestId, file), refresh: false }
     if (action === 'resource-import') {
@@ -138,6 +169,7 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
     throw new BadRequestException('DASHBOARD_ACTION_UNSUPPORTED')
   }
   async resolveViewFile(context: XpertResolvedViewHostContext, key: string, request: XpertViewFileAccessRequest) {
+    if (isPublicCatalog(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertPage(key)
     if (request.purpose !== 'download' || !request.fileKey.startsWith('library-v2/')) throw new ForbiddenException('LIBRARY_RESOURCE_DENIED')
     return this.transfers.exportFile(context, z.string().uuid().parse(request.fileKey.slice('library-v2/'.length)))
