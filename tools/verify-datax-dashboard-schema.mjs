@@ -33,7 +33,7 @@ test('DataXpert schema discovery feeds real dashboard tool validation and previe
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) })
-  const client = new DataXpertAnalyticsClient({ require: () => ({ createScopedApi(input) {
+  const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi(input) {
     assert.deepEqual(input, actor)
     return { getToken: async () => ({ token: 'fixture-viewer' }) }
   } }) })

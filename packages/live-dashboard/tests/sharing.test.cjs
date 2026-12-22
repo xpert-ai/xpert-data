@@ -290,3 +290,19 @@ test('definition sharing extension preserves method receivers and rechecks capab
   delete authoring.sharing
   assert.equal(definitionSharing(runtime), undefined)
 })
+
+test('presentation hides definition identity and refreshes only the original version binding', async () => {
+  const manifest = structuredClone(example)
+  const source = { kind: 'definition', definitionId: randomUUID(), versionId: randomUUID() }
+  manifest.bindings[0].source = source
+  const f = fixture(manifest), target = { artifactId: f.artifactId, versionId: f.versionId }
+  const data = await f.viewer.read(f.context)
+  assert.deepEqual(data.meta.saved.manifest.bindings[0].source, { kind: 'artifact', ...target })
+  assert.equal(JSON.stringify(data).includes(source.definitionId), false)
+  await f.viewer.query(f.context, { target, operation: 'query-binding', input: {
+    ...target, bindingId: manifest.bindings[0].id, controls: { region: 'west' },
+    cache: { forceRefresh: true, maxAgeMs: 5000 }
+  } })
+  assert.deepEqual(f.queries[0].input.binding.source, source)
+  assert.deepEqual(f.queries[0].input.cache, { forceRefresh: true, maxAgeMs: 0 })
+})

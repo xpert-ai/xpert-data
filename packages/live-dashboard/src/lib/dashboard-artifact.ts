@@ -1,3 +1,4 @@
+import { publicDashboardManifest } from './dashboard-sources'
 import { BadRequestException, ForbiddenException } from '@nestjs/common'
 import { createHash } from 'node:crypto'
 import type { ArtifactVersionContext } from '@xpert-ai/plugin-sdk'
@@ -17,4 +18,14 @@ export function readDashboardArtifact(context: ArtifactVersionContext) {
     if (!prefix || artifact.resourceId !== `${prefix}${manifest.id}`) throw new BadRequestException('DASHBOARD_IDENTITY_MISMATCH')
     return { artifactId: artifact.id, versionId: version.id, versionNumber: version.versionNumber,
       title: version.title ?? manifest.title, isDraft: false, manifest, dependencies }
+}
+
+export function presentationDocument(saved: ReturnType<typeof readDashboardArtifact>) {
+  // The only query target exposed by a presentation is the immutable document.
+  // Resolve the original definition and native payload exclusively in query().
+  const manifest = publicDashboardManifest(saved.manifest)
+  const bindings = manifest.bindings.map(binding => ({
+    ...binding, source: { kind: 'artifact' as const, artifactId: saved.artifactId, versionId: saved.versionId }
+  }))
+  return { ...saved, manifest: { ...manifest, bindings } }
 }
