@@ -191,6 +191,7 @@ test('model discovery uses the selected organization connection and rejects an i
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   try {
     const engine = new DataXpertAnalyticsClient({
+      get: () => undefined,
       require: () => ({
         createScopedApi(current) {
           assert.deepEqual(current, actor)
@@ -234,7 +235,7 @@ test('an organization with no built-in identity can use only its explicitly gran
   const reader = { code: 'analytics-reader-org', scopeType: 'organization', configured: true, allowed: true,
     enabled: true, tenantId: 'tenant', organizationId: 'org', resourceIds: ['model'], xpertId, workspaceId }
   const connection = { baseUrl: 'https://data.example/api', audience: 'data-xpert' }
-  const client = new DataXpertAnalyticsClient({ require: () => ({ createScopedApi: () => ({
+  const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi: () => ({
     getToken: async () => ({ token: 'org-token' })
   }) }) })
   t.mock.method(global, 'fetch', async (url, init) => {

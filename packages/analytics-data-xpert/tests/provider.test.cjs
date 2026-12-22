@@ -3,6 +3,7 @@ const assert = require('node:assert/strict')
 const { bindParameters, dataXpertPayloadSchema, DataXpertAnalyticsClient } = require('../dist/lib/client.js')
 const { normalizeAnalyticsResult } = require('@xpert-ai/plugin-sdk/analytics')
 const http = require('node:http')
+const { ActorTokenRuntimeCapability } = require('@xpert-ai/plugin-sdk')
 test('group-sharing authority is checked by the data service with the current human token, without executing data', async () => {
   const actor = { tenantId: 'tenant', organizationId: 'org', userId: 'human' }
   let allowed = true, calls = 0
@@ -20,7 +21,7 @@ test('group-sharing authority is checked by the data service with the current hu
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   try {
-    const client = new DataXpertAnalyticsClient({ require: () => ({ createScopedApi(input) {
+    const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi(input) {
       assert.deepEqual(input, actor); return { getToken: async () => ({ token: 'current-human' }) }
     } }) })
     const context = { actor, maxRows: 1, signal: new AbortController().signal, deadlineAt: Date.now() + 30000,
@@ -60,7 +61,19 @@ test('HTTP adapter uses current viewer token and maps an ontology effect to stab
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   try {
-    const provider = new DataXpertAnalyticsClient({ require: () => ({ createScopedApi(input) { assert.deepEqual(input, actor); return { getToken: async ({ audience }) => { requestedAudience = audience; return { token: 'test-viewer-token' } } } } }) })
+    let denied = false
+    const provider = new DataXpertAnalyticsClient({
+      get(key) {
+        assert.equal(key.id, ActorTokenRuntimeCapability.id)
+        return { async getToken(input) {
+          assert.deepEqual(input, { audience: 'data-xpert-test' })
+          if (denied) throw new Error('view grant expired')
+          requestedAudience = input.audience
+          return { token: 'test-viewer-token' }
+        } }
+      },
+      require() { assert.fail('a View must never request the actor factory') }
+    })
     const binding = { id: 'sales', providerId: 'data-xpert.ontology', payload: { resourceId: 'resource', actionTypeCode: 'sql.query_cube_slice', target: { entityId: 'entity' }, params: { filter: 'all' }, parameterPaths: { region: ['filter'] } },
       output: { datasetId: 'sales', grain: ['region'], fields: [
         { id: 'region', sourceField: 'Region', semanticRef: 'sales.region', logicalType: 'string', nullable: false, role: 'dimension' },
@@ -74,6 +87,10 @@ test('HTTP adapter uses current viewer token and maps an ontology effect to stab
     assert.equal(body.actor, undefined); assert.equal(body.token, undefined)
     assert.deepEqual(dataset.rows, [{ region: 'west', amount: 80 }])
     assert.equal(dataset.provenance.upstreamExecutionId, 'action-run')
+    denied = true
+    await assert.rejects(provider.execute(binding, { region: 'west' }, context), /view grant expired/)
+    await assert.rejects(provider.discover({}, context), /view grant expired/)
+    denied = false
     cached = true
     await assert.rejects(provider.execute(binding, { region: 'west' }, context))
   } finally { await new Promise((resolve) => server.close(resolve)) }
@@ -97,7 +114,7 @@ test('discovery uses the same actor channel and exposes native contract without 
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   try {
     const actor = { userId: 'viewer', tenantId: 'tenant', organizationId: 'org' }
-    const provider = new DataXpertAnalyticsClient({ require: () => ({ createScopedApi(input) { assert.deepEqual(input, actor); return { getToken: async () => ({ token: 'viewer' }) } } }) })
+    const provider = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi(input) { assert.deepEqual(input, actor); return { getToken: async () => ({ token: 'viewer' }) } } }) })
     const result = await provider.discover({}, { actor, signal: new AbortController().signal, options: {
       baseUrl: `http://127.0.0.1:${server.address().port}/api`, audience: 'test', assistantCode: 'assistant',
       assistantXpertId: '11111111-1111-4111-8111-111111111111', workspaceId: '22222222-2222-4222-8222-222222222222'
@@ -122,7 +139,7 @@ async function fixture(t, respond, tokenHandler) {
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) })
-  const provider = new DataXpertAnalyticsClient({ require: () => ({ createScopedApi(input) {
+  const provider = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi(input) {
     assert.deepEqual(input, actor)
     return { getToken: async () => { state.tokens++; return tokenHandler ? tokenHandler() : { token: 'viewer' } } }
   } }) })

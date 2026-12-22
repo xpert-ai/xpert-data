@@ -9,7 +9,7 @@ export { dataXpertPayloadSchema } from './payload'
 import { importTargetRequest, discoverImportTargets } from './import-targets'
 import { createDataXpertDatasetId, createDataXpertOutput, dataXpertResultColumnSchema } from './result-schema'
 import {
-  ActorTokenRuntimeFactoryCapability, analyticsDiscoveryResultSchema, XPERT_RUNTIME_CAPABILITIES_TOKEN,
+  ActorTokenRuntimeCapability, ActorTokenRuntimeFactoryCapability, analyticsDiscoveryResultSchema, XPERT_RUNTIME_CAPABILITIES_TOKEN,
   type AnalyticsProviderContext, type AnalyticsProviderResult, type RuntimeCapabilityRegistry
 } from '@xpert-ai/plugin-sdk'
 
@@ -212,10 +212,10 @@ export class DataXpertAnalyticsClient {
     const base = new URL(options.baseUrl)
     if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash)
       throw new Error('DATAX_URL_INVALID')
-    const token = await this.runtime
-      .require(ActorTokenRuntimeFactoryCapability)
-      .createScopedApi(context.actor)
-      .getToken({ audience: options.audience })
+    // Views receive only the operation bound to this invocation. Direct calls retain their existing actor scope.
+    const issuer = this.runtime.get(ActorTokenRuntimeCapability)
+      ?? this.runtime.require(ActorTokenRuntimeFactoryCapability).createScopedApi(context.actor)
+    const token = await issuer.getToken({ audience: options.audience })
     context.signal.throwIfAborted()
     const response = await fetch(`${base.href.replace(/\/$/, '')}/agent-workbench/analytics/${endpoint}`, {
       method: 'POST',
