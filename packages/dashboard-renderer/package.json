@@ -12,8 +12,9 @@
     }
   },
   "scripts": {
-    "build": "tsc --noEmit && node scripts/build.mjs",
-    "typecheck": "tsc --noEmit",
+    "build:deps": "corepack pnpm --filter \"@xpert-ai/dashboard-renderer^...\" --workspace-concurrency=1 run build",
+    "build": "corepack pnpm run typecheck && node scripts/build.mjs",
+    "typecheck": "corepack pnpm run build:deps && tsc --noEmit",
     "test": "corepack pnpm run build && node --test tests/*.test.mjs"
   },
   "files": [
