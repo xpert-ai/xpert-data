@@ -6,12 +6,12 @@ const { readAnalyticsHttpError } = require('../dist/lib/diagnostic.js')
 
 const diagnostic = { schema: 'xpert.analytics.diagnostic', version: 1, code: 'FILTER_OPERATOR_INVALID', stage: 'validation', retryable: false,
   message: 'Filter operator is invalid at filters.0.op. Inspect the action schema.', upstreamExecutionId: 'source-run', auditRef: 'audit-run' }
-const context = { actor: { tenantId: 'tenant', organizationId: 'org', userId: 'viewer' }, signal: new AbortController().signal, maxRows: 10,
+const context = { actorToken: { getToken: async () => ({ token: 'private-viewer-token' }) }, actor: { tenantId: 'tenant', organizationId: 'org', userId: 'viewer' }, signal: new AbortController().signal, maxRows: 10,
   options: { baseUrl: 'https://analytics.example/api', audience: 'analytics', assistantCode: 'assistant',
     assistantXpertId: '11111111-1111-4111-8111-111111111111', workspaceId: '22222222-2222-4222-8222-222222222222' } }
 test('discovery and execution carry the validated SDK provider diagnostic', async t => {
   t.mock.method(globalThis, 'fetch', async () => new Response(JSON.stringify(diagnostic), { status: 400, headers: { 'content-type': 'application/json' } }))
-  const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi: () => ({ getToken: async () => ({ token: 'private-viewer-token' }) }) }) })
+  const client = new DataXpertAnalyticsClient()
   for (const call of [() => client.discover({}, context), () => client.execute({ id: 'b', payload: {
     resourceId: 'r', actionTypeCode: 'mdx.query_cube_slice', target: { entityId: 'e' }, params: {} } }, {}, context)]) {
     await assert.rejects(call(), error => {
@@ -23,7 +23,7 @@ test('discovery and execution carry the validated SDK provider diagnostic', asyn
   }
 })
 test('malformed, sensitive, oversized and non-JSON responses retain status-only fallback', async t => {
-  const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi: () => ({ getToken: async () => ({ token: 'private' }) }) }) })
+  const client = new DataXpertAnalyticsClient()
   const cases = ['{', 'x'.repeat(16385), JSON.stringify({ ...diagnostic, message: 'password=private' }),
     JSON.stringify({ ...diagnostic, rawBody: 'private' }), JSON.stringify({ ...diagnostic, version: 99 })]
   let body

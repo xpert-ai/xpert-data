@@ -34,10 +34,13 @@ test('rejects embedded credentials and URL parameters in the governed Integratio
   for (const baseUrl of ['file:///etc/passwd', 'https://user:secret@example.test', 'https://example.test?token=secret', 'https://example.test#fragment']) assert.equal(connectionSchema.safeParse({ baseUrl, audience: 'data-xpert' }).success, false)
 })
 test('Agent creates ontology definitions from integration and current Assistant without internal configuration input', async () => {
-  const f = fixture(), context = { actor, xpertId: uuid(5), workspaceId: uuid(6), connection: { kind: 'integration', integrationId: uuid(4) }, signal: f.context.signal, deadlineAt: Date.now() + 10000 }
+  const actorToken = { getToken: async () => ({ token: 'private' }) }
+  const f = fixture(), context = { actor, actorToken, xpertId: uuid(5), workspaceId: uuid(6), connection: { kind: 'integration', integrationId: uuid(4) }, signal: f.context.signal, deadlineAt: Date.now() + 10000 }
   const result = await f.provider.authoring.prepare({}, context)
   assert.deepEqual(result, { integrationId: uuid(4), assistantCode: uuid(5), assistantXpertId: uuid(5), workspaceId: uuid(6) })
   assert.deepEqual(f.state.calls[0].actor, actor)
+  assert.equal(f.state.calls[0].actorToken, actorToken)
+  assert(!JSON.stringify(result).includes('actorToken'))
   assert(!JSON.stringify(result).includes('baseUrl'))
   await assert.rejects(f.provider.authoring.prepare({ assistantCode: 'other' }, context))
   f.state.connection = null

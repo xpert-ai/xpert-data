@@ -81,7 +81,7 @@ export async function describeSingleCube(page: AnalyticsDiscoveryResult, discove
 
 // Action IDs are shared by every cube. Keep the original Action item and bind preparation
 // to its exact canonical target. Discovery context is a routing hint, never authorization.
-export function advertiseCube(page: AnalyticsDiscoveryResult, resourceId: string, entityRef: string) {
+export function advertiseCube(page: AnalyticsDiscoveryResult, resourceId: string, entityRef: string): AnalyticsDiscoveryResult {
   for (const item of page.items) {
     const meta = item.metadata
     if (!supports(item, resourceId, entityRef) || !meta || typeof meta !== 'object' || Array.isArray(meta)) continue

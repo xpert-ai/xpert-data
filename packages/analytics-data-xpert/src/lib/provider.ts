@@ -42,7 +42,7 @@ export class DataXpertAnalyticsProvider implements AnalyticsQueryProvider {
     (c: SetupContext): ManagementRequest =>
     async (path, method, body) => {
       const connection = connectionSchema.parse(await c.readConnectionOptions())
-      return this.engine.managementRequest(connection, c.actor, c.signal, path, method, body)
+      return this.engine.managementRequest(connection, c, path, method, body)
     }
   private async setupContext(c: SetupContext, modelId?: string, prefetchOrganizationReader = false) {
     const connection = connectionSchema.parse(await c.readConnectionOptions())
@@ -50,11 +50,12 @@ export class DataXpertAnalyticsProvider implements AnalyticsQueryProvider {
       c.includeProvisioned && modelId
         ? (await readableIdentities(this.management(c), c)).find((r) => r.resourceId === modelId)
         : undefined
-    const identity = managed ?? (await this.engine.effectiveSetupIdentity(connection, c.actor, c.signal, prefetchOrganizationReader))
+    const identity = managed ?? (await this.engine.effectiveSetupIdentity(connection, c, prefetchOrganizationReader))
     return {
       options: { integrationId: c.integrationId, ...identity },
       ctx: {
         actor: c.actor,
+        actorToken: c.actorToken,
         signal: c.signal,
         deadlineAt: c.deadlineAt,
         maxRows: 100,
@@ -134,6 +135,7 @@ export class DataXpertAnalyticsProvider implements AnalyticsQueryProvider {
     // The host uses the Assistant UUID as x-assistant-code for data-xpert calls.
     return {
       actor: context.actor,
+      actorToken: context.actorToken,
       signal: context.signal,
       deadlineAt: context.deadlineAt,
       maxRows: 5,

@@ -1,0 +1,51 @@
+diff --git a/src/lib/data/analytics/analytics-provider.d.ts b/src/lib/data/analytics/analytics-provider.d.ts
+--- a/src/lib/data/analytics/analytics-provider.d.ts
++++ b/src/lib/data/analytics/analytics-provider.d.ts
+@@ -1,8 +1,11 @@
++import type { ActorTokenApi } from '../../runtime/capabilities/actor-token';
+ import type { AnalyticsDefinitionAuthoring } from './analytics-authoring';
+ import type { AnalyticsSourceRef, AnalyticsConfigurationEntry, AnalyticsBinding, AnalyticsField, AnalyticsProviderDescriptor, AnalyticsQueryRequest, AnalyticsSourceSummary, AnalyticalDataset, AnalyticsValue, JSONValue, AnalyticsDiscoveryRequest, AnalyticsDiscoveryResult } from '@xpert-ai/contracts';
+ import type { DataSourceActor } from '../datasource/workbench';
+ /** Host-created execution scope. Providers must not accept replacements from payload or controls. */
+ export interface AnalyticsProviderContext {
++    /** Bound to the authorized connection and actor for this callback only. */
++    readonly actorToken?: ActorTokenApi;
+     /** Current authenticated actor, not the source owner or Assistant creator. */
+     actor: DataSourceActor;
+     source: AnalyticsSourceRef;
+@@ -20,6 +23,18 @@
+     deadlineAt: number;
+     /** Provider IDs through the current call; forward to child queries for cycle/depth checks. */
+     ancestry: readonly string[];
++}
++export interface AnalyticsModelSetupContext {
++    /** Bound to the authorized connection and actor for this callback only. */
++    readonly actorToken?: ActorTokenApi;
++    /** Include models prepared through application templates when the actor has access to them. */
++    includeProvisioned?: boolean;
++    /** Only the selected connection. Rechecks the acting organization's configuration grant on every read. */
++    readConnectionOptions(): Promise<unknown>;
++    actor: DataSourceActor;
++    integrationId: string;
++    signal: AbortSignal;
++    deadlineAt: number;
+ }
+ /** Source-declared metadata, never inferred from names or sampled cells. */
+ export type AnalyticsResultColumn = {
+diff --git a/src/lib/data/analytics/analytics-authoring.d.ts b/src/lib/data/analytics/analytics-authoring.d.ts
+--- a/src/lib/data/analytics/analytics-authoring.d.ts
++++ b/src/lib/data/analytics/analytics-authoring.d.ts
+@@ -1,3 +1,4 @@
++import type { ActorTokenApi } from '../../runtime/capabilities/actor-token';
+ import type { AnalyticsVersionedSourceRef, JSONValue } from '@xpert-ai/contracts';
+ import type { DataSourceActor } from '../datasource/workbench';
+ import type { WorkspaceFilesApi } from '../../runtime/capabilities/workspace-files';
+@@ -22,6 +23,8 @@
+     integrationId: string;
+ };
+ export interface AnalyticsAuthoringContext extends AnalyticsAuthoringScope {
++    /** Bound to the authorized connection and actor for this callback only. */
++    readonly actorToken?: ActorTokenApi;
+     connection: AnalyticsAuthoringConnection;
+     signal: AbortSignal;
+     deadlineAt: number;

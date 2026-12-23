@@ -127,11 +127,7 @@ test('an explicit SQL projection validates legacy column-only results and preser
   await assert.rejects(read(), /TYPE_MISMATCH/)
 })
 test('a model-scoped definition rejects queries, sharing and discovery on a different resource before network I/O', async () => {
-  const client = new DataXpertAnalyticsClient({
-    require() {
-      assert.fail('unexpected token request')
-    }
-  })
+  const client = new DataXpertAnalyticsClient()
   const payload = {
     resourceId: 'other',
     actionTypeCode: 'sql.query_cube_slice',
@@ -190,27 +186,18 @@ test('model discovery uses the selected organization connection and rejects an i
   })
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
   try {
-    const engine = new DataXpertAnalyticsClient({
-      get: () => undefined,
-      require: () => ({
-        createScopedApi(current) {
-          assert.deepEqual(current, actor)
-          return {
-            getToken: async ({ audience }) => {
-              assert.equal(audience, 'data-xpert')
-              return { token: 'scoped-token' }
-            }
-          }
-        }
-      })
-    })
+    const engine = new DataXpertAnalyticsClient()
+    const actorToken = { getToken: async ({ audience }) => {
+      assert.equal(audience, 'data-xpert')
+      return { token: 'scoped-token' }
+    } }
     const provider = new DataXpertAnalyticsProvider(engine, {
       readForConnector() {
         assert.fail('model setup must use its bound connection')
       }
     })
     const ctx = {
-      actor,
+      actor, actorToken,
       integrationId: xpertId,
       deadlineAt: Date.now() + 5000,
       signal: AbortSignal.timeout(5000),
@@ -235,9 +222,8 @@ test('an organization with no built-in identity can use only its explicitly gran
   const reader = { code: 'analytics-reader-org', scopeType: 'organization', configured: true, allowed: true,
     enabled: true, tenantId: 'tenant', organizationId: 'org', resourceIds: ['model'], xpertId, workspaceId }
   const connection = { baseUrl: 'https://data.example/api', audience: 'data-xpert' }
-  const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi: () => ({
-    getToken: async () => ({ token: 'org-token' })
-  }) }) })
+  const client = new DataXpertAnalyticsClient()
+  const actorToken = { getToken: async () => ({ token: 'org-token' }) }
   t.mock.method(global, 'fetch', async (url, init) => {
     assert.equal(init.headers['organization-id'], 'org')
     assert.equal(init.headers.Authorization, 'Bearer org-token')
@@ -245,7 +231,7 @@ test('an organization with no built-in identity can use only its explicitly gran
     assert.equal(url, 'https://data.example/api/assistant-management/effective/analytics-reader-org')
     return Response.json(reader)
   })
-  const read = () => client.effectiveSetupIdentity(connection, actor, AbortSignal.timeout(2000))
+  const read = () => client.effectiveSetupIdentity(connection, { actor, actorToken, signal: AbortSignal.timeout(2000) })
   assert.deepEqual(await read(), { assistantCode: reader.code, assistantXpertId: xpertId, workspaceId })
   reader.allowed = false
   await assert.rejects(read, /IDENTITY_UNAVAILABLE/)

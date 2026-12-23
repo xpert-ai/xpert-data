@@ -12,7 +12,9 @@ System plugin `@xpert-ai/plugin-analytics-data-xpert`; provider `data-xpert.onto
 
 This is a SQL semantic-model Action example; it is not the contract for other ontology adapters. Replace placeholders and use exact targets/fields returned by published-resource discovery. Each registered Action defines its own params shape. Array path segments use canonical zero-based indices. Bindings cannot supply actor, credentials or URL. Paths replace entire existing scalar values, never SQL/MDX/OData fragments. Unknown/prototype paths fail.
 
-The provider obtains the current actor's token via ActorTokenRuntimeFactoryCapability.createScopedApi(context.actor), then POSTs to /agent-workbench/analytics/query. data-xpert validates OIDC, Assistant/resource binding, explicit viewer policy and the existing Live Artifact read-only allowlist, bypassing Action result caches. Typed rows/columns and audit receipts are projected into the canonical Dataset.
+The host supplies a per-callback `context.actorToken` for query, authoring and model setup. The provider requests the selected Integration's audience with `context.actorToken.getToken({ audience })`. Missing delegation stops the operation before outbound HTTP. Upgrade the provider and host together. The previous provider requires a factory that the new host no longer exposes.
+
+Queries POST to `/agent-workbench/analytics/query`. data-xpert validates OIDC, Assistant/resource binding, explicit viewer policy and the existing Live Artifact read-only allowlist, bypassing Action result caches. Typed rows/columns and audit receipts are projected into the canonical Dataset.
 
 Run `corepack pnpm --filter @xpert-ai/plugin-analytics-data-xpert run test` with the current platform SDK. Real integration requires the corresponding data-xpert endpoint, published resources, Assistant bindings, explicit viewer policy and working xpert-pro OIDC. Mocked identity tests do not establish SSO acceptance.
 

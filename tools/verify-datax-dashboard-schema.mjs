@@ -33,13 +33,14 @@ test('DataXpert schema discovery feeds real dashboard tool validation and previe
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
   t.after(async () => { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)) })
-  const client = new DataXpertAnalyticsClient({ get: () => undefined, require: () => ({ createScopedApi(input) {
-    assert.deepEqual(input, actor)
-    return { getToken: async () => ({ token: 'fixture-viewer' }) }
-  } }) })
+  const client = new DataXpertAnalyticsClient()
+  const actorToken = { getToken: async ({ audience }) => {
+    assert.equal(audience, 'fixture-datax')
+    return { token: 'fixture-viewer' }
+  } }
   const provider = new DataXpertAnalyticsProvider(client, { readForConnector: async () => ({ ...actor,
     options: { baseUrl: `http://127.0.0.1:${server.address().port}/api`, audience: 'fixture-datax' } }) })
-  const context = { actor, source, options: { integrationId: uuid(6), assistantCode: 'fixture', assistantXpertId: uuid(7), workspaceId: uuid(8) },
+  const context = { actor, actorToken, source, options: { integrationId: uuid(6), assistantCode: 'fixture', assistantXpertId: uuid(7), workspaceId: uuid(8) },
     signal: new AbortController().signal, deadlineAt: Date.now() + 30000, maxRows: 100 }
   const service = {
     async discover(scope, input) {

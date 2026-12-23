@@ -9,3 +9,7 @@ allowBuilds:
   '@nestjs/core': true
   esbuild: true
   unrs-resolver: true
+
+# Development declarations from the approved SDK. Remove once the new SDK is published.
+patchedDependencies:
+  '@xpert-ai/plugin-sdk@3.36.0': patches/plugin-sdk-3.36-analytics-context.patch

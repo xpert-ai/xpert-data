@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common'
+import { Injectable } from '@nestjs/common'
 import { z } from 'zod/v3'
 import type { AnalyticsBinding, AnalyticsValue, JSONValue, AnalyticsDiscoveryResult } from '@xpert-ai/contracts'
 import { dataXpertDiscoveryRequestSchema, dataXpertQueryContract } from './discovery'
@@ -9,11 +9,11 @@ export { dataXpertPayloadSchema } from './payload'
 import { importTargetRequest, discoverImportTargets } from './import-targets'
 import { createDataXpertDatasetId, createDataXpertOutput, dataXpertResultColumnSchema } from './result-schema'
 import {
-  ActorTokenRuntimeCapability, ActorTokenRuntimeFactoryCapability, analyticsDiscoveryResultSchema, XPERT_RUNTIME_CAPABILITIES_TOKEN,
-  type AnalyticsProviderContext, type AnalyticsProviderResult, type RuntimeCapabilityRegistry
+  analyticsDiscoveryResultSchema,
+  type AnalyticsProviderContext, type AnalyticsProviderResult
 } from '@xpert-ai/plugin-sdk'
 
-export type DataXpertClientContext = Pick<AnalyticsProviderContext, 'actor' | 'options' | 'signal' | 'deadlineAt' | 'maxRows'>
+export type DataXpertClientContext = Pick<AnalyticsProviderContext, 'actor' | 'actorToken' | 'options' | 'signal' | 'deadlineAt' | 'maxRows'>
 
 const scalar = z.union([z.string(), z.number().finite(), z.boolean(), z.null()])
 const json: z.ZodType<JSONValue> = z.lazy(() => z.union([scalar, z.array(json), z.record(json)]))
@@ -53,7 +53,14 @@ const responseSchema = z.object({
 
 @Injectable()
 export class DataXpertAnalyticsClient {
-  constructor(@Inject(XPERT_RUNTIME_CAPABILITIES_TOKEN) private readonly runtime: RuntimeCapabilityRegistry) {}
+  private async token(context: Pick<DataXpertClientContext, 'actorToken' | 'signal'>, audience: string) {
+    context.signal.throwIfAborted()
+    if (!context.actorToken) throw Error('DATAX_ACTOR_TOKEN_UNAVAILABLE')
+    const session = await context.actorToken.getToken({ audience })
+    context.signal.throwIfAborted()
+    return session.token
+  }
+
   /**
    * Ask Data Xpert to validate disclosure authority using the current human's scoped token.
    * This metadata-only check neither executes the binding nor grants future query access.
@@ -116,17 +123,17 @@ export class DataXpertAnalyticsClient {
     return page
   }
   async managementRequest(
-    connection: { baseUrl: string; audience: string }, actor: DataXpertClientContext['actor'],
-    signal: AbortSignal, path: string, method = 'GET', body?: unknown
+    connection: { baseUrl: string; audience: string },
+    context: Pick<DataXpertClientContext, 'actor' | 'actorToken' | 'signal'>,
+    path: string, method = 'GET', body?: unknown
   ): Promise<unknown> {
     const base = new URL(connection.baseUrl)
     if (!['https:', 'http:'].includes(base.protocol) || base.username || base.password || base.search || base.hash ||
         !/^\/[a-z0-9]/.test(path) || path.includes('..')) throw Error('DATAX_URL_INVALID')
-    signal.throwIfAborted()
-    const session = await this.runtime.require(ActorTokenRuntimeFactoryCapability).createScopedApi(actor)
-      .getToken({ audience: connection.audience })
+    const { actor, signal } = context
+    const token = await this.token(context, connection.audience)
     const res = await fetch(base.href.replace(/\/$/, '') + path, {
-      method, signal, redirect: 'error', headers: { authorization: 'Bearer ' + session.token,
+      method, signal, redirect: 'error', headers: { authorization: 'Bearer ' + token,
         'organization-id': actor.organizationId, 'content-type': 'application/json' },
       ...(body === undefined ? {} : { body: JSON.stringify(body) })
     })
@@ -136,20 +143,17 @@ export class DataXpertAnalyticsClient {
 
   async effectiveSetupIdentity(
     connection: { baseUrl: string; audience: string },
-    actor: DataXpertClientContext['actor'],
-    signal: AbortSignal,
+    context: Pick<DataXpertClientContext, 'actor' | 'actorToken' | 'signal'>,
     prefetchOrganizationReader = false
   ) {
-    const token = await this.runtime
-      .require(ActorTokenRuntimeFactoryCapability)
-      .createScopedApi(actor)
-      .getToken({ audience: connection.audience })
+    const { actor, signal } = context
+    const token = await this.token(context, connection.audience)
     const base = connection.baseUrl.replace(/\/$/, '') + '/assistant-management'
     const readIdentity = async (path: string) => {
       const response = await fetch(base + path, {
         signal,
         redirect: 'error',
-        headers: { Authorization: 'Bearer ' + token.token, 'organization-id': actor.organizationId }
+        headers: { Authorization: 'Bearer ' + token, 'organization-id': actor.organizationId }
       })
       if (response.status === 404 && path.startsWith('/effective/')) throw Error('DATAX_ORGANIZATION_READER_MISSING')
       if (!response.ok) throw Error('DATAX_ORGANIZATION_IDENTITY_UNAVAILABLE')
@@ -212,17 +216,13 @@ export class DataXpertAnalyticsClient {
     const base = new URL(options.baseUrl)
     if (!['http:', 'https:'].includes(base.protocol) || base.username || base.password || base.search || base.hash)
       throw new Error('DATAX_URL_INVALID')
-    // Views receive only the operation bound to this invocation. Direct calls retain their existing actor scope.
-    const issuer = this.runtime.get(ActorTokenRuntimeCapability)
-      ?? this.runtime.require(ActorTokenRuntimeFactoryCapability).createScopedApi(context.actor)
-    const token = await issuer.getToken({ audience: options.audience })
-    context.signal.throwIfAborted()
+    const token = await this.token(context, options.audience)
     const response = await fetch(`${base.href.replace(/\/$/, '')}/agent-workbench/analytics/${endpoint}`, {
       method: 'POST',
       redirect: 'error',
       signal: context.signal,
       headers: {
-        Authorization: `Bearer ${token.token}`,
+        Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
         'organization-id': context.actor.organizationId
       },

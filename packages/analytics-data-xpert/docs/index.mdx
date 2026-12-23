@@ -22,8 +22,10 @@ The provider ID is a stable Binding reference; package ownership uses the
 Create a **data-xpert Analytics** Integration with `baseUrl` (including `/api`) and `audience`. In **Settings → Analytics**, publish a Definition with `integrationId`, `assistantCode`, `assistantXpertId` and `workspaceId`. The Integration is resolved in the current tenant/organization before and after each request. The Assistant and workspace must already
 have the intended published resources and viewer policy in data-xpert.
 
-The provider gets a short-lived token through
-`ActorTokenRuntimeFactoryCapability.createScopedApi(context.actor)`. Every request sends
+The host supplies `context.actorToken` for each authorized query, authoring or model setup callback.
+The provider calls `context.actorToken.getToken({ audience })` with the selected Integration's audience.
+Missing delegation stops the operation before HTTP. Upgrade this plugin together with a host that supplies this context.
+Every request sends
 that token and the current actor's `organization-id` header. Neither the Agent's Binding nor
 the HTML iframe supplies a token, actor, API URL or Assistant scope.
 

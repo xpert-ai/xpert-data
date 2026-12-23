@@ -1,18 +1,11 @@
 import type { AnalyticsBinding, AnalyticsValue, JSONValue } from '@xpert-ai/contracts'
-import type { DataSourceActor } from '@xpert-ai/plugin-sdk'
+import type { AnalyticsModelSetupContext } from '@xpert-ai/plugin-sdk'
 import { z } from 'zod/v3'
 import type { DataXpertAnalyticsClient, DataXpertClientContext } from './client'
 import { createDataXpertOutput, dataXpertResultColumnSchema } from './result-schema'
 import { dataXpertPayloadSchema } from './payload'
 
-export type SetupContext = {
-  includeProvisioned?: boolean
-  readConnectionOptions(): Promise<unknown>
-  actor: DataSourceActor
-  integrationId: string
-  signal: AbortSignal
-  deadlineAt: number
-}
+export type SetupContext = AnalyticsModelSetupContext
 const recipeSchema = z
   .object({
     kind: z.literal('sql-cube-slice'),

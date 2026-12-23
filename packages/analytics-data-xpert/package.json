@@ -32,7 +32,7 @@
     }
   },
   "peerDependencies": {
-    "@xpert-ai/plugin-sdk": "^3.36.0",
+    "@xpert-ai/plugin-sdk": "^3.45.0",
     "@xpert-ai/contracts": "^3.36.0"
   },
   "devDependencies": {
