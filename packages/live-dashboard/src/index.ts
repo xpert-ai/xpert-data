@@ -1,4 +1,5 @@
 import { copy } from './lib/i18n'
+import { permissions } from './permissions'
 import { DASHBOARD_CONFIG, dashboardConfigSchema } from './lib/capacity'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -23,4 +24,4 @@ const plugin: XpertPlugin = {
   templates: dashboardTemplateCatalog,
   register: context => ({ module: LiveDashboardPlugin, providers: [{ provide: DASHBOARD_CONFIG, useValue: dashboardConfigSchema.parse(context.config ?? {}) }] })
 }
-export default plugin
+export default { ...plugin, permissions }
