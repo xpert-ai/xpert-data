@@ -10,7 +10,7 @@ import './style.css'
 
 installArtifactDocumentFramePolicy(document)
 const page = window.__DASHBOARD_PAGE__
-if (!page) throw new Error('DASHBOARD_LIBRARY_PAGE_REQUIRED')
+if (!page || page === 'personal') throw new Error('DASHBOARD_LIBRARY_PAGE_REQUIRED')
 createRoot(document.getElementById('root')!).render(
   <RemoteI18nProvider i18n={i18n}>
     {window.__DASHBOARD_READ_ONLY__ ? <PublicCatalog templates={page === 'templates'}/> : page === 'evidence' ? <EvidenceApp/> : <LibraryApp page={page}/>}

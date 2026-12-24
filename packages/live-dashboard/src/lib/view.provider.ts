@@ -17,7 +17,7 @@ import { groupGrantAction } from './group-sharing'
 import { querySchema, queryBindingSchema, saveSchema } from './dashboard.schema'
 import { DASHBOARD_MUTATION_TOOLS } from './dashboard-receipt'
 import { dashboardNavigationSchema, dashboardNavigationTarget } from './dashboard-navigation'
-import { DASHBOARD_PROJECT_TYPE } from './project'
+import { DASHBOARD_PROJECT_TYPE, dashboardApp } from './project'
 import { dashboardIcon } from './dashboard-icon'
 import { publicDashboardManifest } from './dashboard-sources'
 import { DashboardArchiveService, importInputSchema, importBrowseSchema } from './archive.service'
@@ -30,6 +30,11 @@ export const VIEW_KEY = 'live-dashboard'
 export const VIEW_PROVIDER = 'live-dashboard'
 export const FEATURE = 'live_dashboard'
 
+function usesProjectLibrary(context: XpertResolvedViewHostContext) {
+  return context.hostType === 'project' || context.runtimeScope?.projectId != null ||
+    (context.application?.pluginName === PLUGIN_NAME && context.application.appName === dashboardApp.name)
+}
+
 @ViewExtensionProvider(VIEW_PROVIDER)
 export class DashboardViewProvider implements IXpertViewExtensionProvider {
   constructor(private readonly service: DashboardService, private readonly sharing: DashboardSharingService, private readonly projects: DashboardProjectsService, private readonly archives: DashboardArchiveService, @Optional() private readonly saves?: DashboardSaveRequests, @Optional() private readonly assets?: AssetLibraryService, @Optional() private readonly thumbnails?: DashboardThumbnailService) {}
@@ -40,7 +45,7 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
     const collection: XpertExtensionViewManifest = { key: VIEW_KEY, title: copy('view.assets'), hostType: context.hostType, slot, order: 35,
       icon: dashboardIcon, refreshable: true, activation: { projectResource: true, requiredFeatures: [FEATURE] },
       source: { provider: VIEW_PROVIDER, plugin: PLUGIN_NAME },
-      workbench: { projectType: DASHBOARD_PROJECT_TYPE, fixed: true, openMode: 'on-demand', menu: { enabled: navigationEnabled, label: copy('view.assets'), icon: dashboardIcon, order: 35 } },
+      workbench: { ...(usesProjectLibrary(context) ? { projectType: DASHBOARD_PROJECT_TYPE } : {}), fixed: true, openMode: 'on-demand', menu: { enabled: navigationEnabled, label: copy('view.assets'), icon: dashboardIcon, order: 35 } },
       view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: VIEW_KEY }, dataSource: { mode: 'platform' } },
       dataSource: { mode: 'platform', querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 50 }, cache: { enabled: false } },
       fileAccess: { purposes: ['download', 'preview'] },
