@@ -510,15 +510,31 @@ async function actionableButtons(frame) {
 
 async function exerciseButtonPath(frame, page, index, addError) {
   const root = (await frame.locator('button').elementHandles())[index]
-  if (!root) { addError('DOCUMENT_BUTTON_INTERACTION_FAILED'); return }
+  if (!root) { addError(`DOCUMENT_BUTTON_INTERACTION_FAILED: index=${index} reason="button not found"`); return }
   const pending = [root], clicked = []
   while (pending.length) {
     const button = pending.shift()
-    if (!(await button.isVisible()) || !(await button.isEnabled()) ||
+    const buttonIndex = await buttonIndexInFrame(frame, button)
+    const details = await describeButton(button, buttonIndex)
+    let visible, enabled
+    try {
+      visible = await button.isVisible()
+      enabled = await button.isEnabled()
+    } catch (error) {
+      addError(buttonInteractionError(buttonIndex, details, error))
+      continue
+    }
+    if (!visible || !enabled ||
         await button.evaluate((element, previous) => previous.includes(element), clicked)) continue
     if (clicked.length >= 12) { addError('DOCUMENT_BUTTON_PATH_LIMIT'); return }
     const before = await actionableButtons(frame)
-    await button.click({ timeout: 1000 }).catch(() => addError('DOCUMENT_BUTTON_INTERACTION_FAILED'))
+    try {
+      await button.click({ timeout: 1000 })
+    } catch (error) {
+      // Keep the stable error code for existing consumers, and append enough
+      // DOM context to identify the exact control that could not be exercised.
+      addError(buttonInteractionError(buttonIndex, details, error))
+    }
     clicked.push(button)
     await page.waitForTimeout(200)
     // Follow newly inserted, revealed or enabled controls in this same document.
@@ -526,4 +542,45 @@ async function exerciseButtonPath(frame, page, index, addError) {
     for (const next of await actionableButtons(frame))
       if (!await next.evaluate((element, previous) => previous.includes(element), before)) pending.push(next)
   }
+}
+
+async function buttonIndexInFrame(frame, button) {
+  const buttons = await frame.locator('button').elementHandles()
+  return buttons.indexOf(button)
+}
+
+async function describeButton(button, index) {
+  try {
+    return await button.evaluate((element, buttonIndex) => {
+      const rect = element.getBoundingClientRect()
+      const hit = rect.width && rect.height
+        ? element.ownerDocument.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2)
+        : null
+      const compact = value => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, 180)
+      return {
+        index: buttonIndex,
+        text: compact(element.textContent),
+        id: compact(element.id),
+        type: compact(element.getAttribute('type') || element.tagName.toLowerCase()),
+        disabled: Boolean(element.disabled || element.getAttribute('aria-disabled') === 'true'),
+        ariaLabel: compact(element.getAttribute('aria-label')),
+        title: compact(element.getAttribute('title')),
+        selector: element.id ? `button#${compact(element.id)}` : `button:nth-of-type(${buttonIndex + 1})`,
+        hit: hit && hit !== element ? compact(hit.outerHTML) : '',
+        outerHTML: compact(element.outerHTML)
+      }
+    }, index)
+  } catch (error) {
+    return { index, text: '', id: '', type: 'button', disabled: false, ariaLabel: '', title: '', selector: `button:nth-of-type(${index + 1})`, hit: '', outerHTML: `unavailable: ${error instanceof Error ? error.message : String(error)}` }
+  }
+}
+
+function buttonInteractionError(index, details, error) {
+  const reason = error instanceof Error ? error.message : String(error)
+  const compact = (value, limit) => String(value ?? '').replace(/\s+/g, ' ').trim().slice(0, limit)
+  const format = (value, limit) => JSON.stringify(compact(value, limit))
+  // reportSchema intentionally bounds each error to 300 chars. Keep the
+  // diagnostic fields in a deterministic order so the useful context survives
+  // that transport limit instead of being truncated after the error code.
+  return `DOCUMENT_BUTTON_INTERACTION_FAILED: index=${index} text=${format(details.text, 32)} id=${format(details.id, 24)} type=${format(details.type, 16)} disabled=${details.disabled} reason=${format(reason, 72)} hit=${format(details.hit, 48)} outerHTML=${format(details.outerHTML, 64)}`.slice(0, 300)
 }
