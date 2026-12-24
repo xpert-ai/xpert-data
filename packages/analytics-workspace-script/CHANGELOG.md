@@ -1,5 +1,11 @@
 # @xpert-ai/plugin-analytics-workspace-script
 
+## 0.12.1
+
+### Patch Changes
+
+- 0cec31d: Add optional Agent display summaries to the tool schemas while keeping `changeSummary` out of business handlers and enforcing the SDK length limit.
+
 ## 0.9.1
 
 ### Patch Changes

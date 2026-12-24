@@ -1,5 +1,12 @@
 # @xpert-ai/plugin-live-dashboard
 
+## 0.12.1
+
+### Patch Changes
+
+- 0cec31d: Add optional Agent display summaries to the tool schemas while keeping `changeSummary` out of business handlers and enforcing the SDK length limit.
+- 8def19f: Attach the existing LoopGuard middleware to the Live Dashboard authoring template, remove forced tool selection during pending saves, and keep the model-call budget advancing on every model turn.
+
 ## 0.12.0
 
 ### Minor Changes
