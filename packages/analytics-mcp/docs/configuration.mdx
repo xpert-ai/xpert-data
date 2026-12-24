@@ -3,7 +3,13 @@ title: "Configuration and boundaries"
 description: "Connection references, approved tools and explicit JSON-to-Dataset mapping."
 ---
 
-Open Settings → Analytics → MCP and create a Definition with exactly one dataset and these server-side options:
+## User setup
+
+First configure and verify the MCP toolset in an authoring workspace accessible to the intended users. Enable only approved read-only, model-visible tools. In the target Live Dashboard Project, select the authorized connection in Add data or ask the Assistant to inspect its tools, confirm result fields and metric semantics, then register and preview the dataset. Existing credentials stay in the toolset.
+
+## Advanced definition reference
+
+Settings → Analytics → MCP is for inspecting, correcting and versioning saved Definitions. Normal authoring supplies the authorized connection scope; users do not need to copy internal IDs from examples. Each Definition contains exactly one dataset with these server-side options:
 
 | Field | Meaning |
 | --- | --- |

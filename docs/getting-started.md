@@ -1,10 +1,14 @@
 # Run your first dashboard
 
-In the authoring Assistant, click **Open views** to open **Explore examples**, the default view. The view menu also includes **My dashboards**, **Template library**, and **Add data**. Open an existing dashboard from My dashboards; its draft stays in a separate document tab.
+In the authoring Assistant, click **Open views** to open **Explore examples**, the default view. The view menu also includes **Asset library**, **Template library**, and **Add data** (older builds may say “My dashboards”). Open an existing dashboard from Asset library; its draft stays in a separate document tab.
 
 [简体中文：从零开始](getting-started.zh-CN.md) · [Deployment](deployment.md) · [Development](development.md)
 
 Use **Hotel operations** (酒店经营分析, `hotel-operations`) in **Explore examples → Analysis & insights** for the first demo. The task includes an HTML dashboard template and 720 synthetic hotel bookings from 2024. It shows booking trends, cancellations and estimated room charges. The data ships with the plugin and requires no user upload or business database.
+
+## Manual production setup
+
+For an existing platform, use [administrator preparation](../packages/live-dashboard/docs/production-admin.mdx), [user setup](../packages/live-dashboard/docs/manual-setup.mdx), and [upgrades and troubleshooting](../packages/live-dashboard/docs/upgrade-troubleshooting.mdx) (Chinese). No local Docker or second platform is needed. The local startup instructions below are for a separate evaluation environment.
 
 ## Instructions for Coding Agents
 
@@ -23,16 +27,17 @@ Use the existing deployment and Web/API address; start stopped services through 
 
 ### Install or update the required plugins
 
-The first example needs:
+The current default authoring template requires all three plugins, including WebTools even when starting with the file-based example:
 
 - `@xpert-ai/plugin-live-dashboard`
 - `@xpert-ai/plugin-analytics-files`
+- `@xpert-ai/plugin-web-tools`
 
 Check current installations, resolve each package's latest published stable version, and verify compatibility with the actual host. Versions may differ between packages; SDK version ranges alone do not prove compatibility. Record the selected exact versions and explain any older-version choice.
 
-Use the host's supported system-plugin installation/update flow as a Super Admin in the Default tenant. Install missing packages or update older versions, preserve configuration, and skip already-current packages. Follow required activation/restart steps and confirm the versions actually loaded. Let the Coding Agent research the commands and APIs appropriate to that deployment.
+Use the host's supported system-plugin installation/update flow as a Super Admin in the Default tenant. Install missing packages or update older versions, preserve configuration, and skip already-current packages. Follow required activation/restart steps and confirm the versions actually loaded. For manual installation, open Settings → Plugins and use the marketplace or Install Plugin → NPM with the package name and an explicit version. See [administrator preparation](../packages/live-dashboard/docs/production-admin.mdx).
 
-Check that the host has a healthy Linux Browser Runtime binding for HTML validation. A native macOS API needs a compatible Linux runtime provider. See [HTML runtime setup](deployment.md#local-html-browser-runtime). Continue with [assistant setup](#configure-the-assistant), reusing existing models, sandbox, application and project. Update application resources/templates when needed while preserving customizations. Install other [data providers](analytics-providers.md) only as required.
+Check that the host has a healthy Linux Browser Runtime binding for HTML validation. A native macOS API needs a compatible Linux runtime provider. See [production Browser Runtime setup](../packages/live-dashboard/docs/production-admin.mdx#5-准备生产-html-browser-runtime); [local HTML runtime setup](deployment.md#local-html-browser-runtime) applies only to evaluation environments. Continue with [assistant setup](#configure-the-assistant), reusing existing models, sandbox, application and project. Update application resources/templates when needed while preserving customizations. Install other [data providers](analytics-providers.md) only as required.
 
 ## Start a local platform
 
@@ -70,7 +75,7 @@ The start command writes a temporary file from the API and reads it through an a
 
 ## Create and check the example
 
-1. In the authoring Assistant, select **Open views → Explore examples → Analysis & insights**. On **酒店经营分析** (Hotel operations), choose **Start this task**. Its catalog key is `hotel-operations`.
+1. In the authoring Assistant, select **Open views → Explore examples → Analysis & insights**. On **酒店经营分析** (Hotel operations), choose **Start this task**. Its catalog key is `hotel-operations`. The first click prepares the bundled fixed version and dependencies on demand; no manual ZIP import is required. The user still sends the prepared message.
 2. Send the prepared request with the bundled booking data, `reference.html` and `authoring-reference.json`. The Agent uses the live-dashboard skill, verifies the actual data binding and writes a new HTML dashboard based on the reference and your request.
 3. Wait for the draft save to succeed, then open its dashboard card. Show the rendered booking KPIs, monthly trend, channel breakdown and booking details. Exercise the controls in the saved dashboard:
 
@@ -91,6 +96,6 @@ For the Quickstart stack, run `doctor` for Docker prerequisites, `status` for AP
 
 If the save fails at the HTML stage with `DASHBOARD_HTML_VALIDATION_UNAVAILABLE`, verify the Browser Runtime binding before retrying. Keep the prepared task and its bundled data.
 
-If Explore has no Live Dashboard entry, verify both plugins loaded and host compatibility. Missing models need provider setup. File/tool failures need a healthy sandbox and a fresh conversation after repair. Missing sources may indicate the wrong organization/project or missing access; do not broaden permissions to hide query failures.
+If Explore has no Live Dashboard entry, verify all three required plugins loaded and host compatibility. Missing models need provider setup. File/tool failures need a healthy sandbox and a fresh conversation after repair. Missing sources may indicate the wrong organization/project or missing access; do not broaden permissions to hide query failures.
 
 Do not share `.quickstart/.env`, API keys or customer data in issue reports. Include OS/architecture, image versions, reproduction steps and redacted errors. Production deployment needs separate TLS, backup and isolation configuration.

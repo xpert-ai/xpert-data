@@ -19,8 +19,11 @@ The provider ID is a stable Binding reference; package ownership uses the
 
 ## Server configuration and identity
 
-Create a **data-xpert Analytics** Integration with `baseUrl` (including `/api`) and `audience`. In **Settings → Analytics**, publish a Definition with `integrationId`, `assistantCode`, `assistantXpertId` and `workspaceId`. The Integration is resolved in the current tenant/organization before and after each request. The Assistant and workspace must already
-have the intended published resources and viewer policy in data-xpert.
+An authorized administrator creates a **data-xpert Analytics** Integration in **Settings → Integrations**, with `baseUrl` (including `/api`) and `audience` supplied by the upstream administrator. Verify identity federation, publish the intended upstream resources, and configure the intended Assistant/resource bindings and explicit viewer policy. Installing this provider alone does not create those grants.
+
+In the target Live Dashboard Project, ask the Assistant to select this authorized Integration, discover the available resources, and register the analytics source. Normal authoring supplies the current Assistant/workspace identity; users do not invent `assistantCode` or manually copy internal IDs. Preview the actual query before creating a dashboard.
+
+**Settings → Analytics** is for inspecting and maintaining the generated Definition. Its `integrationId`, `assistantCode`, `assistantXpertId` and `workspaceId` are an advanced stored-configuration reference. The Integration is resolved in the current tenant/organization before and after each request. Both Assistant resource grants and current-viewer access remain required.
 
 The host supplies `context.actorToken` for each authorized query, authoring or model setup callback.
 The provider calls `context.actorToken.getToken({ audience })` with the selected Integration's audience.

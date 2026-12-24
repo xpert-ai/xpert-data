@@ -228,6 +228,10 @@ for (const [mode, code] of [
   const result = await validateDocument(fixture.input, fixture.browser, hostPath)
   assert.equal(result.ok, false)
   assert(result.errors.some(error => error.includes(code)), JSON.stringify(result.errors))
+  if (mode === 'throwOnClick') {
+    assert(result.errors.some(error => error.includes('index=0') && error.includes('reason=\"detached button\"')), JSON.stringify(result.errors))
+    assert(result.errors.some(error => error.includes('outerHTML=') && error.includes('type=\"button\"')), JSON.stringify(result.errors))
+  }
   assert(fixture.pages.every(page => page.closed))
   assert(fixture.isClosed())
 })

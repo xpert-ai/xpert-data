@@ -3,7 +3,15 @@ title: 'Configuration and queries'
 description: 'Approved files, explicit column semantics and declarative queries.'
 ---
 
-Open Settings → Analytics → Workspace files and create a Definition with exactly one dataset. Configure `datasets` using the packaged `examples/sales.json` catalog. Replace the example Assistant ID with a published Assistant you can access. Upload the file through the platform Files UI/API. Paths are Volume-relative, never local host paths.
+## User setup
+
+In Live Dashboard, select the intended Project and open **Add data → Datasets → New dataset → File / table**. Upload a UTF-8 CSV or flat object-array JSON file, review the preview, confirm field types, roles and units, then choose **Validate and save dataset**. Preview the saved dataset and choose **Use dataset** to prepare it for the conversation. XLSX can use a file already uploaded to the Project, with an explicit sheet and field mapping. The upload wizard has its own 4 MB / 50,000-row / 80-column limit.
+
+The Assistant can also inspect an authorized file and register its dataset. Neither path requires users to enter Assistant or Project UUIDs. See [manual production setup](https://github.com/xpert-ai/xpert-data/blob/main/packages/live-dashboard/docs/manual-setup.mdx) for the full workflow.
+
+## Advanced definition reference
+
+Settings → Analytics → Workspace files is for inspecting and maintaining an existing Definition. The packaged `examples/sales.json` illustrates its server-side `datasets` catalog, with exactly one dataset per Definition; example IDs are placeholders, not a working connection. File references must resolve to authorized platform files. Paths are Volume-relative, never local host paths.
 
 Each dataset has `id`, `revision`, `name`, `description`, `file`, `reader` and `columns`.
 

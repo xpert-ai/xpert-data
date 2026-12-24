@@ -3,7 +3,15 @@ title: '配置与查询'
 description: '受控文件目录、字段口径和声明式查询。'
 ---
 
-安装插件后在「设置 → 分析定义 → Workspace files」创建 Definition，每个定义配置一个数据集，按包内 `examples/sales.json` 配置 `datasets`。示例 Assistant ID 需要替换为有权访问的已发布 Assistant；通过平台 Files 上传源文件。路径为 Volume 内相对路径，不能使用本机绝对路径。
+## 用户接入
+
+在实时看板助理中选择目标项目，打开「添加数据 → 数据集 → 新建数据集 → 文件／表格」。上传 UTF-8 CSV 或扁平对象数组 JSON，检查预览并确认字段类型、角色和单位，再点击「验证并保存数据集」。保存后预览并「使用数据集」，将其准备到当前对话。XLSX 可先上传到项目，再填写文件路径、工作表与字段映射。该上传向导的限制为 4 MB、50,000 行、80 列。
+
+也可以让助理检查已授权文件并注册数据集。两条路径都无需用户填写 Assistant／Project UUID。完整步骤见[用户手动初始化](https://github.com/xpert-ai/xpert-data/blob/main/packages/live-dashboard/docs/manual-setup.mdx)。
+
+## 高级定义参考
+
+「设置 → 分析定义 → Workspace files」用于检查和维护已有 Definition。包内 `examples/sales.json` 演示服务端 `datasets` 配置，每个定义一个数据集；示例 ID 是占位符，不是可以直接使用的连接。文件必须属于平台已授权范围，路径为 Volume 内相对路径，不能使用本机绝对路径。
 
 每个数据集包含 `id/revision/name/description/file/reader/columns`。`file.catalog` 支持共享 Assistant `xperts`、用户隔离 Assistant `user-xperts`、用户文件 `users` 和项目 `projects`。用户目录必须匹配当前访问者；项目需要有效成员权限，Assistant 文件检查准确的已发布 Assistant 授权。租户和组织由平台提供。
 

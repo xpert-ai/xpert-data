@@ -16,7 +16,7 @@ Copy this sentence into **Codex, Claude Code, or another Coding Agent with termi
 Set up OpenXpertData following https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.md, reusing an existing Xpert Platform when available, installing the latest compatible plugins, and verifying the first dashboard example.
 ```
 
-Prefer to run the commands yourself? Follow [Try your first dashboard](#try-your-first-dashboard) or the [full walkthrough](docs/getting-started.md).
+For manual setup on an existing production platform, follow the Chinese guides: [administrator preparation](packages/live-dashboard/docs/production-admin.mdx), [user setup](packages/live-dashboard/docs/manual-setup.mdx), and [upgrades and troubleshooting](packages/live-dashboard/docs/upgrade-troubleshooting.mdx). For a new local evaluation environment, follow [Try your first dashboard](#try-your-first-dashboard).
 
 ![OpenXpertData: open-source AI analytics connecting data, ontology and Spaces](assets/branding/readme-en.png)
 
@@ -122,7 +122,7 @@ See [development](docs/development.md) for browser tests and [deployment](docs/d
 
 **I already have Xpert Platform. Do I need another installation?**
 
-No. [Reuse your platform](docs/getting-started.md#reuse-an-existing-platform), install or update the Live Dashboard and Files plugins to the latest compatible published versions, and keep your existing models, sandbox and projects.
+No. [Reuse your platform](docs/getting-started.md#reuse-an-existing-platform), install or update the Live Dashboard, Files and WebTools plugins to compatible published versions, and keep your existing models, sandbox and projects.
 
 **Do I need a model API key?**
 

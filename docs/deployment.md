@@ -2,6 +2,10 @@
 
 Eight native plugins retain their npm names and system level. Install or update them through the Super Admin system-plugin flow in the platform's Default tenant; the host assigns their system scope. Assistant initialization/publication is separate from native installation.
 
+## Manual production setup
+
+For a screen-by-screen Chinese workflow, use [administrator preparation](../packages/live-dashboard/docs/production-admin.mdx), [user setup](../packages/live-dashboard/docs/manual-setup.mdx), and [upgrades and troubleshooting](../packages/live-dashboard/docs/upgrade-troubleshooting.mdx). The default authoring template requires Live Dashboard, Analytics Files and WebTools. Native plugin installation, application/Assistant publication, and business dashboard publication are separate operations.
+
 ## Existing platform: released packages
 
 Prefer an existing Xpert instance. Follow [Reuse an existing platform](getting-started.md#reuse-an-existing-platform) or [复用现有平台](getting-started.zh-CN.md#复用现有平台) to select the latest compatible published packages, update them through the host, verify activation and reuse App setup. Keep deployment-managed package pins aligned; a source build or second platform is unnecessary.
@@ -74,7 +78,7 @@ The launcher uses released images/plugins by default. Uncommitted platform UI an
 
 The standard starter does not configure a Browser Runtime. For local HTML authoring, use `node tools/quickstart.mjs start --build-browser`. This derives an API image from the configured image with the pinned platform Browser Runtime 1.3.2, Playwright 1.61.0, Chromium and CJK fonts. On Apple Silicon, an AMD64 API is rebuilt for the Docker host architecture using the same compiled application and frozen production dependencies; Chromium must not run through architecture emulation. Native module checks, the platform runtime contract and a real Chromium/PDF smoke check must pass before changing the local configuration. Existing credentials, plugins, projects and volumes are preserved.
 
-This explicit option persists the derived API image and `NODE_ENV=development` in `.quickstart/.env`, enabling Xpert's existing development-only Local Browser Runtime. It does not provide production isolation. Production deployments must supply a compatible isolated Browser Runtime Provider. Ordinary later starts retain the configured image and rerun the browser smoke check inside the API container. Private build provenance is written to `.quickstart/browser-runtime-build.json`.
+This explicit option persists the derived API image and `NODE_ENV=development` in `.quickstart/.env`, enabling Xpert's existing development-only Local Browser Runtime. It does not provide production isolation. Production deployments must supply a compatible isolated Browser Runtime Provider; follow the [production operator steps](../packages/live-dashboard/docs/production-admin.mdx#5-准备生产-html-browser-runtime), not this development-only switch. Ordinary later starts retain the configured image and rerun the browser smoke check inside the API container. Private build provenance is written to `.quickstart/browser-runtime-build.json`.
 
 When Docker Hub cannot resolve an already cached Node base image, `XPERT_DATA_NATIVE_NODE_IMAGE` can select a local alias for the pinned Node 20.20.2 image. Runtime version and rendering checks still apply.
 

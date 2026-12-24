@@ -13,6 +13,14 @@
         "tab": "文档",
         "groups": [
           {
+            "group": "生产环境手动配置",
+            "pages": [
+              "production-admin",
+              "manual-setup",
+              "upgrade-troubleshooting"
+            ]
+          },
+          {
             "group": "接入与验证",
             "pages": [
               "index",

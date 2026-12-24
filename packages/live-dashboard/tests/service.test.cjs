@@ -180,6 +180,44 @@ test('non-default filter probes preserve the host validation error for Agent rep
   assert.equal(s.artifacts.size, 0)
 })
 
+test('personal published HTML selections execute the saved Data X BW slice anew with the current actor', async () => {
+  const { DashboardViewProvider } = require('../dist/lib/view.provider.js')
+  const s = setup(), view = new DashboardViewProvider(s.service, s.sharing, { current: async () => null })
+  const manifest = structuredClone(example)
+  const ontology = require('../examples/data-xpert-sales.json').bindings[0]
+  const binding = manifest.bindings[0]
+  Object.assign(binding, { source: ontology.source, providerId: ontology.providerId, operation: ontology.operation,
+    payload: { ...ontology.payload, actionTypeCode: 'mdx.query_cube_slice' } })
+  manifest.charts = []
+  manifest.tables = []
+  manifest.presentation = { type: 'html', html: '<html><body>Inventory</body></html>' }
+  const { artifactId } = await s.service.save(s.context, manifest, null)
+  const { versionId } = await s.service.publish(s.context, artifactId, 1, null)
+  const query = { selectionId: artifactId, parameters: { versionId } }
+  const result = await view.getViewData(s.context, 'live-dashboard', query)
+  assert.equal(result.meta.mode, 'published')
+  assert.equal(result.meta.saved.versionId, versionId)
+  const request = { input: { artifactId, versionId, bindingId: binding.id, controls: { region: 'west' } } }
+  const refresh = (scope = s.context) => view.executeViewAction(scope, 'live-dashboard', 'query-binding', request)
+  s.calls.queries.length = 0
+  for (const n of [1, 2]) {
+    const response = await refresh()
+    assert.deepEqual(response.data.rows, [{ region: 'west', amount: 80 }])
+    assert.equal(s.calls.queries.length, n)
+    const { actor, input } = s.calls.queries.at(-1)
+    assert.equal(actor.userId, s.context.userId)
+    assert.equal(input.binding.providerId, 'data-xpert.ontology')
+    assert.equal(input.binding.payload.actionTypeCode, 'mdx.query_cube_slice')
+    assert.equal(input.binding.source.definitionId, ontology.source.definitionId)
+  }
+  for (const change of [{ userId: 'other' }, { hostId: 'other' }, { tenantId: 'other' }, { organizationId: 'other' }]) {
+    await assert.rejects(refresh({ ...s.context, ...change }), /ACCESS_DENIED/)
+  }
+  assert.equal(s.calls.queries.length, 2)
+  s.calls.denied = true
+  await assert.rejects(refresh(), /SOURCE_ACCESS_REVOKED/)
+})
+
 test('retry initializes the same empty Artifact after the first file upload fails', async () => {
   const s = setup(); s.calls.failUpload = true
   await assert.rejects(s.service.save(s.context, example, null), /UPLOAD_FAILED/)

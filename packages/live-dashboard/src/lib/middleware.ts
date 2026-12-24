@@ -211,7 +211,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       const resourceCard = await emitDashboardCard(scope, { ...result.dashboard, state: 'draft', revision: result.dashboard.draftRevision }, config, this.service)
       return JSON.stringify({ ...result, resourceCard })
     }
-    let observing = false, waits = 0
+    let waits = 0
     const previewRetries = createPreviewRetryGuard()
     let modelCalls = 0
     return { name: 'LiveDashboard', contextSchema: dashboardContextSchema, stateSchema: dashboardStateSchema,
@@ -221,8 +221,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         if (!context.projectId) return handler(request)
         const name = request.toolCall.name
         const args = request.toolCall.args
-        observing = name === 'dashboard_wait_request'
-        if (observing && ++waits > 40) throw new Error('DASHBOARD_WAIT_BUDGET: resume with dashboard_get_request using the existing requestId; do not resubmit.')
+        if (name === 'dashboard_wait_request' && ++waits > 40) throw new Error('DASHBOARD_WAIT_BUDGET: resume with dashboard_get_request using the existing requestId; do not resubmit.')
         const path = workspaceFileMutationPath(request.tool && 'metadata' in request.tool ? request.tool.metadata : undefined, args)
         const creation = name === 'dashboard_create_html' ? createHtmlToolSchema.safeParse(args)
           : name === 'dashboard_create' ? createToolSchema.safeParse(args) : undefined
@@ -259,10 +258,10 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         // A noncompliant model must not restart the failed loop even after tools were removed.
         return result?.tool_calls?.length ? new AIMessage(summary) : result
       }
-      const exhausted = (observing ? modelCalls : ++modelCalls) > options.maxModelCalls
+      const exhausted = ++modelCalls > options.maxModelCalls
       if (exhausted && evidence.pending) throw new Error('DASHBOARD_SAVE_NOT_CONFIRMED: no successful draft save receipt; Workspace changes have not been saved to the dashboard.')
       const delivery = dashboardDelivery(request.messages)
-      const result = await handler({ ...request, ...(evidence.pending || activeRequests.size ? { toolChoice: 'required' as const } : {}), ...(exhausted ? { tools: [] } : {}), systemMessage: new SystemMessage({ content: [
+      const result = await handler({ ...request, ...(exhausted ? { tools: [] } : {}), systemMessage: new SystemMessage({ content: [
         ...(typeof request.systemMessage?.content === 'string' ? [{ type: 'text' as const, text: request.systemMessage.content }] : request.systemMessage?.content ?? []),
         { type: 'text', text: `Current dashboard authoring limit: ${this.service.maxBindings} Bindings (storage maximum 64). Shared charts may reuse one Binding; independent filter-option queries count too. Preview in batches, preserving each receipt and filter check.\n` + PREPARE_GUIDANCE + '\n' + EXAMPLE_SOURCE_GUIDANCE + '\n' + DASHBOARD_GUIDANCE + '\n' + ANALYSIS_SCENE_GUIDANCE + (editing.current() ? `\nCurrent editing target: ${JSON.stringify(editing.current())}. Use this identity for requested edits. A selected dashboard alone requires no tool call.` : '') + (delivery ? '\n' + delivery.guidance : '') + '\n' + DEFINITION_GUIDANCE + '\n' + HTML_DASHBOARD_GUIDANCE + '\n' + HTML_QUERY_ROUNDS + '\n' + EDITING_GUIDANCE + (activeRequests.size ? `\nDurable save requests pending: ${JSON.stringify([...activeRequests])}. Keep calling dashboard_wait_request with the returned requestId and cursor until terminal. Do not resubmit or claim saved before a dashboard receipt. On a later conversation use dashboard_get_request to recover.` : '') + (evidence.pending ? `\nDashboard changes are pending without a matching draft save receipt. Unsaved files: ${JSON.stringify(evidence.pendingPaths)}. Continue reading/repairing and call dashboard_create_html or dashboard_update with the exact file path; do not finish or claim it was saved. When abandoning earlier unsaved HTML creation candidates, explicitly pass their exact paths as supersedesPaths to dashboard_create or dashboard_create_html, matching the requested presentation mode. If a standard dashboard is already saved, repeat dashboard_create with the same definition/previewIds and supersedesPaths; do not create an unwanted HTML dashboard. This only abandons those candidates after a successful save; it never discards another Artifact editing copy.\n${HTML_SAVE_GUIDANCE}` : '') + (options.allowedFinalProviders ? `\nThis Assistant requires every saved dashboard binding to use one of these providers: ${options.allowedFinalProviders.join(', ')}. Other providers may be previewed only as upstream inputs. Do not save a direct-source substitute.` : '') + (exhausted ? '\nThe dashboard tool budget is exhausted. Stop calls; report only saved receipts or explain the concrete blocker truthfully.' : '') }
       ] }) })

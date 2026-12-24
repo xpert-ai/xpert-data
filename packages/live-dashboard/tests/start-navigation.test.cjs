@@ -7,6 +7,23 @@ const context = { hostType: 'agent', hostId: 'author', capabilities: { features:
 const dashboards = new DashboardViewProvider()
 const library = new DashboardLibraryViewProvider()
 
+test('only the personal collection uses the legacy picker, including on fresh deep links', async () => {
+  const { DASHBOARD_PROJECT_TYPE, dashboardApp } = require('../dist/lib/project')
+  const { PLUGIN_NAME } = require('../dist/lib/dashboard.service')
+  const personal = { ...context, runtimeScope: { projectId: null } }
+  const studio = { ...personal, application: { pluginName: PLUGIN_NAME, appName: dashboardApp.name } }
+  const project = { ...context, runtimeScope: { projectId: 'project' } }
+  for (const scope of [personal, studio, project]) {
+    const [collection, document] = dashboards.getViewManifests(scope, 'agent.workbench.fixed')
+    assert.deepEqual(collection.workbench.projectType, scope === personal ? undefined : DASHBOARD_PROJECT_TYPE)
+    assert.equal(collection.dataSource.cache.enabled, false)
+    const entry = await dashboards.getRemoteComponentEntry(scope, collection.key)
+    assert.equal(entry.html.includes('window.__DASHBOARD_PAGE__="personal"'), scope === personal)
+    const page = await dashboards.getRemoteComponentEntry(scope, document.key)
+    assert.ok(page.html.includes('window.__DASHBOARD_SINGLE__=true'))
+  }
+})
+
 test('authoring navigation uses Explore examples as its only automatic entry', async () => {
   for (const slot of ['agent.workbench', 'agent.workbench.fixed', 'agent.workbench.main']) {
     const views = [...dashboards.getViewManifests(context, slot), ...library.getViewManifests(context, slot)]

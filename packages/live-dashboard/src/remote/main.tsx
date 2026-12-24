@@ -1,6 +1,8 @@
 import { rendererHtml as renderDocument } from '../lib/renderer-document'
 import { AssetLibraryApp } from './asset-library'
+import { EvidenceApp } from './evidence-app'
 import { openDashboardTab } from './open-dashboard-tab'
+import { LibraryApp } from './library-app'
 import { waitForDashboardSave } from './save-progress'
 import { createDashboardQuerySession } from '../lib/query-session'
 import { toDataAnalyticsPayload } from '../lib/renderer'
@@ -35,7 +37,7 @@ import { installArtifactDocumentFramePolicy } from '@xpert-ai/plugin-sdk/artifac
 
 installArtifactDocumentFramePolicy(document)
 
-declare global { interface Window { __ANALYTICS_RENDERER_HTML__: string; __DASHBOARD_READ_ONLY__?: boolean; __DASHBOARD_SINGLE__?: boolean; __DASHBOARD_PAGE__?: 'explore' | 'templates' | 'data' | 'evidence' } }
+declare global { interface Window { __ANALYTICS_RENDERER_HTML__: string; __DASHBOARD_READ_ONLY__?: boolean; __DASHBOARD_SINGLE__?: boolean; __DASHBOARD_PAGE__?: 'explore' | 'templates' | 'data' | 'evidence' | 'personal' } }
 const singleDashboard = window.__DASHBOARD_SINGLE__ === true
 const readOnly = window.__DASHBOARD_READ_ONLY__ === true
 const actionSchema = z.object({ success: z.literal(true), data: z.unknown() })
@@ -623,4 +625,11 @@ function Filter({ control, value, onChange, disabled }: { control: DashboardMani
   </div>
 }
 
-createRoot(document.getElementById('root')!).render(<RemoteI18nProvider i18n={i18n}><>{!readOnly && !singleDashboard ? <AssetLibraryApp/> : <App/>}</></RemoteI18nProvider>)
+function DashboardRoot() {
+  const page = window.__DASHBOARD_PAGE__
+  if (page === 'evidence') return <EvidenceApp/>
+  if (page === 'personal') return <App/>
+  if (page) return <LibraryApp page={page}/>
+  return !readOnly && !singleDashboard ? <AssetLibraryApp/> : <App/>
+}
+createRoot(document.getElementById('root')!).render(<RemoteI18nProvider i18n={i18n}><DashboardRoot/></RemoteI18nProvider>)

@@ -522,22 +522,15 @@ test('sandbox mutations require a receipt for the same file and exact bytes', as
   const path = opened.htmlPath
   s.files.set(path, Buffer.from('<html><body>Changed</body></html>'))
   await call('sandbox_edit_file', { file_path: path }, '{}', 'success', workspaceFileMutationMetadata)
-  const pending = async expected => s.middleware.wrapModelCall({ tools: [] }, async request => {
-    assert.equal(request.toolChoice, expected ? 'required' : undefined)
-    if (expected) {
-      const { HTML_SAVE_GUIDANCE } = require('../dist/lib/html-guidance.js')
-      const text = request.systemMessage.content.map(block => block.text).join('\n')
-      assert.ok(text.lastIndexOf(HTML_SAVE_GUIDANCE) > text.indexOf('Unsaved files:'))
-    }
-  })
-  await pending(true)
-  await call('dashboard_update', {}, 'DRAFT_CONFLICT', 'error'); await pending(true)
+  const pending = async () => s.middleware.wrapModelCall({ tools: [] }, async request => assert.equal(request.toolChoice, undefined))
+  await pending()
+  await call('dashboard_update', {}, 'DRAFT_CONFLICT', 'error'); await pending()
   const output = { dashboard: { artifactId: s.saved.artifactId, draftRevision: 3, status: 'draft' },
     sourceFile: { path, sha256: createHash('sha256').update(s.files.get(path)).digest('hex') } }
-  await call('dashboard_update', {}, JSON.stringify({ ...output, dashboard: { ...output.dashboard, artifactId: randomUUID() } })); await pending(true)
-  await call('dashboard_update', {}, JSON.stringify({ ...output, sourceFile: { ...output.sourceFile, path: 'unrelated.html' } })); await pending(true)
-  await call('dashboard_update', {}, JSON.stringify({ ...output, sourceFile: { ...output.sourceFile, sha256: '0'.repeat(64) } })); await pending(true)
-  await call('dashboard_update', {}, JSON.stringify(output)); await pending(false)
+  await call('dashboard_update', {}, JSON.stringify({ ...output, dashboard: { ...output.dashboard, artifactId: randomUUID() } })); await pending()
+  await call('dashboard_update', {}, JSON.stringify({ ...output, sourceFile: { ...output.sourceFile, path: 'unrelated.html' } })); await pending()
+  await call('dashboard_update', {}, JSON.stringify({ ...output, sourceFile: { ...output.sourceFile, sha256: '0'.repeat(64) } })); await pending()
+  await call('dashboard_update', {}, JSON.stringify(output)); await pending()
   await call('sandbox_append_file', { file_path: path }, '{}', 'success', workspaceFileMutationMetadata)
   await assert.rejects(s.middleware.wrapModelCall({ tools: [] }, async () => ({ tool_calls: [] })), /SAVE_NOT_CONFIRMED/)
 })

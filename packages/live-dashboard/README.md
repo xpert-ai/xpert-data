@@ -265,11 +265,11 @@ Manual acceptance after installing the updated plugin: cancel a deletion and con
 
 ## Quick start and examples
 
-See [快速开始与样例](docs/quick-start.mdx). The App initializes the project-scoped authoring Assistant. Three versioned recipes bundle source, labeled synthetic data, previews and checks in [skills/live-dashboard/examples](skills/live-dashboard/examples/README.md). Existing dashboards remain independent of recipe upgrades.
+For production setup, follow [管理员准备](docs/production-admin.mdx), [用户手动初始化](docs/manual-setup.mdx), and [升级与排障](docs/upgrade-troubleshooting.mdx). See [快速开始与样例](docs/quick-start.mdx). The App initializes the project-scoped authoring Assistant. Three versioned recipes bundle source, labeled synthetic data, previews and checks in [skills/live-dashboard/examples](skills/live-dashboard/examples/README.md). Existing dashboards remain independent of recipe upgrades.
 
 Superstore 企业 BI 样例的数据准备、三个页面和指标口径见 [Superstore](docs/superstore.mdx)。
 
-十个分析示例、酒店模板、合成数据、原创封面与 86 项目录占位已纳入内容作者工作流。通过独立 ZIP 显式导入；格式处于 Beta，详见[示例内容与模板目录](docs/content-packages.mdx)。
+十个分析示例、酒店模板、合成数据、原创封面与 86 项目录占位已纳入内容作者工作流。内置示例和分析模板点击时按需准备；自己的迁移资源通过 ZIP 预检后导入。格式处于 Beta，详见[示例内容与模板目录](docs/content-packages.mdx)。
 
 ### Inline analysis results
 

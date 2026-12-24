@@ -21,8 +21,25 @@ nodes:
       title: Live Dashboard
       required: true
       options: {}
+  - key: loop-guard
+    type: workflow
+    entity:
+      key: loop-guard
+      type: middleware
+      provider: LoopGuardMiddleware
+      title: Loop Guard
+      required: true
+      options:
+        warnThreshold: 3
+        hardLimit: 5
+        windowSize: 20
+        onLoop: end
 connections:
   - key: dashboard-tools
     type: workflow
     from: dashboard-agent
     to: live-dashboard-tools
+  - key: dashboard-loop-guard
+    type: workflow
+    from: dashboard-agent
+    to: loop-guard

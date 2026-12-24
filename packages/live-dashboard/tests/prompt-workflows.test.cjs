@@ -27,11 +27,13 @@ test('assistant template contributes editable shortcuts without middleware name 
   const dsl = JSON.parse(dashboardAssistantTemplate.dslContent)
   const agent = dsl.nodes.find(node => node.type === 'agent')
   assert.equal(dsl.team.agent.key, agent.key)
-  assert.deepEqual(dsl.nodes.filter(node => node.type === 'workflow').map(node => node.entity.provider).sort(), ['LiveDashboard', 'ProjectMiddleware', 'SandboxFile', 'WebTools', 'skillsMiddleware'])
+  assert.deepEqual(dsl.nodes.filter(node => node.type === 'workflow').map(node => node.entity.provider).sort(), ['LiveDashboard', 'LoopGuardMiddleware', 'ProjectMiddleware', 'SandboxFile', 'WebTools', 'skillsMiddleware'].sort())
   for (const node of dsl.nodes.filter(node => node.type === 'workflow')) {
     assert.equal(node.entity.required, true)
     assert.ok(dsl.connections.some(connection => connection.from === agent.key && connection.to === node.key))
   }
+  const loopGuard = dsl.nodes.find(node => node.entity.provider === 'LoopGuardMiddleware')
+  assert.deepEqual(loopGuard.entity.options, { warnThreshold: 3, hardLimit: 5, windowSize: 20, onLoop: 'end' })
   const plugin = require('../dist/index.js').default
   const catalog = await plugin.templates.listTemplates({})
   assert.equal(catalog.filter(template => template.key === dashboardAssistantTemplate.key).length, 1)

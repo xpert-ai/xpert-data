@@ -1,10 +1,14 @@
 # 从零运行第一个看板
 
-在制作助理中点击 **打开视图**，默认进入 **探索示例**。视图菜单同时提供 **我的看板、模板库、添加数据**。从“我的看板”选择已有看板后，草稿会在独立文档标签页中打开。
+在制作助理中点击 **打开视图**，默认进入 **探索示例**。视图菜单同时提供 **资产库、模板库、添加数据**（旧版可能显示“我的看板”）。从“资产库”选择已有看板后，草稿会在独立文档标签页中打开。
 
 首次演示使用**探索示例 → 分析与洞察 → 酒店经营分析**（`hotel-operations`）。这个任务自带 HTML 看板模板和 2024 年的 720 条合成酒店预订记录，可以直接演示预订趋势、取消率和房费估算，无需用户上传文件或连接业务数据库。
 
 [English](getting-started.md) · [部署与兼容性](deployment.md) · [开发指南](development.md)
+
+## 在生产平台手动操作
+
+已有平台时无需启动本地环境。管理员先按[生产环境管理员准备](../packages/live-dashboard/docs/production-admin.mdx)安装依赖和准备运行时；组织用户按[用户手动初始化](../packages/live-dashboard/docs/manual-setup.mdx)完成模型、应用、项目和酒店示例。已有应用参见[升级与排障](../packages/live-dashboard/docs/upgrade-troubleshooting.mdx)。以下本地启动命令仅用于独立体验环境。
 
 ## 给 Coding Agent 的执行说明
 
@@ -23,16 +27,17 @@
 
 ### 安装或升级所需插件
 
-第一个示例需要：
+使用当前默认制作模板运行第一个示例，需要以下三个插件（WebTools 也是模板声明的必需依赖）：
 
 - `@xpert-ai/plugin-live-dashboard`
 - `@xpert-ai/plugin-analytics-files`
+- `@xpert-ai/plugin-web-tools`
 
 检查已有安装，分别查询各包最新的已发布稳定版本，并验证实际宿主兼容性。各包版本可以不同，仅满足 SDK 版本范围不能证明兼容；记录选定的明确版本，使用较早版本时说明原因。
 
-由 Default 租户的超级管理员通过宿主支持的系统插件流程安装或更新。补齐缺失包、升级旧版本，保留配置，已是目标版本时跳过。按需完成激活或重启并核对实际加载版本，具体命令与 API 由 Coding Agent 根据部署方式调研。
+由 Default 租户的超级管理员通过宿主支持的系统插件流程安装或更新。补齐缺失包、升级旧版本，保留配置，已是目标版本时跳过。按需完成激活或重启并核对实际加载版本，手动操作入口为「设置 → 插件」，可从市场安装或选择「安装插件 → NPM」填写包名与明确版本，详见[管理员准备](../packages/live-dashboard/docs/production-admin.mdx#2-安装基础插件)。
 
-核对宿主用于 HTML 校验的 Linux Browser Runtime 绑定是否健康。在 macOS 上原生运行的 API 需要可用的 Linux 运行时提供方。见 [HTML 运行时配置](deployment.md#local-html-browser-runtime)。随后[准备助理](#3-初始化实时看板应用)，复用已有模型、沙箱、应用和项目；需要时更新资源或模板，保留用户定制。其他[数据适配器](analytics-providers.md)按需安装。
+核对宿主用于 HTML 校验的 Linux Browser Runtime 绑定是否健康。在 macOS 上原生运行的 API 需要可用的 Linux 运行时提供方。生产配置见[生产 HTML Browser Runtime](../packages/live-dashboard/docs/production-admin.mdx#5-准备生产-html-browser-runtime)；本地体验另见 [HTML 运行时配置](deployment.md#local-html-browser-runtime)。随后[准备助理](#3-初始化实时看板应用)，复用已有模型、沙箱、应用和项目；需要时更新资源或模板，保留用户定制。其他[数据适配器](analytics-providers.md)按需安装。
 
 ## 1. 准备
 
@@ -89,7 +94,7 @@ node tools/quickstart.mjs start   # 再次启动
 
 ## 4. 从探索示例启动酒店经营分析
 
-1. 在制作助理中打开 **打开视图 → 探索示例 → 分析与洞察**，找到**酒店经营分析**（`hotel-operations`），点击**开始此任务**。
+1. 在制作助理中打开 **打开视图 → 探索示例 → 分析与洞察**，找到**酒店经营分析**（`hotel-operations`），点击**开始此任务**。内置示例首次点击时按需准备固定版本及依赖，无需手动导入 ZIP；随后仍需用户发送。
 2. 发送卡片准备的请求，保留预订数据、`reference.html` 和 `authoring-reference.json`。助理读取 live-dashboard 技能，验证数据绑定，参考页面布局，按本次要求编写新的 HTML 看板。
 3. 等待草稿保存成功，打开结果卡片。向用户展示页面中的预订指标、月度趋势、渠道结构和预订明细。
 
@@ -119,7 +124,7 @@ Quickstart 的 `doctor`、`status`、`logs` 命令只用于该体验环境；复
 | 镜像下载慢或失败 | 检查 Docker 网络/代理，重新 start 会复用已下载的层 |
 | 端口被占用 | 首次启动设置端口变量；不要停止不相关服务 |
 | 启动超时 | 查看 logs，区分下载、插件安装、数据库初始化和实际错误 |
-| Explore 没有实时看板 | 检查两个插件是否加载成功、宿主是否兼容；健康检查不包含插件业务能力 |
+| Explore 没有实时看板 | 检查三个基础插件是否加载成功、宿主是否兼容；健康检查不包含插件业务能力 |
 | 没有可选模型 | 完成模型 Provider 配置和验证；无需嵌入模型 |
 | 模型反复报工具参数错误 | 确认已读取完整配方；更换能稳定完成多步工具调用的模型。连接成功不等于示例通过 |
 | 助理无法读文件或执行工具 | 检查 NsJail 与助理沙箱配置，修复后使用新的对话 |

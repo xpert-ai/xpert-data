@@ -9,12 +9,11 @@ The adapter uses `client.tools.list/call`; the host currently enforces read-only
 This source change requires the paired canonical Analytics Contracts/SDK release; see the repository Analytics release guide.
 The host must also implement the corresponding runtime capability.
 
-1. Configure an MCP connection in an authoring workspace and verify its tools normally.
-   [the configuration example](examples/data-source-options.json).
-3. Replace the example workspace/toolset IDs and exact server/tool names with the existing
-   connection. Approve only genuinely read-only tools and author the metric/field mapping.
-4. Discover `{}`, follow `inspectRequest`, and copy the returned revision, Tool Schema and
-   `toolContractHash`. Preview the Binding before creating a standard or HTML dashboard.
+1. Configure an MCP connection in an authorized authoring workspace and verify its tools normally.
+2. Enable approved read-only, model-visible tools. Select the connection in Live Dashboard Add data or ask the Assistant to inspect it and confirm metric/field mappings.
+3. Register the dataset and preview real results before creating a dashboard. The platform supplies connection identity; users do not manually copy workspace/toolset IDs.
+
+The [configuration example](examples/data-source-options.json) and revision/`toolContractHash` fields are advanced protocol references, not first-use input requirements.
 
 The viewer needs both platform source access and read access to the connection's workspace.
 Only enabled, model-visible tools with `readOnlyHint: true` are eligible. The configuration

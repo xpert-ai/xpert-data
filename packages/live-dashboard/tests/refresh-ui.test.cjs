@@ -12,7 +12,7 @@ const example = require('../examples/postgres-sales.json')
 
 // Mount the real App and route its requests through the real View/Service with in-memory storage.
 // Use the real scoped bridge; only host transport, child rendering and the interval clock are stubbed.
-async function setup(t, stage = 'edited', html = false) {
+async function setup(t, stage = 'edited', html = false, personal = false) {
   const backend = serviceFixture()
   backend.sources[0].name = 'Sales'
   const manifest = structuredClone(example)
@@ -37,7 +37,14 @@ async function setup(t, stage = 'edited', html = false) {
   previous.set('IS_REACT_ACT_ENVIRONMENT', Object.getOwnPropertyDescriptor(globalThis, 'IS_REACT_ACT_ENVIRONMENT'))
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   dom.window.__ANALYTICS_RENDERER_HTML__ = ''
-  dom.window.__DASHBOARD_SINGLE__ = true
+  if (personal) {
+    const collection = view.getViewManifests(backend.context, 'agent.workbench').find(item => item.key === 'live-dashboard')
+    assert.equal(collection.workbench.projectType, undefined)
+    const entry = await view.getRemoteComponentEntry(backend.context, collection.key)
+    assert.ok(entry.html.includes('window.__DASHBOARD_PAGE__="personal"'))
+    dom.window.__DASHBOARD_PAGE__ = 'personal'
+  }
+  dom.window.__DASHBOARD_SINGLE__ = !personal
   const intervals = new Map()
   let intervalId = 0
   dom.window.setInterval = callback => { intervals.set(++intervalId, callback); return intervalId }
@@ -147,6 +154,30 @@ async function setup(t, stage = 'edited', html = false) {
     }
   }
 }
+
+test('a personal collection link opens its pinned version and re-queries it on every refresh', async t => {
+  const h = await setup(t, 'edited', false, true)
+  await h.open({ versionId: h.v1.versionId })
+  assert.equal(h.selectedVersion(), h.v1.versionId)
+  const before = h.backend.calls.queries.length
+  for (let i = 1; i <= 2; i++) {
+    await h.click('Refresh')
+    assert.equal(h.queries.at(-1).input.artifactId, h.id)
+    assert.equal(h.queries.at(-1).input.versionId, h.v1.versionId)
+    assert.equal(h.backend.calls.queries.length, before + i)
+  }
+  assert.equal(h.navigation.length, 0)
+})
+
+test('a personal HTML dashboard deep link retains its version when refreshing the renderer', async t => {
+  const h = await setup(t, 'edited', true, true)
+  await h.open({ versionId: h.v1.versionId })
+  const before = h.htmlRefreshes.length
+  await h.click('Refresh')
+  assert.equal(h.htmlRefreshes.length, before + 1)
+  assert.equal(h.selectedVersion(), h.v1.versionId)
+  assert.equal(h.navigation.length, 0)
+})
 
 test('refresh preserves the selected dashboard definition', async t => {
   for (const periodic of [false, true]) {

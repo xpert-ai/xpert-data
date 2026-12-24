@@ -16,7 +16,7 @@
 请按照 https://github.com/xpert-ai/xpert-data/blob/main/docs/getting-started.zh-CN.md 配置 OpenXpertData，优先复用已有 Xpert Platform，安装最新兼容插件并跑通第一个看板示例。
 ```
 
-希望自己执行命令？继续阅读[体验第一个看板](#体验第一个看板)或[完整新手步骤](docs/getting-started.zh-CN.md)。
+已有生产平台、希望手动配置？按[管理员准备](packages/live-dashboard/docs/production-admin.mdx) → [用户手动初始化](packages/live-dashboard/docs/manual-setup.mdx)操作；已有应用看[升级与排障](packages/live-dashboard/docs/upgrade-troubleshooting.mdx)。新建本地体验环境请继续阅读[体验第一个看板](#体验第一个看板)。
 
 ![OpenXpertData：连接数据、本体与协作空间的开源 AI 数据分析](assets/branding/readme-zh-CN.png)
 
@@ -110,7 +110,7 @@ corepack pnpm pack:plugins
 
 **已经有 Xpert Platform，还需要再装一套吗？**
 
-不需要。[复用现有平台](docs/getting-started.zh-CN.md#复用现有平台)，安装或升级到最新兼容的 Live Dashboard 和 Files 发布版，沿用已有模型、沙箱和项目。
+不需要。[复用现有平台](docs/getting-started.zh-CN.md#复用现有平台)，安装或升级到兼容的 Live Dashboard、Files 和 WebTools 发布版，沿用已有模型、沙箱和项目。
 
 **需要模型 API Key 吗？**
 

@@ -81,6 +81,9 @@ export class DashboardViewProvider implements IXpertViewExtensionProvider {
   getRemoteComponentEntry(context: XpertResolvedViewHostContext, entry = VIEW_KEY) {
     if (!this.supports(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertView(entry)
+    // Older cards used the collection key for both the picker and the document.
+    // Its selectionId and pinned version must reach the normal document loader.
+    if (entry === VIEW_KEY && !usesProjectLibrary(context)) return dashboardRemoteEntry(false, 'personal')
     return dashboardRemoteEntry(false, undefined, entry === DOCUMENT_VIEW_KEY)
   }
   async getViewData(context: XpertResolvedViewHostContext, viewKey: string, query: XpertViewQuery) {

@@ -9,9 +9,13 @@ Use an enabled API-category `openapi` toolset. GET operations are supported. A P
 
 Authentication reuses the toolset's `auth_type: none` or `api_key` settings. The existing API-key header can use a bearer/basic prefix; Basic expects the platform's preencoded value. No credentials appear in Bindings. Query-string secrets, OAuth refresh flows and arbitrary browser authentication are not exposed by this adapter.
 
-## Dataset catalog
+## User setup
 
-In Settings → Analytics → REST/JSON, set `workspaceId`, `toolsetId`, and exactly one entry in `datasets` on the Definition. Each dataset defines:
+Have a workspace administrator configure the OpenAPI toolset and verify an approved read operation with the intended credentials. In the target Live Dashboard Project, select the authorized connection in Add data or ask the Assistant to inspect it, confirm the result fields and business meaning, and register a dataset after a real preview. Do not paste authentication values or internal workspace/toolset IDs into dashboard HTML.
+
+## Advanced dataset catalog
+
+Settings → Analytics → REST/JSON is for inspecting, correcting and versioning saved Definitions. The service supplies the authorized `workspaceId` and `toolsetId` during normal authoring; each Definition has exactly one entry in `datasets`. The following fields describe that stored catalog, not a manual first-use form. Each dataset defines:
 
 - `id`, `revision`, `name`, `description`, approved `operationId` and `readOnly: true`.
 - `defaultArguments` grouped by `query`, `path` and `body`; include business defaults the Agent can copy.

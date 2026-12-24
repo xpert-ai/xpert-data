@@ -15,6 +15,14 @@ The five native Providers register no DataSource Type. Plugin installation is sy
 
 A Binding uses one source reference: `{kind:"data-source",dataSourceId}`, `{kind:"definition",definitionId,versionId}` or `{kind:"artifact",artifactId,versionId}`. Source IDs are UUIDs. Never place source identity in payload. Publishing appends a version; existing canonical Bindings remain pinned until explicitly edited. Archiving a Definition prevents its versions from executing. Live Dashboard preview receipts, saved documents, HTML rendering and sharing use the same source identity.
 
+## User setup on an existing platform
+
+Start with [manual production setup](../packages/live-dashboard/docs/manual-setup.mdx) (Chinese). In the authoring Assistant, select the intended Project and open **Add data**. Use the file/table wizard to upload and validate a file dataset; use **Data sources** to configure an authorized database connection and create a query dataset. Source administration requires the corresponding platform permissions.
+
+For REST, MCP and Data Xpert, configure and verify the upstream toolset or Integration first, then use the authorized connection in Add data or ask the Assistant to inspect and register the dataset. Connection credentials stay in the platform. Users should not copy internal workspace, toolset or Assistant IDs from examples into a new Definition as their first setup step. The provider-specific catalog fields below and in package docs are advanced references for reviewing or maintaining saved definitions.
+
+Installing an analytics adapter does not install a database driver, create upstream grants, publish ontology resources or configure a script runtime. See the [administrator dependency checklist](../packages/live-dashboard/docs/production-admin.mdx#6-按业务需要追加数据能力).
+
 ## Published dependencies and verification
 
 Live Dashboard and the Files, PostgreSQL and MySQL/Doris providers require published `@xpert-ai/contracts` and `@xpert-ai/plugin-sdk` 3.40.0 or later in the 3.x series for token sharing. The workspace lockfile records the selected versions for each plugin. No companion platform checkout or temporary dependency links are required.
@@ -33,7 +41,7 @@ Optional database-driver tests require their documented database fixture; lifecy
 
 ## Automatic definition generation
 
-Live Dashboard now exposes `analytics_definition_connections`, `analytics_definition_inspect` and `analytics_definition_register`. Start by listing existing sources, reuse one if appropriate, otherwise inspect authorized input metadata and the returned authoring schema. The Agent generates business mappings; the system supplies workspace/Assistant/connection/file scope and dataset identity. Users do not fill internal configuration in Settings → Analytics; that page is for viewing, correcting and version management.
+Live Dashboard now exposes `analytics_definition_connections`, `analytics_definition_inspect` and `analytics_definition_register`. Start by listing existing sources, reuse one if appropriate, otherwise inspect authorized input metadata and the returned authoring schema. The Agent generates business mappings; the system supplies workspace/Assistant/connection/file scope and dataset identity. Users can also use the Add data forms for supported sources. Settings → Analytics is for viewing, correction and version management; it is not the first-use path for entering internal IDs.
 
 - Files: existing SandboxFile listing/reading supplies the path and evidence. Registration resolves the runtime path, validates its scope and size, parses the actual CSV/JSON/XLSX and checks columns, then rechecks access.
 - REST: inspect approved operations and optionally sample one; register a semantic mapping and pagination definition. Registration previews actual results and rechecks the live operation contract.
