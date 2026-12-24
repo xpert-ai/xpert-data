@@ -53,7 +53,7 @@ test('bundled example registration uses the packaged CSV, project-scoped identit
   const schema = convertToOpenAITool(getTool(project)).function.parameters
   assert.equal(schema.type, 'object')
   const [sample, custom] = schema.anyOf
-  assert.deepEqual(Object.keys(sample.properties), ['exampleId'])
+  assert.deepEqual(Object.keys(sample.properties), ['exampleId', 'changeSummary'])
   assert.deepEqual(sample.required, ['exampleId'])
   assert.equal(sample.additionalProperties, false)
   assert(custom.required.includes('requestId'))

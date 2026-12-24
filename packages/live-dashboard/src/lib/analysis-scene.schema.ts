@@ -1,8 +1,8 @@
 import { z } from 'zod/v3'
+import { agentToolSchema } from '@xpert-ai/plugin-sdk'
 
 const field = z.string().min(1).max(160)
-/** Presentation choices only. Dataset rows, SQL, source identity and execution scope are never model input. */
-export const analysisSceneSchema = z.object({
+const analysisSceneShape = {
   previewId: z.string().min(1).max(128).describe('Copy the current-run previewId from dashboard_prepare_query (status ready), dashboard_preview, dashboard_preview_binding, or a successful dashboard_preview_batch item.'),
   title: z.string().trim().min(1).max(120),
   view: z.enum(['bar', 'line', 'table', 'metrics']).describe('One analysis scene. Metrics requires a single aggregate row; charts never aggregate or sort rows implicitly.'),
@@ -10,7 +10,14 @@ export const analysisSceneSchema = z.object({
   orderBy: z.object({ field, direction: z.enum(['asc', 'desc']) }).strict().optional().describe('Explicit numeric measure ordering BEFORE maxRows. Required when asking for top/bottom N; truncation alone is not ranking. Applies only to the returned query result, not omitted source data.'),
   language: z.enum(['zh-Hans', 'en']).optional().describe('Use the conversation language for result labels: zh-Hans for Chinese, en for English.'),
   maxRows: z.number().int().min(1).max(20).default(10),
-}).strict().superRefine((value, ctx) => {
+}
+/** Presentation choices only. Dataset rows, SQL, source identity and execution scope are never model input. */
+export const analysisSceneSchema = z.object(analysisSceneShape).strict().superRefine((value, ctx) => {
+  if (new Set(value.fields).size !== value.fields.length) ctx.addIssue({ code: 'custom', path: ['fields'], message: 'Choose distinct field IDs.' })
+  if (['bar', 'line'].includes(value.view) && value.fields.length !== 2) ctx.addIssue({ code: 'custom', path: ['fields'], message: 'Charts require exactly [xField, yField].' })
+})
+/** Agent transport schema adds display-only text while retaining the scene constraints. */
+export const analysisSceneAgentSchema = agentToolSchema(analysisSceneShape).superRefine((value, ctx) => {
   if (new Set(value.fields).size !== value.fields.length) ctx.addIssue({ code: 'custom', path: ['fields'], message: 'Choose distinct field IDs.' })
   if (['bar', 'line'].includes(value.view) && value.fields.length !== 2) ctx.addIssue({ code: 'custom', path: ['fields'], message: 'Charts require exactly [xField, yField].' })
 })

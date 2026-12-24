@@ -36,14 +36,14 @@
     }
   },
   "peerDependencies": {
-    "@xpert-ai/contracts": "^3.29.1",
-    "@xpert-ai/plugin-sdk": "^3.29.1"
+    "@xpert-ai/contracts": "^3.44.3",
+    "@xpert-ai/plugin-sdk": "^3.44.3"
   },
   "devDependencies": {
     "@nestjs/core": "^11.1.6",
     "@types/node": "^20.19.9",
-    "@xpert-ai/contracts": "^3.29.1",
-    "@xpert-ai/plugin-sdk": "^3.29.1",
+    "@xpert-ai/contracts": "3.44.3",
+    "@xpert-ai/plugin-sdk": "3.44.3",
     "typescript": "^5.9.2"
   },
   "repository": {

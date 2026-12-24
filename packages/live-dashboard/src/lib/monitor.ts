@@ -1,7 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common'
-import { tool } from '@langchain/core/tools'
+
 import { z } from 'zod/v3'
-import { AgentMiddlewareStrategy, type AgentMiddleware, type IAgentMiddlewareStrategy, type IAgentMiddlewareContext } from '@xpert-ai/plugin-sdk'
+import { AgentMiddlewareStrategy, defineAgentTool, type AgentMiddleware, type IAgentMiddlewareStrategy, type IAgentMiddlewareContext } from '@xpert-ai/plugin-sdk'
 import type { TAgentMiddlewareMeta, XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import { DashboardService } from './dashboard.service'
 import { dashboardProjectTools, dashboardRuntimeContext } from './runtime-context'
@@ -45,11 +45,11 @@ export class DashboardMonitorMiddleware implements IAgentMiddlewareStrategy {
     z.object({}).strict().parse(options ?? {})
     const scope = dashboardRuntimeContext(context)
     return { name: 'LiveDashboardMonitor', tools: dashboardProjectTools(context.projectId, [
-      tool(async ({ artifactId, freshness }) => JSON.stringify(await this.monitor.inspect(scope, artifactId, freshness)), {
+      defineAgentTool(async ({ artifactId, freshness }) => JSON.stringify(await this.monitor.inspect(scope, artifactId, freshness)), {
         name: 'dashboard_inspect', description: 'Check one explicitly selected published Project dashboard as the current run actor. Returns compact binding availability and query timestamps, never data rows. Does not modify or publish. Query time is not proof of business-data freshness. Only an explicitly configured freshness rule checks the latest returned declared timestamp, and incomplete results remain unknown. Scheduled runs retain this receipt in platform execution history.',
         schema: z.object({ artifactId: z.string().uuid(), freshness: freshnessRuleSchema.optional() }).strict(), verboseParsingErrors: true,
         metadata: { toolName: { en_US: 'Inspect published dashboard', zh_Hans: '巡检正式看板' } } }),
-      tool(async ({ page }) => {
+      defineAgentTool(async ({ page }) => {
         const access = await this.dashboards.access(scope)
         if (!access.project || access.archived) throw new ForbiddenException('DASHBOARD_ACTIVE_PROJECT_REQUIRED')
         const result = await this.dashboards.listPage(scope, page, 50)

@@ -1,7 +1,7 @@
 import { SystemMessage } from '@langchain/core/messages'
-import { tool } from '@langchain/core/tools'
+
 import { z } from 'zod/v3'
-import { AgentMiddlewareStrategy, AnalyticsRuntimeCapability, AnalyticsDefinitionAuthoringCapability, RequestContext, WorkspaceFilesRuntimeCapability,
+import { AgentMiddlewareStrategy, defineAgentTool, AnalyticsRuntimeCapability, AnalyticsDefinitionAuthoringCapability, RequestContext, WorkspaceFilesRuntimeCapability,
   analyticsBindingSchema, jsonEncodedSchema, type AgentMiddleware, type IAgentMiddlewareContext, type IAgentMiddlewareStrategy } from '@xpert-ai/plugin-sdk'
 import type { TAgentMiddlewareMeta } from '@xpert-ai/contracts'
 import { ScriptDefinitions } from './definitions'
@@ -32,7 +32,7 @@ export class WorkspaceScriptMiddleware implements IAgentMiddlewareStrategy {
     return { name: 'WorkspaceScriptDataset', wrapModelCall: (request, handler) => handler({ ...request,
       systemMessage: new SystemMessage({ content: [...(typeof request.systemMessage?.content === 'string' ? [{ type: 'text' as const, text: request.systemMessage.content }] : request.systemMessage?.content ?? []), { type: 'text', text: SCRIPT_GUIDANCE }] }) }),
       tools: [
-        tool(async input => {
+        defineAgentTool(async input => {
           if (!context.workspaceId || !context.xpertId) throw new Error('WORKSPACE_SCRIPT_CONTEXT_REQUIRED')
           const receipt = await capabilities.require(AnalyticsDefinitionAuthoringCapability).register({ actor,
             workspaceId: context.workspaceId, xpertId: context.xpertId, files }, { providerId: PUBLISHED_PROVIDER,
@@ -43,7 +43,7 @@ export class WorkspaceScriptMiddleware implements IAgentMiddlewareStrategy {
           schema: z.object({ artifactId: z.string().uuid(), versionId: z.string().uuid(), requestId: z.string().min(1).max(128),
             name: z.string().min(1).max(160), includeCodeAndFiles: z.literal(true) }).strict(),
           metadata: { toolName: { en_US: 'Prepare reusable script dataset', zh_Hans: '准备可复用脚本数据集' } } }),
-        tool(async (args: z.infer<typeof registerToolSchema>) => {
+        defineAgentTool(async (args: z.infer<typeof registerToolSchema>) => {
           const definition = args
           const input = registrationSchema.parse({ ...definition, sources: definition.sources.map(source => {
             try { return { alias: source.alias, binding: analyticsBindingSchema.parse(JSON.parse(source.bindingJson)) } }

@@ -5,7 +5,7 @@ import type { AnalyticsDefinitionReceipt } from '@xpert-ai/plugin-sdk'
 import { tool, type DynamicStructuredTool } from '@langchain/core/tools'
 import { toJsonSchema } from '@langchain/core/utils/json_schema'
 import { z } from 'zod/v3'
-import { AnalyticsDefinitionAuthoringCapability, WorkspaceFilesRuntimeCapability, analyticsOptionsSchema,
+import { AnalyticsDefinitionAuthoringCapability, WorkspaceFilesRuntimeCapability, analyticsOptionsSchema, defineAgentTool,
   type IAgentMiddlewareContext } from '@xpert-ai/plugin-sdk'
 
 const selection = z.object({ providerId: z.string().min(1).max(160), connectionKey: z.string().min(1).max(400) }).strict()
@@ -17,6 +17,19 @@ const sampleSchema = z.object({ exampleId: exampleIdSchema }).strict().describe(
 const registrationInput = z.union([sampleSchema, authoredSourceSchema])
 // Keep an object root for model providers and expose the same exclusive input shapes the server validates.
 const registrationSchema = { ...toJsonSchema(registrationInput), type: 'object' as const }
+// The union is intentionally kept as JSON Schema for providers that require an object root.
+// Add the reserved display field to each strict branch so it is accepted without weakening the business union.
+const changeSummarySchema = { type: 'string' as const, maxLength: 240, description: "Optional display text describing the intended action in the user's language." }
+const changeSummaryValueSchema = z.string().trim().max(240).optional()
+const registrationSchemaWithDisplay = {
+  ...registrationSchema,
+  anyOf: Array.isArray((registrationSchema as { anyOf?: unknown }).anyOf)
+    ? (registrationSchema as { anyOf: Array<Record<string, unknown>> }).anyOf.map(branch => ({
+      ...branch,
+      properties: { ...((branch.properties as Record<string, unknown> | undefined) ?? {}), changeSummary: changeSummarySchema }
+    }))
+    : undefined
+}
 export function createDefinitionTools(context: IAgentMiddlewareContext, registered: () => void,
   selectExample?: (id: z.infer<typeof exampleIdSchema>, receipt?: AnalyticsDefinitionReceipt) => Promise<{ binding: AnalyticsBinding, preparedQuery?: { description: string, previewRequest: { exampleQuery: string } } } | undefined> | void): DynamicStructuredTool[] {
   const api = () => {
@@ -29,11 +42,11 @@ export function createDefinitionTools(context: IAgentMiddlewareContext, register
     } }
   }
   return [
-    tool(async () => { const { runtime, scope } = api(); return JSON.stringify(await runtime.catalog(scope)) }, {
+    defineAgentTool(async () => { const { runtime, scope } = api(); return JSON.stringify(await runtime.catalog(scope)) }, {
       name: 'analytics_definition_connections', description: 'List authorized connections for generating a missing analytics source. Returns exact providerId/connectionKey selections; no credentials.',
       schema: z.object({}).strict(), metadata: { toolDisplay: { tool: 'analytics_definition_connections', activity: { kind: 'data', action: 'discover' } }, toolName: copy('tool.inputs') }
     }),
-    tool(async ({ inputJson, ...selection }) => {
+    defineAgentTool(async ({ inputJson, ...selection }) => {
       const { runtime, scope } = api()
       return JSON.stringify(await runtime.inspect(scope, selection, analyticsOptionsSchema.parse(JSON.parse(inputJson))))
     }, { name: 'analytics_definition_inspect', description: 'Inspect approved input metadata and provider authoring schemas. Start inputJson="{}". Follow inspectSchema for operation samples/file inspection. Input cannot override host scope.',
@@ -41,7 +54,9 @@ export function createDefinitionTools(context: IAgentMiddlewareContext, register
       metadata: { toolDisplay: { tool: 'analytics_definition_inspect', activity: { kind: 'data', action: 'discover' } }, toolName: copy('tool.inspect') }
     }),
     tool(async (input) => {
-      const args = registrationInput.parse(input)
+      const { changeSummary, ...businessInput } = input as Record<string, unknown>
+      changeSummaryValueSchema.parse(changeSummary)
+      const args = registrationInput.parse(businessInput)
       const { runtime, scope, files } = api()
       if ('exampleId' in args) {
         const { exampleId } = args
@@ -56,7 +71,7 @@ export function createDefinitionTools(context: IAgentMiddlewareContext, register
       registered()
       return JSON.stringify(receipt)
     }, { name: 'analytics_definition_register', description: EXAMPLE_SOURCE_GUIDANCE + ' For a custom, Agent-authored definition use the separate providerId/connectionKey/requestId/name/definitionJson form. Only that form takes requestId. Returns an immutable source and discoveryRequest. Refresh sources, discover and preview it before saving a dashboard.',
-      schema: registrationSchema, verboseParsingErrors: true,
+      schema: registrationSchemaWithDisplay, verboseParsingErrors: true,
       metadata: { toolDisplay: { tool: 'analytics_definition_register', activity: { kind: 'data', action: 'register' } }, toolName: copy('tool.register') }
     })
   ]

@@ -13,12 +13,12 @@ import { sameAnalyticsResource } from './analytics-source'
 import { analyticsSourceKey } from '@xpert-ai/plugin-sdk/analytics'
 import { Command } from '@langchain/langgraph'
 import { AIMessage, SystemMessage } from '@langchain/core/messages'
-import { tool } from '@langchain/core/tools'
+
 import type { RunnableConfig } from '@langchain/core/runnables'
 import { createHash, randomUUID } from 'node:crypto'
 import { z } from 'zod/v3'
 import type { AnalyticsBinding, AnalyticsDiscoveryResult, AnalyticsValue, JsonSchemaObjectType, TAgentMiddlewareMeta, XpertResolvedViewHostContext } from '@xpert-ai/contracts'
-import { AgentMiddlewareStrategy, RequestContext, validateAnalyticsPayload, workspaceFileMutationPath, WorkspaceFilesRuntimeCapability, analyticsBindingSchema, type AgentMiddleware, type IAgentMiddlewareStrategy, type IAgentMiddlewareContext } from '@xpert-ai/plugin-sdk'
+import { AgentMiddlewareStrategy, defineAgentTool, RequestContext, validateAnalyticsPayload, workspaceFileMutationPath, WorkspaceFilesRuntimeCapability, analyticsBindingSchema, type AgentMiddleware, type IAgentMiddlewareStrategy, type IAgentMiddlewareContext } from '@xpert-ai/plugin-sdk'
 import { artifactDocumentHtml, type ArtifactDocumentDependencyLock } from '@xpert-ai/plugin-sdk/artifact-document'
 import { bundledLibraries, libraryLocks } from './document-libraries'
 import { DASHBOARD_NETWORK_POLICY } from './document-network'
@@ -280,28 +280,28 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       }
       return result
     }, tools: dashboardProjectTools(context.projectId, [
-      ...(this.evidenceSnapshots ? [tool(async input => JSON.stringify(await this.evidenceSnapshots!.capture(scope, input)), {
+      ...(this.evidenceSnapshots ? [defineAgentTool(async input => JSON.stringify(await this.evidenceSnapshots!.capture(scope, input)), {
         name: 'dashboard_capture_evidence', metadata: { toolDisplay: { tool: 'dashboard_capture_evidence', activity: { kind: 'content', action: 'create' } }, toolName: copy('tool.capture') }, schema: captureEvidenceSchema,
         description: 'Capture immutable evidence from an explicitly selected published dashboard version and exact controls. Preserves data types, units, completeness, certification and cell citations. Use a UUID requestId; retry unknown outcomes with the same request. Changed sources require a new snapshot; never overwrite existing reports.'
       })] : []),
-      ...(this.evidenceTransfers ? [tool(async input => JSON.stringify(await this.evidenceTransfers!.convert(scope, input)), {
+      ...(this.evidenceTransfers ? [defineAgentTool(async input => JSON.stringify(await this.evidenceTransfers!.convert(scope, input)), {
         name: 'dashboard_convert_evidence', metadata: { toolDisplay: { tool: 'dashboard_convert_evidence', activity: { kind: 'content', action: 'create' } }, toolName: copy('tool.convert') }, schema: evidenceConvertSchema,
         description: 'Create an independent native document or Motion video draft from saved evidence, only when the user requests it. Rechecks current source access. Reuse requestId on retry; existing manual edits are preserved. Motion includes fixed timed captions but no generated voiceover. Return the native resource receipt, never claim publication or video rendering.'
       })] : []),
       ...(this.saveRequests ? [
-        tool(async ({ requestId, cursor }, config) => observeRequest(await this.saveRequests!.wait(scope, requestId, cursor, config.signal), config), {
+        defineAgentTool(async ({ requestId, cursor }, config) => observeRequest(await this.saveRequests!.wait(scope, requestId, cursor, config.signal), config), {
           name: 'dashboard_wait_request', metadata: { toolDisplay: { tool: 'dashboard_wait_request', activity: { kind: 'task', action: 'read' } }, toolName: copy('tool.wait') }, description: 'Wait up to 20 seconds for a durable save to change. Repeat with its returned cursor while nextAction=wait. A pending request is not a saved dashboard.', schema: waitSaveRequestSchema }),
-        tool(async ({ requestId }, config) => observeRequest(await this.saveRequests!.get(scope, requestId), config), {
+        defineAgentTool(async ({ requestId }, config) => observeRequest(await this.saveRequests!.get(scope, requestId), config), {
           name: 'dashboard_get_request', metadata: { toolDisplay: { tool: 'dashboard_get_request', activity: { kind: 'task', action: 'read' } }, toolName: copy('tool.status') }, description: 'Recover a prior durable save by its requestId. Do not submit duplicate work after reconnecting.', schema: saveRequestSchema })
       ] : []),
       preparation.createTool(discover, binding => preview(binding, true)),
       filterEvidence.tool,
-      tool(async ({ items }: { items: Array<z.infer<typeof filterTestSchema>> }) => JSON.stringify({ results: await boundedMap(items, async (item, index) => {
+      defineAgentTool(async ({ items }: { items: Array<z.infer<typeof filterTestSchema>> }) => JSON.stringify({ results: await boundedMap(items, async (item, index) => {
         try { return { index, status: 'succeeded', result: await previewRetries.attempt('dashboard_test_filter', item, () => filterEvidence.tool.invoke(item)) } }
         catch (error) { return { index, status: 'failed', message: error instanceof Error ? error.message : 'DASHBOARD_FILTER_TEST_FAILED' } }
       }) }), { name: 'dashboard_test_filter_batch', metadata: { toolDisplay: { tool: 'dashboard_test_filter_batch', activity: { kind: 'data', action: 'validate' } }, toolName: copy('tool.filters') }, description: 'Run up to eight required filter checks with four workers. Preserves the exact per-preview filter evidence and retry limits.',
         schema: z.object({ items: z.array(filterTestSchema).min(1).max(8) }).strict(), verboseParsingErrors: true }),
-      tool(async ({ items }: { items: Array<{ bindingJson: string }> }) => {
+      defineAgentTool(async ({ items }: { items: Array<{ bindingJson: string }> }) => {
         const results = await boundedMap(items, async (item, index) => {
           try {
             const value = await previewRetries.attempt('dashboard_preview_binding', item,
@@ -348,7 +348,7 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         exampleQueries.set(query.key, query.binding)
         return { binding, preparedQuery: { description: query.description, previewRequest: { exampleQuery: query.key } } }
       }),
-      tool(async () => JSON.stringify({ libraries: (await bundledLibraries()).map(({ source, ...lock }) => lock),
+      defineAgentTool(async () => JSON.stringify({ libraries: (await bundledLibraries()).map(({ source, ...lock }) => lock),
         online: { enabled: true, ...DASHBOARD_NETWORK_POLICY,
           usage: 'Network access is temporarily unrestricted for functional acceptance: CDN scripts/styles/fonts, external images, CSS imports and fetch/XHR are available, subject to browser CORS and mixed-content rules. Tailwind CDN is supported. Use exact versions when possible. Business data from platform sources must still use window.xpertLiveArtifact and saved Bindings; never embed credentials.' },
         pageRuntime: {
@@ -374,26 +374,26 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
       { name: 'dashboard_libraries', description: 'Discover packaged libraries, themes, exact versions and the current unrestricted network policy. Tailwind CDN and other online dependencies are supported. Returns metadata, never library source.',
         schema: z.object({}).strict(), verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_libraries', activity: { kind: 'content', action: 'list' } }, toolName: copy('tool.libraries') } }),
       ...createEditingTools(this.service, scope, context, resolvePreviews, validateFinal, (path, artifactId) => evidence.opened(path, artifactId), editing.resolve, this.saveRequests),
-      tool(async () => {
+      defineAgentTool(async () => {
         listedSources = await this.service.sources(scope)
         return JSON.stringify(listedSources)
       }, {
         name: 'dashboard_list_sources', description: 'List registered analytics sources and versioned providers. For an explicitly named bundled demo, call analytics_definition_register with exampleId first; these names do not identify skill recipes.',
         schema: z.object({}).strict(), verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_list_sources', activity: { kind: 'data', action: 'discover' } }, toolName: copy('tool.sources') }
       }),
-      tool(async (input: z.infer<typeof discoverToolSchema>) => {
+      defineAgentTool(async (input: z.infer<typeof discoverToolSchema>) => {
         const parsed = { source: input.source, providerId: input.providerId, request: parseObjectJson(input.requestJson) }
         const result = await discover(parsed)
         return JSON.stringify({ ...preparation.guidance(parsed, result), ...result })
       }, { name: 'dashboard_discover', description: 'Discover provider-owned business metadata. Start requestJson="{}" then serialize inspectRequest/nextRequest. Inspect dataset fields, comments, measures and native query format before preview.',
         schema: discoverToolSchema, verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_discover', activity: { kind: 'data', action: 'discover' } }, toolName: copy('tool.discover') } }),
-      tool(async (input: z.infer<typeof previewToolSchema>) => {
+      defineAgentTool(async (input: z.infer<typeof previewToolSchema>) => {
         const contract = await ensureContract(input.binding)
         const binding = fromAgentBinding(input.binding, contract)
         return preview(binding)
       }, { name: 'dashboard_preview', description: 'Advanced custom query. For new queries prefer dashboard_prepare_query if advertised. Run one read-only binding using parameters[].defaultValue. Automatically discovers the source/provider query contract when absent in this run; use dashboard_discover to inspect business metadata or repair invalid queries. Returns validated Dataset fields, first 20 rows, full query completeness and audit. Reuse the previewId from a ready dashboard_prepare_query result. Preview again only if the binding or defaults change. For file.table outputs, count is non-null int64, sum is nullable with the input type (int64 sums become decimal). Use the aggregate alias as sourceField. Keep dropdown dimensions in groupBy, select and output if deriving options from those rows.',
         schema: previewToolSchema, verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_preview', activity: { kind: 'data', action: 'query' } }, toolName: copy('tool.preview') } }),
-      tool(async ({ bindingJson, exampleQuery }) => {
+      defineAgentTool(async ({ bindingJson, exampleQuery }) => {
         if (bindingJson !== undefined && exampleQuery === undefined)
           return preview(analyticsBindingSchema.parse(parseJsonInput(bindingJson, 'bindingJson')))
         if (exampleQuery !== undefined && bindingJson === undefined) {
@@ -407,10 +407,10 @@ export class DashboardMiddleware implements IAgentMiddlewareStrategy {
         schema: z.object({ bindingJson: z.string().min(2).max(200000).optional(), exampleQuery: z.string().min(1).max(128).optional() }).strict(), verboseParsingErrors: true,
         metadata: { toolDisplay: { tool: 'dashboard_preview_binding', activity: { kind: 'data', action: 'query' } }, toolName: copy('tool.verifyDataset') }
       }),
-      tool(async (input: z.infer<typeof createToolSchema>, config) => save(input, config), { name: 'dashboard_create', description: 'Save a standard chart/table dashboard from previewId receipts. Use layout for custom grid positions and sizes. For custom HTML use dashboard_create_html. Fields and defaults must match previewed parameters. Returns a saved Artifact receipt after current access/data revalidation.',
+      defineAgentTool(async (input: z.infer<typeof createToolSchema>, config) => save(input, config), { name: 'dashboard_create', description: 'Save a standard chart/table dashboard from previewId receipts. Use layout for custom grid positions and sizes. For custom HTML use dashboard_create_html. Fields and defaults must match previewed parameters. Returns a saved Artifact receipt after current access/data revalidation.',
         schema: createToolSchema, verboseParsingErrors: true,
         metadata: { toolDisplay: { tool: 'dashboard_create', activity: { kind: 'content', action: 'save' } }, toolName: copy('tool.create') } }),
-      tool(async (input: z.infer<typeof createHtmlToolSchema>, config) => {
+      defineAgentTool(async (input: z.infer<typeof createHtmlToolSchema>, config) => {
         if (input.supersedesPaths?.includes(input.path)) throw new Error('DASHBOARD_SUPERSEDE_INVALID: the saved path cannot supersede itself')
         const files = context.runtime?.capabilities?.require(WorkspaceFilesRuntimeCapability)
         if (!files) throw new Error('DASHBOARD_WORKSPACE_REQUIRED')

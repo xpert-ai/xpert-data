@@ -1,8 +1,7 @@
 import { parameterColumnAliases } from './binding-parameters'
 import { copy } from './i18n'
-import { tool } from '@langchain/core/tools'
 import { z } from 'zod/v3'
-import { jsonEncodedSchema } from '@xpert-ai/plugin-sdk'
+import { defineAgentTool, jsonEncodedSchema } from '@xpert-ai/plugin-sdk'
 import type { AnalyticsBinding, AnalyticsValue, XpertResolvedViewHostContext } from '@xpert-ai/contracts'
 import type { DashboardService } from './dashboard.service'
 
@@ -83,7 +82,7 @@ export function createFilterEvidence(service: DashboardService, scope: XpertReso
       for (const parameter of required(binding, previewId))
         throw new Error(`DASHBOARD_FILTER_TEST_REQUIRED: test ${parameter.controlId} with a real non-null value using dashboard_test_filter before saving`)
     },
-    tool: tool(async (input: z.infer<typeof filterTestSchema>) => JSON.stringify(await verify(input)), { name: 'dashboard_test_filter', description: 'Verify a previewed Binding with concrete filter values and expected field values. For a nullable dimension selector, test a real non-null value and expect every row of the matching field to equal it before saving. Does not change defaults. A failed check must be repaired before create/update.',
+    tool: defineAgentTool(async (input: z.infer<typeof filterTestSchema>) => JSON.stringify(await verify(input)), { name: 'dashboard_test_filter', description: 'Verify a previewed Binding with concrete filter values and expected field values. For a nullable dimension selector, test a real non-null value and expect every row of the matching field to equal it before saving. Does not change defaults. A failed check must be repaired before create/update.',
       schema: filterTestSchema, verboseParsingErrors: true, metadata: { toolDisplay: { tool: 'dashboard_test_filter', activity: { kind: 'data', action: 'validate' } }, toolName: copy('tool.filter') } })
   }
 }
