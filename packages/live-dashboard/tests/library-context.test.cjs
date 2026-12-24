@@ -1,5 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { TextEncoder, TextDecoder } = require('node:util')
 const { readFileSync } = require('node:fs')
 const { createRequire } = require('node:module')
 const { JSDOM, VirtualConsole } = createRequire(require.resolve('jest-environment-jsdom'))('jsdom')
@@ -15,6 +16,8 @@ async function fixture(t, scope = { projectId: 'project-a', conversationId: null
   const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://view.test', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc })
   t.after(() => { dom.window.close(); assert.deepEqual(errors, []) })
   const w = dom.window
+  w.TextEncoder = TextEncoder
+  w.TextDecoder = TextDecoder
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
   w.HTMLElement.prototype.scrollIntoView = function () {}
   w.__DASHBOARD_PAGE__ = options.page ?? 'data'

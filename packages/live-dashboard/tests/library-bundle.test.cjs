@@ -1,5 +1,6 @@
 const { test } = require('node:test')
 const assert = require('node:assert/strict')
+const { TextEncoder, TextDecoder } = require('node:util')
 const { readFileSync } = require('node:fs')
 const { createRequire } = require('node:module')
 const { JSDOM, VirtualConsole } = createRequire(require.resolve('jest-environment-jsdom'))('jsdom')
@@ -14,6 +15,8 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
   const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://view.test', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc })
   t.after(() => dom.window.close())
   const w = dom.window
+  w.TextEncoder = TextEncoder
+  w.TextDecoder = TextDecoder
   w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
   w.HTMLElement.prototype.scrollIntoView = function () {}
   w.__DASHBOARD_PAGE__ = page

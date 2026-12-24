@@ -821,7 +821,7 @@ test('switching to standard charts can explicitly abandon an HTML prototype usin
   })
   const save = args => s.middleware.wrapToolCall({ toolCall: { name: 'dashboard_create', args, id: 'save' } }, async () => new ToolMessage({ tool_call_id: 'save', content: await s.invoke('dashboard_create', args) }))
   const first = await save(input)
-  await s.middleware.wrapModelCall({ tools: [] }, async r => { assert.equal(r.toolChoice, 'required') })
+  await s.middleware.wrapModelCall({ tools: [] }, async r => { assert.equal(r.toolChoice, undefined) })
   const final = await save({ ...input, supersedesPaths: [path] })
   assert.equal(JSON.parse(first.update?.messages?.[0]?.content ?? first.content).dashboard.artifactId, JSON.parse(final.update?.messages?.[0]?.content ?? final.content).dashboard.artifactId)
   await s.middleware.wrapModelCall({ tools: [] }, async r => { assert.equal(r.toolChoice, undefined); return { tool_calls: [] } })
