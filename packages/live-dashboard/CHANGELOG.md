@@ -1,5 +1,11 @@
 # @xpert-ai/plugin-live-dashboard
 
+## 0.12.3
+
+### Patch Changes
+
+- dc15ee8: Reuse the resource library UI for public project views while keeping catalog browsing read-only.
+
 ## 0.12.2
 
 ### Patch Changes

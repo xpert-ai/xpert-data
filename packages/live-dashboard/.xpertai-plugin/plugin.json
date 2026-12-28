@@ -1,6 +1,6 @@
 {
   "name": "@xpert-ai/plugin-live-dashboard",
-  "version": "0.12.2",
+  "version": "0.12.3",
   "level": "system",
   "artifactNamespace": "live_dashboard",
   "sandboxActions": [
