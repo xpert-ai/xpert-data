@@ -64,7 +64,10 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
         source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME },
         ...(readOnly ? {
           access: { publicVisitor: 'allow' as const },
-          actions: [{ key: 'resource-directory', label: copy('operation.resource-directory'), actionType: 'invoke' as const }]
+          actions: [{
+            key: 'resource-directory', label: copy('operation.resource-directory'), actionType: 'invoke' as const,
+            access: { publicVisitor: 'allow' as const }, requiredHostAccess: 'read' as const
+          }]
         } : { refreshable: true }),
         workbench: { fixed: true, openMode: key === 'explore' && (readOnly || navigationEnabled) ? 'auto' : 'on-demand', menu: { enabled: readOnly || navigationEnabled, label: titles[key], icon: dashboardIcon, order } },
         view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: key }, dataSource: { mode: 'platform' } },
