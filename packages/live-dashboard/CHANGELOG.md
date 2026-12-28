@@ -1,5 +1,11 @@
 # @xpert-ai/plugin-live-dashboard
 
+## 0.12.4
+
+### Patch Changes
+
+- 75a3822: Declare the public read-only resource directory action so project visitors can browse the shared catalog.
+
 ## 0.12.3
 
 ### Patch Changes

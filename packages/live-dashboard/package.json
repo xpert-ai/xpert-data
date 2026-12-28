@@ -1,6 +1,6 @@
 {
   "name": "@xpert-ai/plugin-live-dashboard",
-  "version": "0.12.3",
+  "version": "0.12.4",
   "description": "Versioned live dashboards using platform analytics and ECharts",
   "main": "./index.cjs",
   "types": "./dist/index.d.ts",
