@@ -4,7 +4,6 @@ import type { LibraryData } from '../lib/library.schema'
 import type { messages } from './i18n'
 import { openLibrary } from './library-gateway'
 import { ResourceLibrary, type LibraryParameters } from './resource-library'
-import { ReadOnlyExamples } from './read-only-examples'
 import insightsArt from '../../assets/explore/insights.svg?raw'
 import knowledgeArt from '../../assets/explore/knowledge.svg?raw'
 import scheduleArt from '../../assets/explore/schedule.svg?raw'
@@ -14,11 +13,13 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, readO
   t: T; data: LibraryData; busy: boolean; error: string; run(work: () => Promise<void>): void;
   initialAudience?: 'mine'|'public'; initial?: LibraryParameters; readOnly?: boolean; onQuery(parameters: LibraryParameters): void
 }) {
-  const [localSection, setLocalSection] = React.useState<'home'|'insights'|'resources'>(initial.section ?? (initialAudience ? 'resources' : 'home'))
-  const section = readOnly ? localSection : (initial.section ?? (initialAudience ? 'resources' : 'home'))
+  const initialSection = initial.section ?? (initialAudience ? 'resources' : 'home')
+  const [section, setSection] = React.useState<'home'|'insights'|'resources'>(initialSection)
+  React.useEffect(() => setSection(initialSection), [initialSection])
   const [reserved, setReserved] = React.useState<'knowledge'|'schedule'|'extensions'>()
   const go = (next: 'home'|'insights'|'resources') => {
-    if (readOnly) { setLocalSection(next); return }
+    setSection(next)
+    if (readOnly) return
     onQuery({ section: next, catalogPage: 1,
       ...(next === 'resources' ? { catalogKind: 'example-task' as const, catalogAudience: 'mine' as const } : {}) })
   }
@@ -38,7 +39,7 @@ export function ExploreView({ t, data, run, initialAudience, initial = {}, readO
         <div className="min-w-0 space-y-3"><p className="text-xs tracking-widest text-muted-foreground">{t.exploreInsightsKicker}</p><h1 className="text-4xl font-semibold tracking-tight">{t.exploreInsights}</h1><p className="text-base leading-relaxed text-muted-foreground">{t.exploreInsightsSubtitle}</p></div>
         <span className="explore-heading-art pointer-events-none w-48 shrink-0" aria-hidden="true" dangerouslySetInnerHTML={{ __html: insightsArt }}/>
       </header> : <header className="my-8 space-y-3"><h1 className="text-3xl font-semibold tracking-tight">{t.exploreManage}</h1><p className="text-base text-muted-foreground">{t.catalogHint}</p></header>}
-      {readOnly ? <ReadOnlyExamples t={t} templates={section === 'resources'}/> : <ResourceLibrary key={section} t={t} data={data} initialKind="example-task" initialAudience={initialAudience} initial={initial} onQuery={next => onQuery({ ...next, section })} embedded showcase={section === 'insights'}/>}
+      <ResourceLibrary key={section} t={t} data={data} readOnly={readOnly} initialKind="example-task" initialAudience={initialAudience} initial={initial} onQuery={next => onQuery({ ...next, section })} embedded showcase={section === 'insights'}/>
     </>}
     <Dialog open={!!reserved} onOpenChange={open => { if (!open) setReserved(undefined) }}><DialogContent><DialogHeader><DialogTitle>{reserved === 'knowledge' ? t.exploreKnowledge : reserved === 'schedule' ? t.exploreSchedule : t.exploreExtensions}</DialogTitle><DialogDescription>{reserved === 'knowledge' ? t.v2ReadOnly : reserved === 'schedule' ? t.exploreScheduleReserved : t.exploreExtensionsReserved}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setReserved(undefined)}>{t.cancel}</Button></DialogFooter></DialogContent></Dialog>
   </div>

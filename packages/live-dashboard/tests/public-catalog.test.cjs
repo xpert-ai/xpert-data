@@ -15,7 +15,8 @@ test('public project views have no member commands, actions, file access or data
   assert.deepEqual(views.map(v => v.key), ['explore', 'templates'])
   for (const view of views) {
     assert.equal(view.access.publicVisitor, 'allow')
-    for (const name of ['actions', 'fileAccess', 'clientCommands']) assert.equal(view[name], undefined)
+    assert.deepEqual(view.actions.map(action => action.key), ['resource-directory'])
+    for (const name of ['fileAccess', 'clientCommands']) assert.equal(view[name], undefined)
   }
   assert.throws(() => home.getRemoteComponentEntry(context, 'live-dashboard'), denied)
   assert.throws(() => library.getRemoteComponentEntry(context, 'data'), denied)
@@ -30,6 +31,11 @@ test('public project views have no member commands, actions, file access or data
   await assert.rejects(home.getViewData(context, 'live-dashboard', { selectionId: randomUUID() }), denied)
   await assert.rejects(library.getViewData(context, 'data', {}), denied)
   await assert.rejects(library.getViewData(context, 'templates', { parameters: { page: 1 } }), denied)
+  library.directory = { list: async () => ({ page: 1, pageSize: 12, total: 1, items: [{ id: 'analysis-template-growth-attribution', kind: 'analysis-template', title: 'Growth', description: 'Built-in', categories: [], state: 'released', releaseId: randomUUID(), version: '1.0.0', builtinKey: 'analysis-template-growth-attribution', features: [], requirements: [] }] }) }
+  const directory = await library.executeViewAction(context, 'templates', 'resource-directory', { input: { kind: 'analysis-template', audience: 'catalog', page: 1, pageSize: 12, locale: 'en' } })
+  assert.equal(directory.data.items[0].releaseId, null)
+  assert.equal(directory.data.items[0].version, null)
+  await assert.rejects(library.executeViewAction(context, 'templates', 'resource-directory', { input: { kind: 'analysis-template', audience: 'mine' } }), denied)
   await assert.rejects(home.executeViewAction(context, 'live-dashboard', 'query-binding', {}), denied)
   await assert.rejects(library.executeViewAction(context, 'explore', 'discover', {}), denied)
   for (const invalid of [{ organizationId: null }, { hostState: { restricted: true } }, { runtimeScope: {} }])

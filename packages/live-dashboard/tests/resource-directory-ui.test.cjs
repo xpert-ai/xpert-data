@@ -99,7 +99,6 @@ test('resource directory pages', async t => {
       if (id.startsWith('./locales/')) return require(`../src/remote/${id}`)
       if (id === './library-gateway') return load('library-gateway.ts')
       if (['./explore-view', './resource-library', './library-directory', './resource-image', './resource-detail', './resource-import'].includes(id)) return load(id.slice(2) + '.tsx')
-      if (id === './read-only-examples') return load('read-only-examples.tsx')
       return require(id.startsWith('../lib/') ? id.replace('../lib/', '../dist/lib/') : id)
     } }, { filename: path })
     return exports

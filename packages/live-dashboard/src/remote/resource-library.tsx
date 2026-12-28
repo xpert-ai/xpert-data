@@ -16,13 +16,14 @@ import { LibraryContextRevision } from './library-context'
 
 type T = ReturnType<typeof messages>
 export type LibraryParameters = NonNullable<z.output<typeof libraryQuerySchema>['parameters']>
-export function ResourceLibrary({ t, data, initialKind, initialAudience, initial = {}, onQuery, embedded = false, showcase = false }: {
+export function ResourceLibrary({ t, data, readOnly = false, initialKind, initialAudience, initial = {}, onQuery, embedded = false, showcase = false }: {
+  readOnly?: boolean;
   t: T; data: LibraryData; initialKind: ResourceDocumentV2['kind']; initialAudience?: 'mine'|'public'; initial?: LibraryParameters;
   onQuery?(parameters: LibraryParameters): void; embedded?: boolean; showcase?: boolean; busy?: boolean; error?: string; run?(work: () => Promise<void>): void
 }) {
   // Showcase has no filter controls: stale directory URLs must not silently hide examples.
   const filters: LibraryParameters = showcase ? {} : initial
-  const [kind, setKind] = React.useState(filters.catalogKind ?? initialKind), [audience, setAudience] = React.useState(showcase ? 'catalog' : filters.catalogAudience ?? initialAudience ?? (initialKind === 'public-dataset' ? 'public' : 'catalog'))
+  const [kind, setKind] = React.useState(filters.catalogKind ?? initialKind), [audience, setAudience] = React.useState(showcase || readOnly ? 'catalog' : filters.catalogAudience ?? initialAudience ?? (initialKind === 'public-dataset' ? 'public' : 'catalog'))
   const [search, setSearch] = React.useState(filters.search ?? ''), [searchDraft, setSearchDraft] = React.useState(filters.search ?? '')
   const [category, setCategory] = React.useState(filters.category ?? ''), [appearance, setAppearance] = React.useState(filters.appearance ?? 'all')
   const [page, setPage] = React.useState(initial.catalogPage ?? 1), [revision, setRevision] = React.useState(0)
@@ -45,7 +46,8 @@ export function ResourceLibrary({ t, data, initialKind, initialAudience, initial
   const query = directoryQuerySchema.parse({ kind, audience, page, pageSize: 12, search, category, appearance, locale: i18n.getLocale() })
   const listing = useDirectory(query, revision), templates = initialKind === 'analysis-template'
   function change(next: Partial<LibraryParameters>) {
-    const value = { ...initial, catalogKind: kind, catalogAudience: audience, catalogPage: 1, search, category, appearance, ...next }
+    const value = { ...initial, catalogKind: kind, catalogAudience: readOnly ? 'catalog' as const : audience, catalogPage: 1, search, category, appearance, ...next }
+    if (readOnly) value.catalogAudience = 'catalog'
     setKind(value.catalogKind); setAudience(value.catalogAudience); setPage(value.catalogPage); setSearch(value.search); setCategory(value.category); setAppearance(value.appearance)
     setSelected(undefined); setError(''); onQuery?.(value)
   }
@@ -69,8 +71,8 @@ export function ResourceLibrary({ t, data, initialKind, initialAudience, initial
     {!embedded && <header className="space-y-2"><h1 className="text-2xl font-semibold">{templates ? t.libTemplates : initialKind === 'example-task' ? t.exploreInsights : t.catalogPublicData}</h1><p className="text-sm text-muted-foreground">{templates ? kind === 'visual-theme' ? t.libraryThemeHint : kind === 'component' ? t.libraryComponentHint : t.libraryAnalysisHint : t.catalogHint}</p></header>}
     {!showcase && <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-4">
       {templates && <Tabs value={kind} onValueChange={value => change({ catalogKind: kindSchema.parse(value), category: '', appearance: 'all' })}><TabsList>{[['analysis-template',t.libAnalysis],['visual-theme',t.libThemes],['component',t.libComponents]].map(([key,title]) => <TabsTrigger value={key} key={key}>{title}</TabsTrigger>)}</TabsList></Tabs>}
-      <div className="flex flex-wrap items-center gap-2"><Tabs value={audience} onValueChange={value => change({ catalogAudience: directoryQuerySchema.shape.audience.parse(value), category: '' })}><TabsList>{initialKind !== 'public-dataset' && <TabsTrigger value="catalog">{t.v2Catalog}</TabsTrigger>}<TabsTrigger value="mine">{t.catalogMine}</TabsTrigger><TabsTrigger value="public">{t.catalogPublic}</TabsTrigger></TabsList></Tabs>
-        <Button variant="ghost" disabled={!data.canEdit || busy} onClick={() => setUpload(true)}><Upload aria-hidden="true"/>{t.catalogImport}</Button></div>
+      <div className="flex flex-wrap items-center gap-2">{readOnly ? <Tabs value="catalog"><TabsList><TabsTrigger value="catalog">{t.v2Catalog}</TabsTrigger></TabsList></Tabs> : <><Tabs value={audience} onValueChange={value => change({ catalogAudience: directoryQuerySchema.shape.audience.parse(value), category: '' })}><TabsList>{initialKind !== 'public-dataset' && <TabsTrigger value="catalog">{t.v2Catalog}</TabsTrigger>}<TabsTrigger value="mine">{t.catalogMine}</TabsTrigger><TabsTrigger value="public">{t.catalogPublic}</TabsTrigger></TabsList></Tabs>
+        <Button variant="ghost" disabled={!data.canEdit || busy} onClick={() => setUpload(true)}><Upload aria-hidden="true"/>{t.catalogImport}</Button></>}</div>
     </div>}
     {!data.canEdit && <p className="text-sm text-muted-foreground">{t.v2ReadOnly}</p>}
     {!showcase && <div className="flex flex-wrap items-center justify-between gap-3">

@@ -62,7 +62,10 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
         key, title: titles[key], hostType: 'agent', slot, order, icon: dashboardIcon,
         activation: { projectResource: true, requiredFeatures: [FEATURE] },
         source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME },
-        ...(readOnly ? { access: { publicVisitor: 'allow' as const } } : { refreshable: true }),
+        ...(readOnly ? {
+          access: { publicVisitor: 'allow' as const },
+          actions: [{ key: 'resource-directory', label: copy('operation.resource-directory'), actionType: 'invoke' as const }]
+        } : { refreshable: true }),
         workbench: { fixed: true, openMode: key === 'explore' && (readOnly || navigationEnabled) ? 'auto' : 'on-demand', menu: { enabled: readOnly || navigationEnabled, label: titles[key], icon: dashboardIcon, order } },
         view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: key }, dataSource: { mode: 'platform' } },
         dataSource: { mode: 'platform', ...(readOnly ? {} : { querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 30 } }), cache: { enabled: false } }
@@ -111,8 +114,24 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
     return { meta: { canEdit: true, canManageDataSources, sources: summaries, datasets: datasets.items, page: datasets.page, hasMore: datasets.hasMore } }
   }
   async executeViewAction(context: XpertResolvedViewHostContext, key: string, action: string, request: XpertViewActionRequest) {
-    if (isPublicCatalog(context)) throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
     assertPage(key)
+    if (isPublicCatalog(context)) {
+      if (key === 'data' || action !== 'resource-directory') throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
+      const query = directoryQuerySchema.parse(request.input)
+      if (query.audience !== 'catalog' || !['example-task', 'analysis-template', 'visual-theme', 'component'].includes(query.kind))
+        throw new ForbiddenException('DASHBOARD_ACCESS_DENIED')
+      const page = await this.directory.list(context, query)
+      return {
+        success: true,
+        data: {
+          ...page,
+          // Public visitors may browse bundled catalog metadata only. Never expose
+          // a tenant or organization release identifier in this surface.
+          items: page.items.map(item => ({ ...item, releaseId: null, version: null }))
+        },
+        refresh: false
+      }
+    }
     if (action === 'resource-prepare-component') return { success: true, data: await this.builtinComponents.prepare(context, prepareComponentSchema.parse(request.input)), refresh: false }
     if (action === 'resource-prepare-theme') return { success: true, data: await this.builtinThemes.prepare(context, prepareThemeSchema.parse(request.input)), refresh: false }
     if (action === 'resource-directory') return { success: true, data: await this.directory.list(context, directoryQuerySchema.parse(request.input)), refresh: false }

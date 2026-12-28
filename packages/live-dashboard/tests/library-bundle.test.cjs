@@ -114,27 +114,45 @@ for (const page of ['templates', 'explore']) test(`read-only ${page} bundle keep
   const host = { postMessage(message) {
     calls.push(message)
     if (message.type === 'ready') setTimeout(() => send({ type: 'init', locale: 'zh-Hans', initialQuery: {}, theme: { mode: 'light' } }), 0)
+    if (message.type === 'executeAction' && message.actionKey === 'resource-directory') {
+      const { LibraryDirectoryService } = require('../dist/lib/library/directory.service')
+      const directory = new LibraryDirectoryService({ actor: async () => ({}), matchOwned: async () => [] })
+      directory.list({}, message.input).then(data => send({ type: 'actionResult', requestId: message.requestId, data: { success: true, data } }))
+    }
   } }
   Object.defineProperty(w, 'parent', { value: host })
   w.eval(bundle)
   await settle(() => w.document.querySelector('h1,h2'))
   assert.equal(calls.some(item => item.type === 'requestData'), false)
-  assert.equal(calls.some(item => item.type === 'executeAction'), false)
   assert.equal(calls.some(item => item.type === 'invokeClientCommand'), false)
   if (page === 'explore') {
     assert.ok(w.document.querySelector('button[aria-label="分析与洞察"]'))
     assert.ok(w.document.querySelector('button[aria-label="数据与知识"]'))
     w.document.querySelector('button[aria-label="分析与洞察"]').click()
-    await settle(() => w.document.querySelectorAll('img').length === 6)
+    await settle(() => w.document.querySelectorAll('[data-catalog-entry]').length > 0)
     assert.ok(w.document.querySelector('h1'))
-    assert.equal(calls.some(item => item.type === 'requestData' || item.type === 'executeAction' || item.type === 'invokeClientCommand'), false)
+    assert.equal(calls.some(item => item.type === 'requestData' || item.type === 'invokeClientCommand'), false)
+    assert.ok(calls.some(item => item.type === 'executeAction' && item.actionKey === 'resource-directory'))
+    // The preview button remains available so a public visitor can inspect an
+    // example. Only the task-start action is disabled by the read-only guard.
+    assert.ok([...w.document.querySelectorAll('[data-catalog-entry] .explore-example-shortcut button')].every(button => button.disabled))
     w.document.querySelector('button').click()
     await settle(() => w.document.querySelector('button[aria-label="分析与洞察"]'))
     w.document.querySelector('button[aria-label="数据与知识"]').click()
     await settle(() => w.document.querySelector('[role="dialog"]'))
     assert.ok(w.document.querySelector('[role="dialog"]').textContent.includes('只读'))
+    w.document.querySelector('[role="dialog"] button').click()
+    const manage = [...w.document.querySelectorAll('.explore-recreated button')].find(button => button.textContent === '我的与公开示例')
+    assert.ok(manage)
+    manage.click()
+    await settle(() => w.document.querySelectorAll('[data-catalog-entry]').length > 0)
+    assert.deepEqual([...w.document.querySelectorAll('[role="tab"]')].map(tab => tab.textContent), ['资源目录'])
+    assert.equal([...w.document.querySelectorAll('button')].some(button => button.textContent.includes('导入 / 上传')), false)
   } else {
-    assert.equal(w.document.querySelectorAll('img').length, 10)
+    await settle(() => w.document.querySelectorAll('[data-catalog-entry]').length === 6)
+    assert.equal(w.document.querySelector('button').textContent.includes('导入'), false)
+    assert.ok([...w.document.querySelectorAll('[data-catalog-entry] button')].every(button => button.disabled))
+    assert.ok(calls.some(item => item.type === 'executeAction' && item.actionKey === 'resource-directory'))
   }
   assert.deepEqual(errors, [])
 })

@@ -8,7 +8,6 @@ import { openLibrary } from './library-gateway'
 import { ExploreView } from './explore-view'
 import { ResourceLibrary } from './resource-library'
 import { LibraryContextRevision } from './library-context'
-import { ReadOnlyExamples } from './read-only-examples'
 
 const readOnlyData: LibraryData = { canEdit: false, sources: [], datasets: [], hasMore: false, page: 1 }
 
@@ -68,7 +67,7 @@ export function LibraryApp({ page, readOnly = false }: { page: LibraryPage; read
   return <main className="dashboard-shell" aria-busy={busy}>
     {error && <div role="alert" className="flex items-center justify-between gap-3 border-b px-4 py-3 text-destructive"><p className="min-w-0 break-words">{error}</p><Button variant="outline" onClick={() => void run(() => load())}><RefreshCw/>{t.refresh}</Button></div>}
     {!data ? <p role="status" className="p-6 text-muted-foreground">{t.libWorking}</p> : <LibraryContextRevision.Provider value={contextRevision}><div key={`${scope}:${JSON.stringify(parameters)}`} className="min-h-0 flex-1 overflow-auto">
-      {page === 'explore' ? <ExploreView t={t} data={data} busy={busy} error={error} readOnly={readOnly} run={work => void run(work)} initialAudience={parameters.audience} initial={parameters} onQuery={next => void run(() => openLibrary('explore', next))}/> : page === 'templates' ? readOnly ? <ReadOnlyExamples t={t} templates/> : <ResourceLibrary t={t} data={data} initialAudience={parameters.audience} initialKind="analysis-template" initial={parameters} onQuery={next => void run(() => openLibrary('templates', next))}/> : !data.canEdit ? <p role="status" className="p-6">{t.draftAccessDenied}</p> : <DataLibrary t={t} data={data} initialTab={parameters.tab} refresh={() => load()} run={work => void run(work)} busy={busy}/>}
+      {page === 'explore' ? <ExploreView t={t} data={data} busy={busy} error={error} readOnly={readOnly} run={work => void run(work)} initialAudience={parameters.audience} initial={parameters} onQuery={next => void run(() => openLibrary('explore', next))}/> : page === 'templates' ? <ResourceLibrary t={t} data={data} readOnly={readOnly} initialAudience={parameters.audience} initialKind="analysis-template" initial={parameters} onQuery={next => void run(() => openLibrary('templates', next))}/> : !data.canEdit ? <p role="status" className="p-6">{t.draftAccessDenied}</p> : <DataLibrary t={t} data={data} initialTab={parameters.tab} refresh={() => load()} run={work => void run(work)} busy={busy}/>}
     </div></LibraryContextRevision.Provider>}
     {data?.hasMore && <div className="border-t p-3"><Button variant="outline" disabled={busy} onClick={() => void run(() => load(data.page + 1))}>{t.libLoadMore}</Button></div>}
   </main>
