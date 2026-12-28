@@ -97,3 +97,44 @@ for (const page of ['data', 'templates', 'explore']) test(`production ${page} bu
   }
   assert.deepEqual(errors, [])
 })
+
+for (const page of ['templates', 'explore']) test(`read-only ${page} bundle keeps the shared catalog safe`, async t => {
+  const errors = [], calls = [], vc = new VirtualConsole()
+  vc.on('jsdomError', e => errors.push(e.message))
+  const dom = new JSDOM('<!doctype html><div id="root"></div>', { url: 'https://view.test', runScripts: 'outside-only', pretendToBeVisual: true, virtualConsole: vc })
+  t.after(() => dom.window.close())
+  const w = dom.window
+  w.TextEncoder = TextEncoder
+  w.TextDecoder = TextDecoder
+  w.ResizeObserver = class { observe() {} unobserve() {} disconnect() {} }
+  w.HTMLElement.prototype.scrollIntoView = function () {}
+  w.__DASHBOARD_PAGE__ = page
+  w.__DASHBOARD_READ_ONLY__ = true
+  function send(message) { w.dispatchEvent(new w.MessageEvent('message', { source: host, data: { channel: 'xpertai.remote_component', protocolVersion: 1, instanceId: 'readonly', scopeRevision: 1, ...message } })) }
+  const host = { postMessage(message) {
+    calls.push(message)
+    if (message.type === 'ready') setTimeout(() => send({ type: 'init', locale: 'zh-Hans', initialQuery: {}, theme: { mode: 'light' } }), 0)
+  } }
+  Object.defineProperty(w, 'parent', { value: host })
+  w.eval(bundle)
+  await settle(() => w.document.querySelector('h1,h2'))
+  assert.equal(calls.some(item => item.type === 'requestData'), false)
+  assert.equal(calls.some(item => item.type === 'executeAction'), false)
+  assert.equal(calls.some(item => item.type === 'invokeClientCommand'), false)
+  if (page === 'explore') {
+    assert.ok(w.document.querySelector('button[aria-label="分析与洞察"]'))
+    assert.ok(w.document.querySelector('button[aria-label="数据与知识"]'))
+    w.document.querySelector('button[aria-label="分析与洞察"]').click()
+    await settle(() => w.document.querySelectorAll('img').length === 6)
+    assert.ok(w.document.querySelector('h1'))
+    assert.equal(calls.some(item => item.type === 'requestData' || item.type === 'executeAction' || item.type === 'invokeClientCommand'), false)
+    w.document.querySelector('button').click()
+    await settle(() => w.document.querySelector('button[aria-label="分析与洞察"]'))
+    w.document.querySelector('button[aria-label="数据与知识"]').click()
+    await settle(() => w.document.querySelector('[role="dialog"]'))
+    assert.ok(w.document.querySelector('[role="dialog"]').textContent.includes('只读'))
+  } else {
+    assert.equal(w.document.querySelectorAll('img').length, 10)
+  }
+  assert.deepEqual(errors, [])
+})

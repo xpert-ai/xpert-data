@@ -53,26 +53,32 @@ export class DashboardLibraryViewProvider implements IXpertViewExtensionProvider
   supports(context: XpertResolvedViewHostContext) { return context.hostType === 'agent' }
   getViewManifests(context: XpertResolvedViewHostContext, slot: string): XpertExtensionViewManifest[] {
     if (!this.supports(context) || !['agent.workbench','agent.workbench.fixed','agent.workbench.main'].includes(slot)) return []
+    const readOnly = isPublicCatalog(context)
     const navigationEnabled = context.capabilities?.features?.includes(FEATURE) === true
-    if (isPublicCatalog(context)) {
-      return (['explore', 'templates'] as const).map((key, index) => ({
-        key, title: titles[key], hostType: 'agent', slot, order: 36 + index, icon: dashboardIcon,
+    const pages = readOnly ? libraryPages.filter(key => key !== 'data') : libraryPages
+    return pages.map((key, index) => {
+      const order = key === 'explore' ? 34 : 36 + index
+      const manifest: XpertExtensionViewManifest = {
+        key, title: titles[key], hostType: 'agent', slot, order, icon: dashboardIcon,
         activation: { projectResource: true, requiredFeatures: [FEATURE] },
-        source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME }, access: { publicVisitor: 'allow' },
-        workbench: { fixed: true, openMode: key === 'explore' ? 'auto' : 'on-demand', menu: { enabled: true, label: titles[key], icon: dashboardIcon, order: 36 + index } },
+        source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME },
+        ...(readOnly ? { access: { publicVisitor: 'allow' as const } } : { refreshable: true }),
+        workbench: { fixed: true, openMode: key === 'explore' && (readOnly || navigationEnabled) ? 'auto' : 'on-demand', menu: { enabled: readOnly || navigationEnabled, label: titles[key], icon: dashboardIcon, order } },
         view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: key }, dataSource: { mode: 'platform' } },
-        dataSource: { mode: 'platform', cache: { enabled: false } }
-      }))
-    }
-    return libraryPages.map((key, index) => ({ key, title: titles[key], hostType: 'agent', slot, order: key === 'explore' ? 34 : 36 + index, icon: dashboardIcon,
-      activation: { projectResource: true, requiredFeatures: [FEATURE] }, source: { provider: LIBRARY_PROVIDER, plugin: PLUGIN_NAME }, refreshable: true,
-      workbench: { fixed: true, openMode: key === 'explore' && navigationEnabled ? 'auto' : 'on-demand', menu: { enabled: navigationEnabled, label: titles[key], icon: dashboardIcon, order: key === 'explore' ? 34 : 36 + index } },
-      view: { type: 'remote_component', runtime: 'react', protocolVersion: 1, component: { isolation: 'iframe', entry: key }, dataSource: { mode: 'platform' } },
-      dataSource: { mode: 'platform', querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 30 }, cache: { enabled: false } },
-      clientCommands: [{ key: WORKBENCH_NAVIGATION_OPEN_COMMAND }, { key: 'assistant.composer.insert' }, ...(key === 'data' ? ['platform.data-source.create', 'platform.data-source.edit', 'platform.data-source.types'].map(key => ({ key, permissions: [PermissionsEnum.DATA_SOURCE_EDIT] })) : [])],
-      fileAccess: { purposes: ['download'] },
-      actions: [...actions, ...resourceActions].map(key => ({ key, label: copy(`operation.${key}`), actionType: 'invoke',
-        ...((resourceFileActions.includes(key) || key === 'data-upload') ? { transport: 'file' as const } : {}) })) }))
+        dataSource: { mode: 'platform', ...(readOnly ? {} : { querySchema: { supportsSelection: true, supportsParameters: true, supportsPagination: true, defaultPageSize: 30 } }), cache: { enabled: false } }
+      }
+      if (!readOnly) {
+        manifest.clientCommands = [
+          { key: WORKBENCH_NAVIGATION_OPEN_COMMAND },
+          { key: 'assistant.composer.insert' },
+          ...(key === 'data' ? ['platform.data-source.create', 'platform.data-source.edit', 'platform.data-source.types'].map(key => ({ key, permissions: [PermissionsEnum.DATA_SOURCE_EDIT] })) : [])
+        ]
+        manifest.fileAccess = { purposes: ['download'] }
+        manifest.actions = [...actions, ...resourceActions].map(key => ({ key, label: copy(`operation.${key}`), actionType: 'invoke',
+          ...((resourceFileActions.includes(key) || key === 'data-upload') ? { transport: 'file' as const } : {}) }))
+      }
+      return manifest
+    })
   }
   getRemoteComponentEntry(context: XpertResolvedViewHostContext, entry: string) {
     assertPage(entry)
